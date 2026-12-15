@@ -75,6 +75,9 @@ func DayEnd(ctx context.Context, db DB, gameID int64, moduleDate int, rng *rando
 	if err := setSpeedStatus(ctx, db, gameID); err != nil {
 		return summary, fmt.Errorf("day end speed status: %w", err)
 	}
+	if _, err := ExpireSpellsInEffect(ctx, db, gameID, moduleDate); err != nil {
+		return summary, fmt.Errorf("day end expire spells: %w", err)
+	}
 
 	return summary, nil
 }

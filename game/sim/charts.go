@@ -1,0 +1,128 @@
+package sim
+
+import (
+	"context"
+	"fmt"
+	"math"
+	"strings"
+
+	"app/game/objects"
+	"app/game/orders"
+)
+
+// ChartCell represents one tile in a rendered area chart (msim_chart / mod_map_routines).
+type ChartCell struct {
+	X             int64
+	Y             int64
+	TerrainTypeID int
+	Symbol        rune
+	Exists        bool
+}
+
+// RenderAreaChart loads a (2*radius+1) x (2*radius+1) grid centered on (centerX, centerY)
+// and returns both the structured cells and a compact ASCII map representation.
+func RenderAreaChart(ctx context.Context, db DB, gameID, mapID, centerX, centerY int64, radius int) ([][]ChartCell, string) {
+	if radius < 0 {
+		radius = 0
+	}
+	size := 2*radius + 1
+	grid := make([][]ChartCell, size)
+	var b strings.Builder
+
+	for dy := -radius; dy <= radius; dy++ {
+		row := make([]ChartCell, size)
+		for dx := -radius; dx <= radius; dx++ {
+			ax := centerX + int64(dx)
+			ay := centerY + int64(dy)
+			cell := ChartCell{X: ax, Y: ay, Symbol: ' '}
+			if a, err := LoadArea(ctx, db, gameID, mapID, ax, ay); err == nil {
+				cell.Exists = true
+				cell.TerrainTypeID = a.TerrainTypeID
+				cell.Symbol = terrainSymbol(a.TerrainTypeID, a.IsWater())
+			}
+			row[dx+radius] = cell
+			b.WriteRune(cell.Symbol)
+		}
+		grid[dy+radius] = row
+		if dy < radius {
+			b.WriteByte('\n')
+		}
+	}
+	return grid, b.String()
+}
+
+func terrainSymbol(terrainID int, water bool) rune {
+	if water {
+		return '~'
+	}
+	switch terrainID {
+	case 2: // grassland
+		return '.'
+	case 3, 14: // forest, dense forest
+		return 'T'
+	case 4, 15: // hills, forest hills
+		return '^'
+	case 5, 11: // mountains, alpine
+		return 'M'
+	case 6: // marsh
+		return '%'
+	case 8: // desert
+		return ':'
+	case 9: // jungle
+		return 'J'
+	default:
+		return ','
+	}
+}
+
+// ActionChart implements myr_CHaRT (CHRT) / msim_chart.
+// Runtime args: [0]=charter (char/group), [1]=days (optional).
+func ActionChart(ctx context.Context, env *orders.ExecEnv, args []orders.Value) orders.ActionResult {
+	idx := env.Order.FirstRuntimeParamIndex
+	if len(args) <= idx {
+		return orders.ActionResult{Status: orders.StatusUserError, Message: "CHRT missing charter"}
+	}
+	db := env.Executor.DB
+	gameID := env.Executor.GameID
+
+	objType, objID := parseObjectArg(args[idx], int(objects.Character))
+	if objID <= 0 || gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "invalid CHRT executor"}
+	}
+	avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if avail <= 0 {
+		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
+	}
+	days := 0.5
+	if len(args) > idx+1 && !args[idx+1].IsNull() && args[idx+1].Float64() > 0 {
+		days = args[idx+1].Float64()
+	}
+	if days > avail {
+		days = avail
+	}
+
+	mapID, x, y, err := moverCoords(ctx, db, gameID, objType, objID)
+	if err != nil || mapID <= 0 {
+		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "no valid coordinates to chart"}
+	}
+
+	grid, ascii := RenderAreaChart(ctx, db, gameID, mapID, x, y, 2)
+	charted := 0
+	for _, row := range grid {
+		for _, cell := range row {
+			if cell.Exists {
+				charted++
+			}
+		}
+	}
+
+	_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, days))
+	if objType == int(objects.Character) {
+		c, _ := LoadCharacterState(ctx, db, gameID, objID)
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+			fmt.Sprintf("%s charted %d area(s) around (%d/%d):\n%s", c.NameEN, charted, x, y, ascii),
+			fmt.Sprintf("%s kartografierte %d Gebiet(e) um (%d/%d):\n%s", c.NameDE, charted, x, y, ascii),
+		)
+	}
+	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: objType, ExecutorID: objID}
+}

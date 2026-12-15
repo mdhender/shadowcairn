@@ -1,0 +1,197 @@
+package sim
+
+import (
+	"context"
+	"fmt"
+	"math"
+
+	"app/game/objects"
+	"app/game/orders"
+	"app/game/random"
+)
+
+// FaithInfo holds core faith attributes (mstd_faith).
+type FaithInfo struct {
+	ID                   int64
+	NameEN               string
+	NameDE               string
+	Miracles             bool
+	InterventionModifier float64
+	EssencePool          float64
+}
+
+// LoadFaith fetches a faith record by ID.
+func LoadFaith(ctx context.Context, db DB, gameID, faithID int64) (FaithInfo, error) {
+	var f FaithInfo
+	var mir int
+	err := db.QueryRowContext(ctx, `
+		SELECT id, COALESCE(faith_name, ''), COALESCE(faith_name_german, faith_name, ''),
+		       COALESCE(miracles, 0), COALESCE(intervention_modifier, 1), COALESCE(essence_pool, 0)
+		FROM faiths WHERE game_id = ? AND id = ?
+	`, gameID, faithID).Scan(&f.ID, &f.NameEN, &f.NameDE, &mir, &f.InterventionModifier, &f.EssencePool)
+	if err != nil {
+		return FaithInfo{}, err
+	}
+	f.Miracles = mir != 0
+	return f, nil
+}
+
+// LocalMagicFlux returns the magic_flux multiplier at (mapID, x, y), defaulting to 1.0.
+func LocalMagicFlux(ctx context.Context, db DB, gameID, mapID, x, y int64) float64 {
+	if mapID <= 0 {
+		return 1.0
+	}
+	var flux float64
+	if err := db.QueryRowContext(ctx, `
+		SELECT COALESCE(magic_flux, 1.0) FROM areas
+		WHERE game_id = ? AND map_id = ? AND x_coord_id = ? AND y_coord_id = ?
+	`, gameID, mapID, x, y).Scan(&flux); err != nil || flux <= 0 {
+		return 1.0
+	}
+	return flux
+}
+
+// ExpireSpellsInEffect removes expired non-permanent spells from spell_in_effects (mstd_spell_effects).
+func ExpireSpellsInEffect(ctx context.Context, db DB, gameID int64, moduleDay int) (int64, error) {
+	res, err := db.ExecContext(ctx, `
+		DELETE FROM spell_in_effects
+		WHERE game_id = ? AND COALESCE(permanent, 0) = 0
+		  AND COALESCE(effect_end_day, 0) > 0 AND effect_end_day < ?
+	`, gameID, moduleDay)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+// makeCastSpellAction implements myr_CAst_SPell (CASP) / msim_magic_spell_generator.
+// Runtime args: [0]=caster (char), [1]=target (optional), ...
+func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
+	return func(ctx context.Context, env *orders.ExecEnv, args []orders.Value) orders.ActionResult {
+		idx := env.Order.FirstRuntimeParamIndex
+		if len(args) <= idx {
+			return orders.ActionResult{Status: orders.StatusUserError, Message: "CASP missing caster"}
+		}
+		db := env.Executor.DB
+		gameID := env.Executor.GameID
+
+		_, casterID := parseObjectArg(args[idx], int(objects.Character))
+		if casterID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), casterID) != env.PositionID {
+			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "invalid CASP caster"}
+		}
+		caster, err := LoadCharacterState(ctx, db, gameID, casterID)
+		if err != nil || caster.CurrentHealth <= 0 || caster.TimeLeft <= 0 || caster.CurrentSoulHealth <= 0.05 {
+			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "caster unavailable or depleted aura"}
+		}
+
+		targetType := int(objects.Character)
+		targetID := casterID
+		if len(args) > idx+1 && !args[idx+1].IsNull() {
+			t, id := parseObjectArg(args[idx+1], int(objects.Character))
+			if id > 0 {
+				targetType, targetID = t, id
+			}
+		}
+
+		m, x, y, _, _ := characterEffectiveLocation(ctx, db, caster)
+		flux := LocalMagicFlux(ctx, db, gameID, m, x, y)
+		var super float64
+		_ = db.QueryRowContext(ctx, `SELECT COALESCE(supernaturalism, 3) FROM characters WHERE game_id = ? AND id = ?`, gameID, casterID).Scan(&super)
+
+		abl := ComputeAbleness(caster)
+		strength := math.Round(super*flux*abl*10) / 10
+		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), casterID, math.Min(caster.TimeLeft, 0.25))
+
+		// Deduct aura cost.
+		newAura := random.Clamp(caster.CurrentSoulHealth-0.15, 0, 1)
+		_, _ = db.ExecContext(ctx, `UPDATE characters SET current_soul_health = ? WHERE game_id = ? AND id = ?`, newAura, gameID, casterID)
+
+		if rng.Rnd64() > UnopposedSkillTestProb(super*flux*abl, 2.0) {
+			_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.PositionID, env.Executor.Day,
+				fmt.Sprintf("%s attempted to cast a spell, but the magic fizzled.", caster.NameEN),
+				fmt.Sprintf("%s versuchte einen Zauber zu wirken, doch die Magie verpuffte.", caster.NameDE),
+			)
+			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID}
+		}
+
+		var nextID int64
+		_ = db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM spell_in_effects WHERE game_id = ?`, gameID).Scan(&nextID)
+		if _, err := db.ExecContext(ctx, `
+			INSERT INTO spell_in_effects (
+				game_id, id, game_object_id, dl_game_object_id,
+				spell_strength, effect_begin_day, effect_end_day, permanent
+			) VALUES (?, ?, ?, ?, ?, ?, ?, 0)
+		`, gameID, nextID, targetType, targetID, strength, env.Executor.Day, env.Executor.Day+3); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+
+		_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.PositionID, env.Executor.Day,
+			fmt.Sprintf("%s cast a spell (strength %.1f) on target #%d.", caster.NameEN, strength, targetID),
+			fmt.Sprintf("%s wirkte einen Zauber (Stärke %.1f) auf Ziel Nr. %d.", caster.NameDE, strength, targetID),
+		)
+		return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID}
+	}
+}
+
+// makeCastItemSpellAction implements myr_CAst_Item_Spell (CAIS).
+// Runtime args: [0]=caster (char), [1]=item, [2]=target (optional).
+func makeCastItemSpellAction(rng *random.RNG) orders.ActionFunc {
+	return func(ctx context.Context, env *orders.ExecEnv, args []orders.Value) orders.ActionResult {
+		idx := env.Order.FirstRuntimeParamIndex
+		if len(args) <= idx+1 {
+			return orders.ActionResult{Status: orders.StatusUserError, Message: "CAIS missing caster or item"}
+		}
+		db := env.Executor.DB
+		gameID := env.Executor.GameID
+
+		_, casterID := parseObjectArg(args[idx], int(objects.Character))
+		_, itemID := parseObjectArg(args[idx+1], int(objects.Item))
+		if casterID <= 0 || itemID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), casterID) != env.PositionID {
+			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "invalid CAIS caster or item"}
+		}
+		caster, err := LoadCharacterState(ctx, db, gameID, casterID)
+		if err != nil || caster.CurrentHealth <= 0 || caster.TimeLeft <= 0 {
+			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "caster unavailable"}
+		}
+		if GetItemQuantity(ctx, db, gameID, int(objects.Character), casterID, itemID) <= 0 {
+			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "caster does not possess item"}
+		}
+
+		targetType := int(objects.Character)
+		targetID := casterID
+		if len(args) > idx+2 && !args[idx+2].IsNull() {
+			t, id := parseObjectArg(args[idx+2], int(objects.Character))
+			if id > 0 {
+				targetType, targetID = t, id
+			}
+		}
+
+		var energy float64
+		_ = db.QueryRowContext(ctx, `SELECT COALESCE(spell_energy, 1.0) FROM items WHERE game_id = ? AND id = ?`, gameID, itemID).Scan(&energy)
+		if energy <= 0 {
+			energy = 1.0
+		}
+		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), casterID, math.Min(caster.TimeLeft, 0.25))
+
+		if rng.Rnd64() > 0.95 {
+			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID}
+		}
+
+		var nextID int64
+		_ = db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM spell_in_effects WHERE game_id = ?`, gameID).Scan(&nextID)
+		if _, err := db.ExecContext(ctx, `
+			INSERT INTO spell_in_effects (
+				game_id, id, game_object_id, dl_game_object_id, item_used_id,
+				spell_strength, effect_begin_day, effect_end_day, permanent
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+		`, gameID, nextID, targetType, targetID, itemID, energy, env.Executor.Day, env.Executor.Day+2); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+
+		_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.PositionID, env.Executor.Day,
+			fmt.Sprintf("%s invoked magical item #%d on target #%d.", caster.NameEN, itemID, targetID),
+			fmt.Sprintf("%s aktivierte den magischen Gegenstand Nr. %d auf Ziel Nr. %d.", caster.NameDE, itemID, targetID),
+		)
+		return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID}
+	}
+}

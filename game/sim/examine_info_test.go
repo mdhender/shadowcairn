@@ -25,7 +25,7 @@ func TestExamineAndInfoOrders(t *testing.T) {
 
 	_, err := db.ExecContext(ctx, `
 		UPDATE characters
-		SET body_map_id = ?, body_x_coord_id = ?, body_y_coord_id = ?,
+		SET group_id = 0, body_map_id = ?, body_x_coord_id = ?, body_y_coord_id = ?,
 		    habitation_id = ?, time_left = 3.0, current_health = 1.0, current_freshness = 1.0
 		WHERE game_id = 10 AND id IN (93012, 93013)
 	`, mapID, x, y, habID)

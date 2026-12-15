@@ -335,17 +335,24 @@ func groupLocation(ctx context.Context, db DB, gameID, groupID int64) (mapID, x,
 		       COALESCE(habitation_id, 0), COALESCE(building_id, 0)
 		FROM groups WHERE game_id = ? AND id = ?
 	`, gameID, groupID).Scan(&mapID, &x, &y, &habID, &bldID)
+	if err == nil && mapID <= 0 && habID > 0 {
+		_ = db.QueryRowContext(ctx, `SELECT COALESCE(map_id, 0), COALESCE(x_coord_id, 0), COALESCE(y_coord_id, 0) FROM habitations WHERE game_id = ? AND id = ?`, gameID, habID).Scan(&mapID, &x, &y)
+	}
 	return
 }
 
 func characterEffectiveLocation(ctx context.Context, db DB, c CharacterState) (mapID, x, y, habID, bldID int64) {
 	if c.GroupID > 0 {
 		m, gx, gy, h, b, err := groupLocation(ctx, db, c.GameID, c.GroupID)
-		if err == nil && m > 0 {
+		if err == nil && (m > 0 || h > 0) {
 			return m, gx, gy, h, b
 		}
 	}
-	return c.MapID, c.XCoord, c.YCoord, c.HabitationID, c.BuildingID
+	mapID, x, y, habID, bldID = c.MapID, c.XCoord, c.YCoord, c.HabitationID, c.BuildingID
+	if mapID <= 0 && habID > 0 {
+		_ = db.QueryRowContext(ctx, `SELECT COALESCE(map_id, 0), COALESCE(x_coord_id, 0), COALESCE(y_coord_id, 0) FROM habitations WHERE game_id = ? AND id = ?`, c.GameID, habID).Scan(&mapID, &x, &y)
+	}
+	return mapID, x, y, habID, bldID
 }
 
 // RegisterAllActions registers all ported simulation action handlers on exec.
@@ -424,6 +431,9 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("TRSO", ActionTransferSoldierUnit)
 	exec.Register("SPSO", ActionSplitSoldierUnit)
 	exec.Register("COSO", ActionCombineSoldierUnits)
+	exec.Register("CASP", makeCastSpellAction(rng))
+	exec.Register("CAIS", makeCastItemSpellAction(rng))
+	exec.Register("CHRT", ActionChart)
 }
 
 // ActionRest implements myr_REST / msim_character_actions_healing.Rest.
