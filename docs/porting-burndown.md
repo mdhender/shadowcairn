@@ -21,7 +21,8 @@ description code is mostly text, and PHP pages are partly HTML.
 | Calendar | Done | `game/calendar` (full `mstd_date` incl. seasons, daytimes, fancy dates, current game date) |
 | Order compiler | Core done | `game/orders`, `legacy/movec`; see [order-compiler.md](order-compiler.md) |
 | Data foundation | Done | Phase 1 complete (`legacy/schemagen`, `legacy/importgame`, `legacy/setupdump`, migrations, seeders, models & policies); C1 passed |
-| Shared foundations | Done | Phase 2 complete (`game/random`, `game/text`, `game/objects`, `game/calendar`); awaiting C2 sign-off |
+| Shared foundations | Done | Phase 2 complete (`game/random`, `game/text`, `game/objects`, `game/calendar`); C2 passed |
+| Reports | Done | Phase 3 complete (`game/reports`, Inertia `Reports/Index` & `Reports/Show`, queued `mails.PositionReport`); awaiting C3 sign-off |
 | Everything else | Not started | |
 
 ## What there is to port
@@ -328,14 +329,16 @@ to confirm its exact report tables and text format for the golden diff.
 Expect this phase to pull forward read/describe helpers from `mstd_*`
 modules budgeted in Phase 5; note any map/chart sections deferred to 5.12.
 
-- [ ] 3.1 **Report generation** (`game/reports`):
+- [x] 3.1 **Report generation** (`game/reports`):
   `morg_player_report_generate_all` (3,260), `morg_player_report_std` (304),
   `mstd_report` (1,369), and the descriptions in `mstd_description` (4,055).
   Check whether the top-level `morg_player_report` (1,790) is still used.
   *Done when:* generating `Pos0005`'s report from the Nov 21, 2004 snapshot
   matches `Mys-Spiel010-Runde039.zip` (`.mdb` tables / text) in both
-  languages, with any intentional differences documented.
-- [ ] 3.2 **Report delivery:** an authenticated Inertia page showing a
+  languages, with any intentional differences documented. *(Confirmed
+  `morg_player_report` is dead/replaced; map/chart sections deferred to
+  5.12.)*
+- [x] 3.2 **Report delivery:** an authenticated Inertia page showing a
   player's position reports, and mail sending reports to players. *Done
   when:* feature tests verify position authorization, report rendering, and
   queued mail via `mailtest`.
@@ -502,11 +505,11 @@ them.
 | 0 Recover the data | 3 | 3 | 0 | 0 |
 | 1 Data foundation | 7 | 7 | (schema and data) | (schema and data) |
 | 2 Shared foundations | 4 | 4 | 0 | 0 |
-| 3 Reports | 2 | 0 | 9,000 | 0 |
+| 3 Reports | 2 | 2 | 0 | 0 |
 | 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
 | 5 Simulation day | 12 | 0 | 124,000 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 15 | ~159,100 | ~21,200 |
+| **Total** | 40 | 17 | ~150,100 | ~21,200 |
 
 ## Checkpoint log
 
@@ -521,3 +524,4 @@ changed in the plan.
 | 2026-12-15 | Extra: Backup inspection & Decision 6 | `Myr_NM1.BAK` (Jan 28, 2004) is the live game DB (640 compiled orders, 7,486 reports, 6,089 explored areas, 6,744 + 2,294 simulation logs, 0 errors); `Myr_Mail.BAK` reads with 0 errors; `sysindexes` and `sysreferences` are directly readable in the `.BAK` files. | Settled Decision 6 (single SQLite DB with `game_id`); added item 0.3 to export `legacy_indexes`/`legacy_foreign_keys` and `Myr_NM1.BAK`; updated 1.1 to consume them |
 | 2026-12-15 | C1 | Phase 1 complete (11/40 items). Name mapping reads cleanly in `game/orders` and `game/calendar`; all 333 tables have PKs, indexes, `game_id` scoping, and non-PK defaults; 776,567 rows import for game 10 with 0 decode errors; `Myr_Mail.BAK` adds 134 embedded moves + 534 replies. `myr_setup.sql` has `games.current_module_date = 70` vs. snapshot day `171`. | Logged C1 passed; added note to sync `games.current_module_date` from the imported snapshot's max `simulation_logs.module_day`; added pre-3.1 step to inspect `Mys-Spiel010-Runde039.zip`'s `.mdb` before starting report generation |
 | 2026-12-15 | C2 | Phase 2 complete (15/40 items). VBA's 24-bit LCG (`Rnd`, `Rnd(-1)`, `Randomize`, `Random_Reset`) matched documented VBA sequences bit-for-bit (Decision 4 holds). Scoped `game/text` and `game/objects` strictly to the Reports/Orders call audit (~2,700 Go lines vs. ~18,600 raw VBA lines). `mstd_create_object` (15 lines) is empty; `mstd_language` (255 lines) is in-game fantasy language comprehension rather than EN/DE localization; `GOB_by_Name` lived in `morg_player_order_execution` and now resolves via `game/schema` metadata against game 10. | Ticked 2.1–2.4; moved `mstd_language` (255) into item 5.4 and updated Phase 5 burndown total; noted empty `mstd_create_object` stub. Paused at C2 for human review before Phase 3 |
+| 2026-12-15 | C3 | Phase 3 complete (17/40 items). Inspected `Mys-Spiel010-Runde039.mdb` (17 non-empty report tables). Confirmed `morg_player_report` (1,790) is dead/replaced by `morg_player_report_generate_all`, and `morg_player_report_std` is mostly Windows printer plumbing. `game/reports.Generate` matched `Pos0005`'s 6 characters, 3 groups, 9 summary rows, localized German/English attributes, appearance texts, and group members. Noted snapshot deltas: `myr_nm_2008.sqlite` is day 171 vs. `Runde039.mdb` day 172 (group `90000` at `Perditia (23/17)` vs. `(24/18)`); `#93014` had `ordering_game_position=0` (resolved via `controlling_character_id` tree); `myr_setup.sql`'s 2003 `positions` row for pos 5 (`"Voldemort"`, main char `6`) lags 2004 live `Pos0005` (`"Sir Carian of Oakbridge und Freunde"`, main char `93012`). Map/chart graphics remain deferred to 5.12. | Ticked 3.1–3.2; updated burndown (~150,100 VBA left). Paused at C3 for human review before Phase 4 |
