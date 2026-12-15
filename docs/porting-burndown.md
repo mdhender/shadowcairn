@@ -23,7 +23,7 @@ description code is mostly text, and PHP pages are partly HTML.
 | Data foundation | Done | Phase 1 complete (`legacy/schemagen`, `legacy/importgame`, `legacy/setupdump`, migrations, seeders, models & policies); C1 passed |
 | Shared foundations | Done | Phase 2 complete (`game/random`, `game/text`, `game/objects`, `game/calendar`); C2 passed |
 | Reports | Done | Phase 3 complete (`game/reports`, Inertia `Reports/Index` & `Reports/Show`, queued `mails.PositionReport`); C3 passed |
-| Orders end to end | Done | Phase 4 complete (`legacy/ordergen`, `game/orders` param checks, accounting/billing, storage, execution engine, Login + Inertia `Moves` pages); awaiting C4 sign-off |
+| Orders end to end | Done | Phase 4 complete (`legacy/ordergen`, `game/orders` param checks, accounting/billing, storage, execution engine, Login + Inertia `Moves` pages); C4 passed |
 | Everything else | Not started | |
 
 ## What there is to port
@@ -219,7 +219,7 @@ At each checkpoint:
 | C2 | After phase 2 | Does the VBA generator port match? If not, hold the design talk (decision 4) here. Is the text layer good enough for German grammar? Did we keep Phase 2 scoped to what Reports and Orders actually need? |
 | C3 | After phase 3 | Did report generation reproduce `Pos0005`'s `Mys-Spiel010-Runde039.zip` (Nov 21, 2004)? Explain any differences, including any `mstd_*` helpers pulled forward from Phase 5 or map/chart sections deferred to 5.12. |
 | C4 | After phase 4 | Can authenticated players submit orders for their own positions and see compilation reports? Which order codes do players use most in `Moves_Archive`? Use that count to order and sub-slice items 5.2–5.12. |
-| C5 | After 5.1 and the first two areas of phase 5 | Does a quiet day step (`Runde039` → `Runde040`) match the archive? How fast is the port going against the line counts? Re-estimate and split the remaining large items in phase 5. |
+| C5 | After 5.1, 5.2a/b, and 5.3a/b | Does a quiet day step (`Runde039` → `Runde040`) match the archive? How fast is the port going against the line counts? Re-estimate and split any remaining large items (5.5b, 5.6, 5.7, 5.9). |
 | C6 | After phase 5 | Can a game run day after day? What is left before real players could use it? |
 | C7 | After phase 6 | Close out: review what remains, and retire this plan or write the next one. |
 
@@ -410,10 +410,12 @@ beginning-of-day resets, execute orders, end-of-day checks, generate reports,
 log the move. Port it as a framework workflow, with one step per stage, so a
 failed day can be resumed.
 
-Each slice in 5.2–5.12 is *done when* its ported orders and passive daily
-rules pass targeted Go tests against the migrated game-10 state (and any
-relevant `tdta_simulation_log` entries). Large items (5.2, 5.3, 5.4, 5.7,
-5.11) will be split into smaller slices at checkpoints C4 and C5.
+Each slice below is *done when* its ported orders and passive daily rules pass
+targeted Go tests against the migrated game-10 state (and any relevant
+`tdta_simulation_log` entries). Ordered and sub-sliced at Checkpoint C4 by
+observed player order frequency across `Moves_Archive` (1,362 calls) and
+`Myr_NM1.BAK` (640 live orders). Hold Checkpoint C5 after `5.1`, `5.2a/b`, and
+`5.3a/b`.
 
 - [ ] 5.1 **Cycle skeleton**: `msim_main` as a workflow and a scheduled
   command, plus `msim_day_begin` (1,012), `msim_day_end` (3,301) and
@@ -423,46 +425,58 @@ relevant `tdta_simulation_log` entries). Large items (5.2, 5.3, 5.4, 5.7,
   state mid-day. *Done when:* stepping the Nov 21, 2004 snapshot forward one
   quiet day matches `Mys-Spiel010-Runde040.zip` (Nov 22, 2004) for ported
   daily steps.
-- [ ] 5.2 **Characters**: `mstd_character` (10,133),
-  `mstd_character_constants` (388), `mstd_generic_character` (74),
-  `mstd_advancement` (228), `mstd_character_actions` (1,274),
-  `mstd_character_actions_check` (1,309).
-- [ ] 5.3 **Movement and places**: `msim_movement` (5,722),
-  `mstd_terrain_and_area` (1,625), `mstd_river` (1,966), `msim_find`
-  (1,843), `msim_enter_habitation` (5,614), `msim_enter_building` (521),
-  `mstd_habitation` (1,277), `mstd_building` (722), `mstd_estate` (80).
-- [ ] 5.4 **Character actions**: `msim_character_actions` (2,592),
-  `_information` (6,940), `_examine` (2,000), `_training` (1,592),
-  `_healing` (359), `_diplomatic` (3,233), `_criminal` (7,002),
-  `mstd_language` (255, deferred from 2.2).
-- [ ] 5.5 **Organisations**: `msim_organizational_actions` (1,335),
+- [ ] 5.2a **Characters (core state, time, resting & healing)**: core subset of
+  `mstd_character` (10,133), `mstd_character_constants` (388),
+  `mstd_generic_character` (74), `mstd_character_actions` (1,274),
+  `mstd_character_actions_check` (1,309), and `msim_character_actions_healing`
+  (359) — covering `REST`, `TRWO`, time/ableness math, and refining runtime
+  `HAST`/`HASA`.
+- [ ] 5.2b **Characters (training, advancement, odd jobs & foraging)**:
+  `mstd_advancement` (228), `msim_character_actions_training` (1,592), and
+  `msim_character_actions` (2,592) — covering `TRN`, `TEAC`, `ODDJ`, and `FOR`.
+- [ ] 5.3a **Movement (area travel, terrain & rivers)**: `msim_movement`
+  (5,722), `mstd_terrain_and_area` (1,625), and `mstd_river` (1,966) — covering
+  `MOV` and `MOVT`.
+- [ ] 5.3b **Places (habitations, buildings & finding)**:
+  `msim_enter_habitation` (5,614), `msim_enter_building` (521), `msim_find`
+  (1,843), `mstd_habitation` (1,277), `mstd_building` (722), and `mstd_estate`
+  (80) — covering `ENTH`, `EXIH`, `ENTB`, `EXIB`, and `FIND`.
+- [ ] 5.4 **Organisations**: `msim_organizational_actions` (1,335),
   `msim_organizational_actions_transfer` (996), `msim_set_parameter` (1,851),
   `mstd_group` (1,661), `mstd_alliance` (410), `mstd_title` (402),
-  `msim_duty` (394), `msim_message` (374).
-- [ ] 5.6 **Economy**: `msim_economy` (7,786), `mstd_money` (140),
-  `mstd_item_and_possession_list` (1,335).
-- [ ] 5.7 **Combat**: `msim_character_combat` (7,886), `msim_combat`
-  (3,461).
-- [ ] 5.8 **Military**: `msim_military` (899), `msim_military_battle` (4,149),
-  `mstd_soldier` (1,370).
-- [ ] 5.9 **Magic**: `msim_magic_generator_energy` (1,214),
+  `msim_duty` (394), and `msim_message` (374) — covering `JOGR`, `LEGR`,
+  `REOR`, `REAO`, `CGRP`, `DGRP`, `SEND`, `ADTY`, `RDTY`, `APLD`, `SEFG`,
+  `SWPG`, and `SET*`.
+- [ ] 5.5a **Character actions (examine & information)**:
+  `msim_character_actions_examine` (2,000) and
+  `msim_character_actions_information` (6,940) — covering `EXAH`, `EXAB`,
+  `EXAI`, `VTAV`, `VBUI`, `CHAT`, and `RVKN`.
+- [ ] 5.5b **Character actions (diplomatic & criminal)**:
+  `msim_character_actions_diplomatic` (3,233),
+  `msim_character_actions_criminal` (7,002), and `mstd_language` (255, deferred
+  from 2.2) — covering `HIRE`, `STEL`, `SPY`, `SEDC`, `BFR`, `CONV`, `BRB`,
+  `THRT`, `DISM`, `ASS`, `KIDN`, `ESC`, `ARR`, `FREE`, `RSC`, `CAPT`.
+- [ ] 5.6 **Economy**: `msim_economy` (7,786), `mstd_money` (140), and
+  `mstd_item_and_possession_list` (1,335) — covering `TRIT`, `MARK`, `BUY`,
+  `SELL`, `EQUP`, `DITM`, `CRIT`.
+- [ ] 5.7 **Dungeons**: `msim_dungeon_adventure` (9,961) — covering `EXDU` and
+  `EXID`.
+- [ ] 5.8 **Law, lore and quests**: `mstd_warrant_and_justice` (2,876),
+  `mstd_rumor_and_story` (1,869), `mstd_deed` (284), `msim_quest` (1,004),
+  `msim_query_quest` (975; last changed 2001, check whether live), and
+  `msim_justice` (13) — covering `QUQU`, `CLRW`.
+- [ ] 5.9 **Combat**: `msim_character_combat` (7,886) and `msim_combat`
+  (3,461) — covering `TACT`, `ATK`, `AMBU`, `STRP`, `PLND`.
+- [ ] 5.10 **Military**: `msim_military` (899), `msim_military_battle` (4,149),
+  and `mstd_soldier` (1,370).
+- [ ] 5.11 **Magic**: `msim_magic_generator_energy` (1,214),
   `msim_magic_generator_spell_symbol` (3,388), `msim_magic_generator_target`
   (2,380), `msim_magic_spell_generator` (262),
   `msim_magic_generator_spell_symbol_mechanics` (190), `mstd_spell_effects`
-  (233), `mstd_magic_effects` (173), `mstd_karmic_effects` (95),
-  `mstd_faith` (324).
-- [ ] 5.10 **Law, lore and quests**: `mstd_warrant_and_justice` (2,876),
-  `mstd_rumor_and_story` (1,869), `mstd_deed` (284), `msim_quest` (1,004),
-  `msim_query_quest` (975; last changed 2001, check whether live),
-  `msim_justice` (13).
-- [ ] 5.11 **Dungeons**: `msim_dungeon_adventure` (9,961).
-- [ ] 5.12 **Charts**: `msim_chart` (1,560) and `mod_map_routines` (503), the
-  maps drawn for reports.
-
-Port 5.2–5.12 in the order that players' orders use them. Checkpoint C4
-counts the order codes in the archived move files and sets that order.
-Movement and information actions are likely first. Checkpoint C5 comes after
-5.1 and the first two areas.
+  (233), `mstd_magic_effects` (173), `mstd_karmic_effects` (95), and
+  `mstd_faith` (324) — covering `CASP` and `CAIS`.
+- [ ] 5.12 **Charts**: `msim_chart` (1,560) and `mod_map_routines` (503) —
+  covering `CHRT` and the maps drawn for reports.
 
 ### Phase 6: Running games
 
@@ -528,9 +542,9 @@ them.
 | 2 Shared foundations | 4 | 4 | 0 | 0 |
 | 3 Reports | 2 | 2 | 0 | 0 |
 | 4 Orders end to end | 6 | 6 | 0 | 0 |
-| 5 Simulation day | 12 | 0 | 124,000 | 0 |
+| 5 Simulation day | 15 | 0 | 124,000 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 22 | ~134,100 | ~20,100 |
+| **Total** | 43 | 22 | ~134,100 | ~20,100 |
 
 ## Checkpoint log
 
@@ -546,4 +560,4 @@ changed in the plan.
 | 2026-12-15 | C1 | Phase 1 complete (11/40 items). Name mapping reads cleanly in `game/orders` and `game/calendar`; all 333 tables have PKs, indexes, `game_id` scoping, and non-PK defaults; 776,567 rows import for game 10 with 0 decode errors; `Myr_Mail.BAK` adds 134 embedded moves + 534 replies. `myr_setup.sql` has `games.current_module_date = 70` vs. snapshot day `171`. | Logged C1 passed; added note to sync `games.current_module_date` from the imported snapshot's max `simulation_logs.module_day`; added pre-3.1 step to inspect `Mys-Spiel010-Runde039.zip`'s `.mdb` before starting report generation |
 | 2026-12-15 | C2 | Phase 2 complete (15/40 items). VBA's 24-bit LCG (`Rnd`, `Rnd(-1)`, `Randomize`, `Random_Reset`) matched documented VBA sequences bit-for-bit (Decision 4 holds). Scoped `game/text` and `game/objects` strictly to the Reports/Orders call audit (~2,700 Go lines vs. ~18,600 raw VBA lines). `mstd_create_object` (15 lines) is empty; `mstd_language` (255 lines) is in-game fantasy language comprehension rather than EN/DE localization; `GOB_by_Name` lived in `morg_player_order_execution` and now resolves via `game/schema` metadata against game 10. | Ticked 2.1–2.4; moved `mstd_language` (255) into item 5.4 and updated Phase 5 burndown total; noted empty `mstd_create_object` stub. Paused at C2 for human review before Phase 3 |
 | 2026-12-15 | C3 | Phase 3 complete (17/40 items). Inspected `Mys-Spiel010-Runde039.mdb` (17 non-empty report tables). Confirmed `morg_player_report` (1,790) is dead/replaced by `morg_player_report_generate_all`, and `morg_player_report_std` is mostly Windows printer plumbing. `game/reports.Generate` matched `Pos0005`'s 6 characters, 3 groups, 9 summary rows, localized German/English attributes, appearance texts, and group members. Noted snapshot deltas: `myr_nm_2008.sqlite` is day 171 vs. `Runde039.mdb` day 172 (group `90000` at `Perditia (23/17)` vs. `(24/18)`); `#93014` had `ordering_game_position=0` (resolved via `controlling_character_id` tree); `myr_setup.sql`'s 2003 `positions` row for pos 5 (`"Voldemort"`, main char `6`) lags 2004 live `Pos0005` (`"Sir Carian of Oakbridge und Freunde"`, main char `93012`). Map/chart graphics remain deferred to 5.12. | Ticked 3.1–3.2; updated burndown (~150,100 VBA left); kept Phase 4 next, added minimal web login/logout flow (`sessions` + `Login.tsx`) to 4.5, and added Phase 4 note to refresh game 10's `positions` row 5 metadata from `Runde039.mdb`. Paused at C3 for human review before Phase 4 |
-| 2026-12-15 | C4 | Phase 4 complete (22/40 items). Generated compile-time parameter specs for 70/72 `myr_*` orders via `legacy/ordergen` (+ hand-written `CASP`/`CAIS`); all 100 `Moves_Archive` files compile cleanly (1,116 orders; remaining errors are genuine player typos). Confirmed `morg_player_order_execution2` (1,620) is a dead Nov 2000 backup copy. Web-authenticated submissions bypass legacy plaintext header passwords via session auth + `SubmitPositionOrders` policy (`VerifyWebAuthenticated`), while `VerifyLegacyHeader` preserves legacy email-style verification. Refreshed game 10 position 5 metadata in `storage/database.sqlite`. Counted action frequency across `Moves_Archive` (100 files, 1,362 calls: `TRN` 251, `ODDJ` 160, `MOVT` 94, `TRIT` 85, `EXAH` 84, `EXDU` 77, `FOR` 74, `STEL` 67, `EXAI` 65, `JOGR` 60, `REOR` 52, `LEGR` 34, `VTAV` 33) and `Myr_NM1.BAK` (640 live orders: `MOV` 47, `FOR` 40, `TRN` 37, `JOGR` 30, `HIRE` 30, `EXAH` 26, `CHAT` 26, `REOR` 25, `LEGR` 23, `EXAB` 23). | Ticked 4.2–4.6; updated burndown (~134,100 VBA, ~20,100 PHP left); recommended Phase 5 execution order & sub-slicing for C4 review before starting Phase 5 |
+| 2026-12-15 | C4 | Phase 4 complete (22/43 items). Generated compile-time parameter specs for 70/72 `myr_*` orders via `legacy/ordergen` (+ hand-written `CASP`/`CAIS`); all 100 `Moves_Archive` files compile cleanly (1,116 orders; remaining errors are genuine player typos). Confirmed `morg_player_order_execution2` (1,620) is a dead Nov 2000 backup copy. Web-authenticated submissions bypass legacy plaintext header passwords via session auth + `SubmitPositionOrders` policy (`VerifyWebAuthenticated`), while `VerifyLegacyHeader` preserves legacy email-style verification. Refreshed game 10 position 5 metadata in `storage/database.sqlite`. Counted action frequency across `Moves_Archive` (100 files, 1,362 calls: `TRN` 251, `ODDJ` 160, `MOVT` 94, `TRIT` 85, `EXAH` 84, `EXDU` 77, `FOR` 74, `STEL` 67, `EXAI` 65, `JOGR` 60, `REOR` 52, `LEGR` 34, `VTAV` 33) and `Myr_NM1.BAK` (640 live orders: `MOV` 47, `FOR` 40, `TRN` 37, `JOGR` 30, `HIRE` 30, `EXAH` 26, `CHAT` 26, `REOR` 25, `LEGR` 23, `EXAB` 23). | Ticked 4.2–4.6; updated burndown (~134,100 VBA, ~20,100 PHP left); reordered and sub-sliced Phase 5 into 15 slices (`5.1`, `5.2a/b`, `5.3a/b`, `5.4` Organisations, `5.5a/b` Character actions, `5.6` Economy, `5.7` Dungeons, `5.8` Law/lore/quests, `5.9` Combat, `5.10` Military, `5.11` Magic, `5.12` Charts) and aligned C5 after `5.1`, `5.2a/b`, and `5.3a/b` |
