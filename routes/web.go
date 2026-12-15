@@ -10,15 +10,19 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/accounttransactions"
+	"app/handlers/bugs"
+	"app/handlers/faq"
 	"app/handlers/gm"
 	"app/handlers/gmgames"
 	"app/handlers/gmsetupdownloads"
 	"app/handlers/gmsimulations"
 	"app/handlers/gmtasks"
 	"app/handlers/moves"
+	"app/handlers/news"
 	"app/handlers/registrations"
 	"app/handlers/reportdeliveries"
 	"app/handlers/reports"
+	"app/handlers/rss"
 	"app/handlers/sessions"
 	"app/handlers/setupentities"
 	"app/handlers/setuppositions"
@@ -28,6 +32,9 @@ import (
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show)
+	route.Get("/news", news.Index).Name("news.index")
+	route.Get("/feed.xml", rss.Index).Name("rss.index")
+	route.Get("/faq", faq.Index).Name("faq.index")
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
@@ -62,6 +69,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Delete("/setup/{setup}/entities/{kind}/{entity}", setupentities.Destroy).Name("setup.entities.destroy")
 		route.Post("/setup/{setup}/submission", setupsubmissions.Store).Name("setup.submission.store")
 		route.Delete("/setup/{setup}/submission", setupsubmissions.Destroy).Name("setup.submission.destroy")
+		route.Post("/news", news.Store).Name("news.store")
+		route.Get("/bugs", bugs.Index).Name("bugs.index")
+		route.Post("/bugs", bugs.Store).Name("bugs.store")
+		route.Patch("/bugs/{bug}", bugs.Update).Name("bugs.update")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {
