@@ -79,12 +79,14 @@ A traveling executor spends most of each day on the road and has only about a fi
 Some orders take more than one day.
 They work in two ways.
 
-- **Preparation:** criminal orders such as `steal` and `assassinate`, and magical rituals, let you spend days preparing.
-  The days add up, and the order is resolved once at the end with the preparation counted in its favor.
+- **Preparation:** many orders let you give a number of days to spend on them, and the game keeps adding a day's time until that number is reached.
+  Criminal and diplomatic orders such as `steal`, `assassinate`, `spy`, `bribe` and `hire`, and also `find`, call it preparation days; `chat`, `forage`, `plunder`, `treat_wounds` and others call it days doing this; and `cast_spell` calls it casting time.
+  The order is resolved once at the end, with all the days counted.
+  The early design also had magical rituals prepared this way, but no ritual order was ever built.
 - **Continuous action:** travel and dungeon exploration go on a little each day until they finish or fail.
   A traveling group ends each day at a point along its route, and the game keeps track of exactly where it is within the square.
 
-<!-- source: Player Orders Execution.doc (2000), "Mehrtagesbefehle"; orders.html (2006) -->
+<!-- source: Player Orders Execution.doc (2000), "Mehrtagesbefehle"; orders.html (2006); morg_player_order_execution Preparation_Days_Over (VBA, Modules_2008_02_04_00) accumulates dd_no_of_preparation_days and returns gci_EXE_BEGUN_BUT_NOT_FINISHED until the days are reached; morg_player_order_code (Modules_2008_02_04_00) calls it for steal, assassinate, kidnap, spy, escape, bribe, befriend, convince, dismiss, hire, seduce, threaten, arrest, rescue, chat, find, reveal_knowledge, visit_building, visit_taverns, capture, rest, treat_wounds, odd_jobs, forage, sell, cast_spell, plunder, chart and craft_item; tfix_order parameter names; no ritual order in tfix_order (Cast_Ritual has no caller). -->
 
 ## Retries and repeats make a move robust
 

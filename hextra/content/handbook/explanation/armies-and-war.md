@@ -1,6 +1,6 @@
 ---
 title: "Armies and War"
-weight: 40
+weight: 60
 ---
 
 The military subgame: armies, soldiers and battles.
@@ -72,6 +72,7 @@ You manage units with [split_soldier_unit]({{< relref "/handbook/reference/order
 ### Soldier types
 
 Each soldier type belongs to a category, which decides how it fights.
+[Soldier Types]({{< relref "/handbook/reference/soldier-types.md" >}}) lists them all.
 The 2008 tables list bows, longbows, harassers, warband, blades, spears, pikes, heavy cavalry, huge mounted, light cavalry and militia, plus airborne, aquatic, immaterial, monster and heroic troops.
 Workers and civilians are non-combatants.
 <!-- source: tfix_soldier_type_category (19 rows) -->
@@ -120,8 +121,10 @@ If the group's own leader is absent, the bonus drops by 0.5.
 
 Titles matter at a larger scale.
 The website says that only a holder of the right title can properly control population and armies.
-A noble main character who rules estates or habitations can call their people to arms, and a character of low social class will struggle to lead a large group.
-<!-- source: extract/web/gamecomp.txt "Title"; call_to_arms help text; extract/web2001/setup.txt section 4 warning on social class -->
+The rules add that a noble main character who rules estates or habitations can call their people to arms, though players could not issue that order (see above).
+The 2001 setup rules warn that a character of low social class will struggle to lead a large group, but no engine code makes it so.
+Social class only adds to how much other characters dislike a character, which weighs on loyalty and slows drill.
+<!-- source: extract/web/gamecomp.txt "Title"; call_to_arms help text; extract/web2001/setup.txt section 4 warning on social class. Checked: no VBA routine in msim_military, msim_military_battle, msim_movement or mstd_group reads the leader's fi_social_class; it is read in mstd_game_object Dislike_Level (Modules_2004_11_25_00), and in mstd_character Loyalty_Check, where bonded followers are treated like those given urgent orders. -->
 See [characters]({{< relref "/handbook/explanation/characters.md" >}}) for skills, loyalty and social class.
 
 ## Raising and keeping troops
@@ -146,8 +149,11 @@ See [economy]({{< relref "/handbook/explanation/economy.md" >}}) for where food 
 ## Moving armies
 
 Groups move with the same orders as anyone else; see [travel]({{< relref "/guide/how-to/travel.md" >}}).
-An army moves at the pace of its slowest member, and size, the leader's ability, overloading, forced or cautious marching and supply all change its speed.
-<!-- source: extract/web2001/move.txt -->
+An army moves at the pace of its slowest member.
+The bigger it is, the slower it goes, and a leader skilled in leadership and tactics softens that.
+Overloading and moving stealthily slow it down.
+The 2001 rules also name forced marches and supply, but the engine's forced march is an unfinished placeholder, and no movement code looks at food.
+<!-- source: extract/web2001/move.txt; msim_movement (VBA, Modules_2004_11_25_00): Speed_Calculation uses Lowest_Speed of all travelers; Speed_Modifier_for_Leadership_and_Size = -log10(persons) / (0.5 + leadership factor + tactics factor); Overload_Speed_Bonus; cd_SPEED_MODIFIER_FOR_FULL_APPLICATION_OF_STEALTH = -2; the forced-march branch is "### TO DO ###". -->
 Large armies are hard to hide, but a 20 km square leaves plenty of room for small groups to slip past an enemy.
 
 [assign_duty]({{< relref "/handbook/reference/orders/assign-duty.md" >}}) gives a group or character a standing job, such as scouting, guarding, garrisoning, patrolling or acting as vanguard or rear guard.
@@ -188,7 +194,7 @@ An [attack]({{< relref "/handbook/reference/orders/attack.md" >}}) on a characte
 A side that wants to flee escapes if it is fast enough; armies are compared by speed.
 <!-- source: msim_combat.txt Combat_Main_Battle, Speed_Decides_Escape; Military.doc "Successful Retreat" -->
 
-Small fights use the detailed character combat, where each person acts on their own.
+Small fights use the detailed [character combat]({{< relref "/handbook/explanation/character-combat.md" >}}), where each person acts on their own.
 The engine switches to a **battle** when one side has more than about 20 to 30 people and the other more than about 5 to 10.
 <!-- source: msim_combat.txt Choose_Combat_Algorithm with ci_BOUND_* constants 20+rnd*10 and 5+rnd*5 -->
 

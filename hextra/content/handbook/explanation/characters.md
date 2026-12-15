@@ -38,7 +38,8 @@ The rules sort that detail into four groups:
 - **Statuses** describe the character's current situation: wounds, ailments, imprisonment, travelling incognito, fame and divine grace.
 
 Beyond these four groups, a character also has possessions, equipment, a combat tactic, duties and a location.
-A report only shows a value that differs from the normal value for everyone, or from what the character's race implies.
+The 2001 rules said a report would show only values that differ from the normal, but the character report lists every attribute as a rounded number, average ones included.
+<!-- source: morg_player_report_generate_all (VBA, Modules_2008_01_06_00) rounds and writes all thirteen attributes for every character; examrpts/character.pdf shows 3,00 values. Corrects the 2001 character.html claim. -->
 
 ## Attributes
 
@@ -82,7 +83,7 @@ The [character classes]({{< relref "/handbook/reference/character-classes.md" >}
 Skills also differ in difficulty on their own.
 Most weapon skills are easy, most mundane skills are average, and most magic skills are hard.
 <!-- conflict: the website's list of skills that need literacy leaves out heraldry; tfix_skill.db_literacy_needed includes it. This page defers to the skills reference, which follows the table. -->
-Some skills need literacy before they can be learned, and clairvoyance and sorcery need an inborn special ability, second sight or a hypnotic voice.
+Some skills need literacy before they can be learned, and clairvoyance and sorcery need an inborn [special ability]({{< relref "/handbook/reference/special-abilities.md" >}}), second sight or a hypnotic voice.
 
 ### Skill levels
 
@@ -96,11 +97,14 @@ Each further level is harder to reach than the last.
 
 ### Amateur levels
 
-<!-- source: mysticora.de character.html (2006), "Amateurstufen"; tfix_skill.db_allow_amateur_level (the two lists agree) -->
+<!-- source: mysticora.de character.html (2006), "Amateurstufen"; tfix_skill.db_allow_amateur_level (the two lists agree); mstd_character Amateur_Skill_Level and Skill_Level (VBA, Modules_2008_01_06_00): only skills with db_allow_amateur_level, 0 without a needed special ability, otherwise half of gcn_NOVICE_SKILL_LEVEL scaled by the skill's attribute factor; a learned level below 1 uses the higher of the two. -->
 
-Some skills can be used at an amateur level, below 1, by someone who has never learned them.
+Some skills can be used at an amateur level by someone who has never learned them.
 Anyone can try to haggle, sneak or swing a club.
+An average character's amateur level is about half of level 1, and a talent for the skill's attributes raises it.
+A character who has started learning such a skill but is still below level 1 uses whichever is higher.
 Other skills, such as alchemy or white magic, have to be learned before they can be used at all; the skills page marks which is which.
+A skill that needs a special ability has no amateur level without it.
 
 ### How skills grow
 
@@ -122,7 +126,9 @@ This is why it usually pays to spread learning over two related skills rather th
 
 Characters also gain experience by using a skill they have at level 1 or more.
 Some skills, such as foraging, scouting, stealing, persuasion and personal combat, can even be picked up from nothing this way; the skills page marks each one.
-The design notes say that using a skill in a dangerous place, in combat or in a dungeon, teaches faster than using it in safety.
+Using a skill in a dungeon teaches twice as much, and so does using a skill in combat, unless it is a weapon or combat skill.
+A spell cast in either place teaches four times as much.
+<!-- source: mstd_character Get_Skill_Experience_by_Doing (VBA, Modules_2008_01_06_00): cd_EXPERIENCE_GAIN_FACTOR_ADRENAL_SITUATION = 2 inside a dungeon or for a combat action with a skill that is not a weapon skill, formation, mounted or personal combat, times cd_EXPERIENCE_GAIN_FACTOR_ADRENAL_SITUATION_SPELLCASTING = 2 for spellcasting. -->
 
 ## Character classes and class levels
 
@@ -156,6 +162,7 @@ The class level matters elsewhere too: it sets what a character earns doing [odd
 
 Characters have personalities, and the game uses them when deciding what a character will do.
 Traits come in opposed pairs, such as brave and fainthearted, ambitious and lazy, or generous and greedy.
+[Character Traits]({{< relref "/handbook/reference/character-traits.md" >}}) lists them all.
 A character can have one side of a pair, mildly or extremely, or neither.
 A fainthearted character will not enter dungeons or accept duels.
 A lazy one takes longer over tasks.
@@ -198,26 +205,35 @@ Followers you don't pay what you promised face the same check at the end of the 
 
 Loyalty can be won and lost by other people's actions as well.
 Another position can try to [befriend]({{< relref "/handbook/reference/orders/befriend.md" >}}), [bribe]({{< relref "/handbook/reference/orders/bribe.md" >}}), [convince]({{< relref "/handbook/reference/orders/convince.md" >}}), [seduce]({{< relref "/handbook/reference/orders/seduce.md" >}}) or [threaten]({{< relref "/handbook/reference/orders/threaten.md" >}}) your followers away, and you can do the same to theirs.
+[Hiring and New Characters]({{< relref "/handbook/explanation/hiring.md" >}}) explains how `hire` wins a character over.
 
 Control can pass through at most one intermediate character.
-If you win over a character who already has followers, those followers serve your main character too, though less reliably.
-If that would put two intermediate characters between your main character and someone, that person either switches loyalty to the character above their old superior or gives up their loyalty, depending on their loyalty and how well they suit the new superior.
+If you win over a character who already has followers, each of those followers decides for themselves whether to come along.
+One who comes along stays under the character you won over if the chain has room, and otherwise answers to the character above.
+One who does not come along leaves both positions and serves no one.
+<!-- source: msim_character_actions_diplomatic Change_Following (VBA, Modules_2004_11_25_00): cl_MAX_LEVEL_OF_CONTROLLING_TREE = gci_MAX_CHARACTER_CONTROL_TREE_DEPTH (2, mstd_global_constants) + 1; a recruit whose new boss is already at the bottom level goes to that boss's superior; each follower of the recruit runs Change_Following itself, and one who does not change is set to fi_controlling_character = 0. Corrects the 2001 character.html wording "though less reliably". -->
 
 ## Condition: health, freshness, ailments and age
 
-<!-- source: mysticora.com character.html (2001), statuses; mysproj Rules/Hero.doc (1996–2000), "Bodily Effects"; mstd_character (VBA, 2008): health at or below 0 gives ableness 0, "totally incapacitated and awaiting death sequences"; morg_player_report_generate_all (2008) and examrpts/character.pdf ("Current Health 100,00%"); has_ableness in tfix_order -->
+<!-- source: mysticora.com character.html (2001), statuses; mysproj Rules/Hero.doc (1996–2000), "Bodily Effects"; mstd_character (VBA, 2008): health at or below 0 gives ableness 0, "totally incapacitated and awaiting death sequences"; morg_player_report_generate_all (2008) and examrpts/character.pdf ("Current Health 100,00%"); has_ableness in tfix_order; mstd_character Apply_Ailment (attribute factors from tfix_ailment, e.g. a missing hand: agility 0.8, strength 0.8) -->
 <!-- conflict: the Hero.doc draft says a character with health at or below 0% is dead. The engine treats 0% as incapacitated and below 0% as dying or dead; the handbook follows the engine. -->
 
 Health is the share of a character's life points left, and reports give it as a percentage.
 At 0% a character collapses and can do nothing; below 0% they are dying or dead.
-A dead body decays until nothing is left.
+Wounds come mostly from fights, which [Character Combat]({{< relref "/handbook/explanation/character-combat.md" >}}) describes blow by blow.
+The rules say a dead body decays until nothing is left, but the engine never did this.
+<!-- source: msim_day_end Character_Checks_Passage_Of_Time (VBA, Modules_2008_01_06_00): "do body decay" is an empty comment. -->
 
 Freshness is how rested the character is, also given as a percentage.
 Hard work, fighting and spellcasting use it up, and rest restores it, usually overnight.
-Freshness can never be higher than health.
+The more of the day a character left unused, and the higher their constitution, the more comes back.
+Freshness that falls below 0% is taken from health instead, at a tenth of the amount.
+The 2001 rules say freshness can never be higher than health, but the engine does not enforce this.
 A character who has nothing else to do rests automatically, and the [rest]({{< relref "/handbook/reference/orders/rest.md" >}}) order adds rest on purpose.
+<!-- source: msim_day_begin Regain_Freshness (VBA, Modules_2004_11_25_00; called from msim_main Beginning_of_Simulation_Day_Resets, Modules_2008_02_04_00): half from the unused time, half from constitution, capped at 1 and not at health; cd_MODIFIER_FRESHNESS_TO_HEALTH_CARRYOVER = 0.1; mstd_character cn_FRESHNESS_INTO_HEALTH_CARRYOVER_RATE = 0.1; Freshness_after_Resting. In myr_nm_2008.sqlite 16 of the 20 wounded characters are fresher than they are healthy. -->
 
 Ailments are lasting conditions: diseases such as influenza or the plague, poisoning, madness, blindness, lost or crippled limbs, scars and pregnancy.
+[Ailments]({{< relref "/handbook/reference/ailments.md" >}}) lists them all, with their effects.
 Each one lowers particular attributes.
 A lost hand, for example, hurts agility and strength.
 
@@ -226,14 +242,21 @@ A badly wounded, exhausted character can barely do anything demanding.
 You can test it in a move with [has_ableness]({{< relref "/handbook/reference/orders/has-ableness.md" >}}).
 
 Wounds heal slowly.
-According to the draft rules, a character near death who rests in a hospital recovers in about six weeks.
-At home it takes twice as long, and while travelling or living poorly twice as long again.
-A high constitution speeds recovery.
-[treat_wounds]({{< relref "/handbook/reference/orders/treat-wounds.md" >}}) uses healing skills to help.
+At the start of each day a wounded character regains up to a fortieth of their health.
+That full rate needs a hospital, a whole unused day and full freshness; less free time or less freshness slows healing.
+Out of hospital, healing is half as fast, and it halves again for a prisoner or slave, and again while travelling or living poorly.
+So a character near death heals in about 40 days in a hospital, and in about 80 at home, as the draft rules said.
+A high constitution speeds recovery, and so does the special ability of fast regeneration.
+A character at 0% health or below does not heal at all.
+<!-- source: msim_day_begin Regain_Health (VBA, Modules_2004_11_25_00; called every day from msim_main Beginning_of_Simulation_Day_Resets, Modules_2008_02_04_00): cd_HEALTH_REGAIN_DEFAULT = 1/40 × constitution factor × max(time left, 0.25) × max(freshness, 0.1); ×0.5 not hospitalized, ×0.5 prisoner (enslaved or imprisoned), ×0.5 moving or poor living (cd_HEALTH_REGAIN_MODIFIER_POOR_LIVING_OR_MOVING); ×5 fast regeneration, full regeneration heals at once; also scaled by temperature and hostile terrain; only if health > 0. Confirms Hero.doc's "six weeks in hospital, twice at home, twice again travelling". -->
+<!-- conflict: no order keeps a character in hospital. db_hospitalized is set for a whole day only for newborns (msim_birth_and_marriage); visit_building to a building with db_hospitalization sets it just while it heals there (msim_character_actions_information Building_Apply_Healing). So in practice characters heal at the "at home" rate or slower. -->
+A building that offers care, visited with [visit_building]({{< relref "/handbook/reference/orders/visit-building.md" >}}), heals a little at once.
+[treat_wounds]({{< relref "/handbook/reference/orders/treat-wounds.md" >}}) uses healing skills to help; the healer needs at least level 1 in healing and medicine, where adventuring counts for a little.
+<!-- source: msim_character_actions_healing Treat_Wounds (VBA, Modules_2008_01_06_00): Multiple_Eff_Skill_Level(healing-medicine, adventuring × 0.6), cn_MINIMUM_SKILL_LEVEL_NEEDED_TO_HEAL = 1; First_Aid_Kernel. -->
 
 Age moves through five phases: very young, young, middle aged, old and very old.
-Old age can bring a character's death.
-<!-- source: tfix_age_phase; mysproj "Simulation Day Checks End.doc", "resulting effects of old age, die of old age" -->
+A character who outlives their race's life span, unless undead, drops to 0% health, and the report says they died of old age.
+<!-- source: tfix_age_phase; msim_day_end Character_Checks_Passage_Of_Time (VBA, Modules_2008_01_06_00): dd_age > tkey_race.dn_life_span sets dd_current_health = 0 and reports cl_TEXT_DIED_OF_OLD_AGE; mysproj "Simulation Day Checks End.doc", "die of old age" -->
 <!-- TODO: the engine never handled death: the slot in msim_day_end (VBA, 2008) is an empty comment, "do effects of bodily and soul death", and no code makes the heir (fi_heir) take over. The Hero.doc draft says a main character names an heir, who must be a child, spouse or blood brother in the same position, so that the player can keep playing. Ask the game master what the restarted game does. -->
 
 What happens to a position when its main character dies was never settled by the engine.
@@ -241,11 +264,12 @@ The character report has a field for an heir, and an early draft says the heir t
 
 ## Food
 
-<!-- source: mysticora.com gamecomp.html, "Characters/Monsters"; tkey_race.dn_food_consumption_factor; tkey_mutation.db_need_no_food; mysproj "Character Functions.doc" (poor living) -->
+<!-- source: mysticora.com gamecomp.html, "Characters/Monsters"; tkey_race.dn_food_consumption_factor; tkey_mutation.db_need_no_food; mysproj "Character Functions.doc" (poor living), confirmed by msim_day_begin Regain_Health (VBA, Modules_2004_11_25_00): poor living = travelling, bonded social class, or no more edible items than a day's ration and, in a habitation, no more food and money together than that. -->
 
 Each character eats about one food a day.
 Some races eat more or less, and some undead and other mutated beings eat nothing.
 A character who cannot be sure of food for the next day counts as living poorly and heals more slowly.
+Travellers and bonded characters always count as living poorly.
 In a habitation, money can stand in for food.
 In the wild, a character can [forage]({{< relref "/handbook/reference/orders/forage.md" >}}), but a beginner can only find enough for themselves.
 

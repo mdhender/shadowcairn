@@ -1,6 +1,6 @@
 ---
 title: "Ownership and Location"
-weight: 70
+weight: 130
 ---
 
 <!-- source: hierarchy_location.gif and hierarchy_ownership.gif (website, 2006); gamecomp.html (2006); character.html (2001), "Rules on Character Control"; appoint_leader, transfer_item, transfer_soldier_unit, dismiss, separate_from_group, switch_parent_group in tfix_order -->
@@ -76,11 +76,12 @@ Each follower has a direct superior: the character it answers to.
 That is usually your main character, but it can be another of your characters who has followers of their own.
 The rules allow at most one such intermediate superior between the main character and any follower.
 
-If you gain a character who already leads followers of their own, those followers serve your main character too, though less reliably.
-If that would put two intermediate superiors in a chain, the followers at the bottom either switch their loyalty to the superior above, or leave.
-Which they do depends on their loyalty and on how well they get on with their new superior.
+If you gain a character who already leads followers of their own, each of those followers decides for themselves whether to come along.
+One who comes along stays under the character you gained if that leaves only one intermediate superior, and otherwise answers to the superior above.
+One who does not come along leaves both positions and serves no one.
+The same limit applies to the character you gain: if the character who won them over is already an intermediate superior, they answer to that character's superior instead.
 
-<!-- source: character.html (2001), "Rules on Character Control"; the control diagram shows the same limit as "max. 2x controller". -->
+<!-- source: character.html (2001), "Rules on Character Control"; the control diagram shows the same limit as "max. 2x controller". Confirmed by msim_character_actions_diplomatic Change_Following (VBA, Modules_2004_11_25_00): cl_MAX_LEVEL_OF_CONTROLLING_TREE = gci_MAX_CHARACTER_CONTROL_TREE_DEPTH (2, mstd_global_constants) + 1; each follower of the recruit runs Change_Following itself, and one who does not change is set to fi_controlling_character = 0. -->
 
 Some orders depend on this chain.
 For example, only a follower's direct superior can [dismiss]({{< relref "/handbook/reference/orders/dismiss.md" >}}) them.
@@ -111,6 +112,7 @@ A greedy or disloyal character may refuse to part with an item.
 
 Land is controlled through **titles**.
 A title is the recognized right to rule, such as the title of a count or an emperor, and it is held by a character.
+[Titles]({{< relref "/handbook/reference/titles.md" >}}) lists the kinds of title.
 
 - A habitation or an estate is ruled by the holder of its title.
 - A region is ruled by the holder of its title, and belongs to a realm.

@@ -1,6 +1,6 @@
 ---
 title: "Magic"
-weight: 60
+weight: 90
 ---
 
 <!-- source: mysticora.com magic.html (2006 English, 2006 German, 2002 English); gamecomp.html ("Spell"); tfix_magic_school, tfix_magic_skill, tfix_skill, tfix_special_ability, tfix_spell_symbol_memorization_level in myr_nm_2008.sqlite -->
@@ -49,15 +49,18 @@ Each one is a lever on the effort side: a longer casting time, better ingredient
 The effect factor works the other way: it caps what the spell does, so the caster spends less aura on it.
 
 **Aura** is the caster's spiritual strength, and casting uses it up.
-A caster can choose to spend more than they have and go below 0% aura, but the design notes call aura the health of the soul and say that doing this seriously harms the caster's health.
-<!-- source: Magic_Magic_Generator_Functions (design note, 2001): "The aura (=soul health) may drop below 0%... Casting aura below 0% causes serious damage to one's health". Lowest-priority source; the order help only says the option exists. -->
+A caster can choose to spend more than they have and go below 0% aura, down to -100%.
+The design notes call aura the health of the soul and say that doing this seriously harms the caster's health, but the engine does no such harm.
+What does hurt a caster is a badly failed casting, which costs health as well as freshness.
+<!-- source: msim_magic_generator_energy Spellcast_Energy_Calculation (VBA, Modules_2004_11_25_00): b_cast_below_aura_zero adds 1 to the aura available ("can use an additional 100% if going below 0% (up to -100%)"); msim_magic_generator_spell_symbol Subtract_Aura_and_Freshness writes the new aura with no health effect; health loss comes only from Cast_Skill_Check (bad, very bad and critical failures), divided by life and magic resistance. -->
+<!-- conflict: Magic_Magic_Generator_Functions (design note, 2001): "Casting aura below 0% causes serious damage to one's health". Not implemented; the handbook follows the engine. -->
 
 The design notes also describe the casting time as a spell's **maturity**, and mark this as something to tell players.
 A spell cast for less time than its effect lasts is immature and weaker.
 One cast for exactly as long as its effect lasts is mature.
 One cast for longer than its effect lasts is overripe, which strengthens it.
 That is why a lasting effect costs far more than a short one: the notes give as a rule of thumb that a permanent effect costs a month's worth of aura, where the same spell lasting one day costs three days' worth.
-<!-- source: Magic_Magic_Generator_Functions (design note, 2001), section "Maturity", marked "IMPORTANT (publish as part of rules on magic!)". Not confirmed by ported code. -->
+<!-- source: Magic_Magic_Generator_Functions (design note, 2001), section "Maturity", marked "IMPORTANT (publish as part of rules on magic!)". Confirmed by msim_magic_generator_energy (VBA, Modules_2004_11_25_00): Spellcast_Energy_Calculation multiplies the energy by Spell_Duration_Factor(casting time) ÷ Spell_Duration_Factor(effect duration); Spell_Duration_Factor is 0.1 for one work day and 1 for a permanent effect, so a permanent effect costs ten times a one-day effect, the same ratio as "a month's aura against three days'". -->
 
 ## Spell symbols and formulas
 
@@ -72,7 +75,7 @@ Only the ingredients matter to the player, because the caster must carry them.
 
 Within a formula, each symbol sets one or more parts of the spell, such as its range, casting time, effect duration or kind of effect.
 How symbols that set the same part are combined differs from school to school.
-<!-- source: Magic_Magic_Spell_Symbol_Mechanics (design note, 2002): in scholasticism each part of the spell is a fixed "slot" and the order of symbols matters; in divination one dominant symbol usually decides each part; in intuitionism symbols cooperate and their order only shifts a random strength factor that differs for each caster. tfix_spell_symbol_priority (weak, cooperative, dominant) supports this. Not described to players and not confirmed by ported code, so left out of the text. -->
+<!-- source: Magic_Magic_Spell_Symbol_Mechanics (design note, 2002): in scholasticism each part of the spell is a fixed "slot" and the order of symbols matters; in divination one dominant symbol usually decides each part; in intuitionism symbols cooperate and their order only shifts a random strength factor that differs for each caster. tfix_spell_symbol_priority (weak, cooperative, dominant) supports this. The VBA implements it: msim_magic_generator_spell_symbol (Modules_2004_11_25_00) Symbol_Slot_Scholasticism takes the symbol at the slot's position (the last symbol if the formula is shorter), Symbol_Slot_Intuitionism with Majority_Symbol_Data and Average_Symbol_Data uses Intuitionism_Symbol_Priority per caster. Symbol_Slot_Divination never updates i_priority_used, so it always returns the first symbol of the formula for every slot. Not described to players, so left out of the text. -->
 
 A character does not need to know a formula, only its symbols.
 If a player hears of a new combination and the character knows every symbol in it, the character can try it.
@@ -159,8 +162,10 @@ A scholastic caster needs the literacy skill, which setup adds automatically.
 <!-- conflict: tfix_skill marks literacy as needed for alchemy, astrology, conjuring, illusionism and runecraft, but not for chronomancy, which the website does not mention. -->
 
 These casters learn from books and scrolls as well as from a teacher.
-They can cast a symbol they have not mastered by reading it from a book or scroll they carry, and written symbols take no room in memory.
-Without the book, they cast only what they have memorized perfectly, and perfect memorization is hard work.
+The rules let them cast a symbol they have not mastered by reading it from a book or scroll they carry, where written symbols take no room in memory.
+The engine never did this: a caster can use only symbols they know, with or without a book.
+<!-- source: msim_magic_generator_spell_symbol Know_Spell_Symbols (VBA, Modules_2004_11_25_00) accepts a symbol only from trel_character_x_spell_symbol; no VBA snapshot reads tfix_magic_school.db_cast_written_spells or trel_item_x_spell_symbol. -->
+Without the book, the rules say, they cast only what they have memorized perfectly, and perfect memorization is hard work.
 Because every detail must be right, their casting takes more effort.
 They are the only school that can research new formulas, which is slow and difficult.
 They can write down any symbol they have memorized perfectly, at no cost to themselves.

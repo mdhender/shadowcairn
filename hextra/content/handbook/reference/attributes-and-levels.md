@@ -6,6 +6,7 @@ weight: 60
 <!--
 source: mysticora.com character.html (2001), "Attributes", "Standings", "Statuses"; mysticora.de character.html (2006), "Anmerkungen zu Attributen"; tkey_character columns, tfix_age_phase, tfix_character_class_level in myr_nm_2008.sqlite.
 How reports show values: morg_player_report_generate_all (VBA, 2008), Report_Round with cn_PLAYER_REPORT_ATTRIBUTE_EXACTNESS = 2.2 for attributes, skill levels, class level and morale, and quarters for group members' health; the example reports on the website (examrpts/character.pdf, group.pdf).
+The "What it affects" column comes from the 2001 and 2006 website and has not been checked row by row against the VBA. Spot checks that hold: constitution and travel speed (msim_movement, constitution_relation_to_race), beauty in diplomatic actions (msim_character_actions_diplomatic), constitution in healing and resting (msim_day_begin Regain_Health and Regain_Freshness).
 -->
 
 Character attributes, and how reports show attributes, skills, condition and standing.
@@ -110,7 +111,8 @@ The report gives the character's age in whole years.
 
 The character report gives health and freshness as percentages.
 At 0% health a character collapses; below 0% they are dying or dead.
-Freshness can never be higher than health.
+The 2001 rules say freshness can never be higher than health, but the engine does not enforce this, and a wounded character is often fresher than healthy.
+<!-- source: msim_day_begin Regain_Freshness (VBA, Modules_2004_11_25_00) caps freshness at 1, not at health; in myr_nm_2008.sqlite 16 of the 20 wounded characters have dd_current_freshness > dd_current_health. -->
 
 The group report shows its members' health less exactly, rounded to quarters, and the example report shows it as a word such as "healthy".
 

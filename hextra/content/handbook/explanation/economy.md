@@ -1,6 +1,6 @@
 ---
 title: "Economy"
-weight: 50
+weight: 80
 ---
 
 The economic subgame: habitations, estates, markets and population.
@@ -69,7 +69,7 @@ When a character tries to [hire]({{< relref "/handbook/reference/orders/hire.md"
 A town full of merchants is a good place to find a merchant, and a poor place to find a warrior.
 <!-- source: msim_character_actions_diplomatic, Hire_NPC_Probability (uses trel_urban_pop_subgroup and the profession category of the class) -->
 The website adds that heroes, meaning hireable characters, are found only in habitations, never among the peasants.
-<!-- source: extract/web2001/popul.txt section 1 and the note after the rural population table -->
+<!-- source: extract/web2001/popul.txt section 1 and the note after the rural population table; confirmed by msim_character_actions_diplomatic Hire_Generate_NPC (VBA, Modules_2004_11_25_00), which creates a new character only when the hirer is in a habitation large enough (cl_MINIMUM_NUMBER_INHABITANTS_FOR_HIRING_NPCS) and draws on its urban population groups. -->
 
 ## Goods
 
@@ -80,6 +80,7 @@ Goods are simply items handled in bulk, such as 112 food or 3 iron, as opposed t
 For the economy, each good belongs to one or more of five supply categories: **arms**, **food**, **manufactured goods**, **raw materials** and **luxury goods**.
 A horse, for instance, counts as both food and a manufactured good, and wine counts as both food and a luxury.
 The 2008 database lists 48 goods in these categories.
+[Items]({{< relref "/handbook/reference/items.md" >}}) lists every item, with its price and weight.
 <!-- source: tkey_item, db_arms_good / db_food_good / db_manufactured_good / db_raw_material / db_luxury_good -->
 
 The towns and estates do not track every good separately for their own needs.
@@ -123,7 +124,7 @@ A large party crossing the countryside should carry its food with it, or buy it 
 
 Every habitation with a population has a market, meaning all its market squares, fairs and shops taken together.
 Anyone can buy and sell goods there.
-<!-- source: extract/web2001/popul.txt section 1.3 -->
+<!-- source: extract/web2001/popul.txt section 1.3; msim_economy (VBA, Modules_2004_11_25_00): Habitation_Standard_Consumption_Creation puts the standard goods of a habitation's population groups on its market (trel_market_x_item, fi_market = the habitation) at each economy run; Buy reports "no market" when a habitation has none. In myr_nm_2008.sqlite only 16 habitations have market rows, so that database's markets look partly unseeded. -->
 
 Prices follow supply.
 When a market holds more of a good than its people use, the price falls, and when it runs short, the price rises.
