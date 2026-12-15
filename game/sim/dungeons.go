@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -37,6 +39,34 @@ func LoadDungeon(ctx context.Context, db DB, gameID, dungeonID int64) (DungeonIn
 	return d, err
 }
 
+type dungeonLoot struct {
+	itemID    int64
+	amount    int64
+	hiddeness float64
+}
+
+func dungeonLevelLoot(ctx context.Context, db DB, gameID, dungeonID, levelID int64) ([]dungeonLoot, error) {
+	rows, err := db.QueryContext(ctx, `
+		SELECT item_id, COALESCE(amount, 0), COALESCE(hiddeness, 0)
+		FROM dungeon_level_x_items
+		WHERE game_id = ? AND dungeon_id = ? AND dungeon_level_id = ? AND COALESCE(amount, 0) > 0
+		ORDER BY item_id LIMIT 5
+	`, gameID, dungeonID, levelID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []dungeonLoot
+	for rows.Next() {
+		var it dungeonLoot
+		if err := rows.Scan(&it.itemID, &it.amount, &it.hiddeness); err != nil {
+			return nil, err
+		}
+		items = append(items, it)
+	}
+	return items, rows.Err()
+}
+
 // makeExploreDungeonAction implements myr_EXplore_DUngeon (EXDU) / msim_dungeon_adventure.
 // Runtime args: [0]=explorer (char/group), [1]=dungeon, [2]=days (optional).
 func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
@@ -62,8 +92,11 @@ func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
 		}
 
 		dng, err := LoadDungeon(ctx, db, gameID, dungeonID)
-		if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "dungeon not found"}
+		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 
 		days := 1.0
@@ -76,9 +109,11 @@ func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
 
 		// Determine first available dungeon level.
 		var levelID int64 = 1
-		_ = db.QueryRowContext(ctx, `
+		if err := db.QueryRowContext(ctx, `
 			SELECT COALESCE(MIN(dungeon_level_id), 1) FROM dungeon_levels WHERE game_id = ? AND dungeon_id = ?
-		`, gameID, dungeonID).Scan(&levelID)
+		`, gameID, dungeonID).Scan(&levelID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		var charID, groupID int64
 		var reportCharID int64
@@ -90,92 +125,100 @@ func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
 			charID = objID
 			reportCharID = objID
 			c, err := LoadCharacterState(ctx, db, gameID, objID)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			if err != nil || c.CurrentHealth <= 0 {
 				return orders.ActionResult{Status: orders.StatusUserError, Message: "explorer unavailable"}
 			}
 			perception = c.Perception
 			advSkill = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring)
 			nameEN, nameDE = c.NameEN, c.NameDE
-			_, _ = db.ExecContext(ctx, `
+			if _, err := db.ExecContext(ctx, `
 				UPDATE characters
 				SET dungeon_id = ?, dungeon_level_id = ?, soul_in_dungeon_id = ?, soul_in_dungeon_level_id = ?,
 				    current_freshness = MAX(0, COALESCE(current_freshness, 1) - ?)
 				WHERE game_id = ? AND id = ?
-			`, dungeonID, levelID, dungeonID, levelID, days*0.2, gameID, objID)
+			`, dungeonID, levelID, dungeonID, levelID, days*0.2, gameID, objID); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 		case int(objects.Group):
 			groupID = objID
-			_, _ = db.ExecContext(ctx, `UPDATE groups SET dungeon_id = ?, dungeon_level_id = ? WHERE game_id = ? AND id = ?`, dungeonID, levelID, gameID, objID)
-			_, _ = db.ExecContext(ctx, `
+			if _, err := db.ExecContext(ctx, `UPDATE groups SET dungeon_id = ?, dungeon_level_id = ? WHERE game_id = ? AND id = ?`, dungeonID, levelID, gameID, objID); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if _, err := db.ExecContext(ctx, `
 				UPDATE characters
 				SET dungeon_id = ?, dungeon_level_id = ?, soul_in_dungeon_id = ?, soul_in_dungeon_level_id = ?,
 				    current_freshness = MAX(0, COALESCE(current_freshness, 1) - ?)
 				WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0
-			`, dungeonID, levelID, dungeonID, levelID, days*0.2, gameID, objID)
-			members, _ := groupMemberIDs(ctx, db, gameID, objID)
+			`, dungeonID, levelID, dungeonID, levelID, days*0.2, gameID, objID); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			members, err := groupMemberIDs(ctx, db, gameID, objID)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			if len(members) > 0 {
 				reportCharID = members[0]
-				if c, err := LoadCharacterState(ctx, db, gameID, members[0]); err == nil {
-					perception = c.Perception
-					advSkill = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring)
-					nameEN, nameDE = c.NameEN, c.NameDE
+				c, err := LoadCharacterState(ctx, db, gameID, members[0])
+				if err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 				}
+				perception = c.Perception
+				advSkill = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring)
+				nameEN, nameDE = c.NameEN, c.NameDE
 			}
 		default:
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported EXDU explorer"}
 		}
 
 		// Record active dungeon adventure.
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			INSERT INTO dungeon_adventures (game_id, dungeon_id, character_id, group_id, module_date_begin, time_limit, node_occupied)
 			VALUES (?, ?, ?, ?, ?, ?, 1)
 			ON CONFLICT(game_id, dungeon_id, character_id, group_id) DO UPDATE SET
 				node_occupied = COALESCE(dungeon_adventures.node_occupied, 0) + 1
-		`, gameID, dungeonID, charID, groupID, env.Executor.Day, int(math.Ceil(days)))
+		`, gameID, dungeonID, charID, groupID, env.Executor.Day, int(math.Ceil(days))); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		// Check for loot items on this dungeon level.
+		items, err := dungeonLevelLoot(ctx, db, gameID, dungeonID, levelID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		lootFound := 0
-		rows, err := db.QueryContext(ctx, `
-			SELECT item_id, COALESCE(amount, 0), COALESCE(hiddeness, 0)
-			FROM dungeon_level_x_items
-			WHERE game_id = ? AND dungeon_id = ? AND dungeon_level_id = ? AND COALESCE(amount, 0) > 0
-			ORDER BY item_id LIMIT 5
-		`, gameID, dungeonID, levelID)
-		if err == nil {
-			type lootRow struct {
-				itemID    int64
-				amount    int64
-				hiddeness float64
-			}
-			var items []lootRow
-			for rows.Next() {
-				var r lootRow
-				if rows.Scan(&r.itemID, &r.amount, &r.hiddeness) == nil {
-					items = append(items, r)
+		for _, it := range items {
+			prob := UnopposedSkillTestProb(perception+advSkill*0.5+days, 1.5+it.hiddeness)
+			if rng.Rnd64() <= prob {
+				take := min64(it.amount, 5)
+				if _, err := db.ExecContext(ctx, `
+					UPDATE dungeon_level_x_items SET amount = amount - ?
+					WHERE game_id = ? AND dungeon_id = ? AND dungeon_level_id = ? AND item_id = ?
+				`, take, gameID, dungeonID, levelID, it.itemID); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 				}
-			}
-			rows.Close()
-
-			for _, it := range items {
-				prob := UnopposedSkillTestProb(perception+advSkill*0.5+days, 1.5+it.hiddeness)
-				if rng.Rnd64() <= prob {
-					take := min64(it.amount, 5)
-					_, _ = db.ExecContext(ctx, `
-						UPDATE dungeon_level_x_items SET amount = amount - ?
-						WHERE game_id = ? AND dungeon_id = ? AND dungeon_level_id = ? AND item_id = ?
-					`, take, gameID, dungeonID, levelID, it.itemID)
-					_ = AddItemToGOB(ctx, db, gameID, objType, objID, it.itemID, float64(take))
-					lootFound++
+				if err := AddItemToGOB(ctx, db, gameID, objType, objID, it.itemID, float64(take)); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 				}
+				lootFound++
 			}
 		}
 
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days)
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if reportCharID > 0 {
-			_, _ = GainSkillExperience(ctx, db, gameID, reportCharID, SkillAdventuring, days*3.0)
-			_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
+			if _, err := GainSkillExperience(ctx, db, gameID, reportCharID, SkillAdventuring, days*3.0); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if err := insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
 				fmt.Sprintf("%s explored %s (level %d) for %.2f day(s) and found %d treasure stack(s).", nameEN, dng.NameEN, levelID, days, lootFound),
 				fmt.Sprintf("%s erkundete %s (Ebene %d) für %.2f Tag(e) und fand %d Schatzfund(e).", nameDE, dng.NameDE, levelID, days, lootFound),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 		}
 
 		return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: objType, ExecutorID: objID}
@@ -200,24 +243,32 @@ func ActionExitDungeon(ctx context.Context, env *orders.ExecEnv, args []orders.V
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
 
+	var stmts []string
 	switch objType {
 	case int(objects.Character):
-		_, _ = db.ExecContext(ctx, `
-			UPDATE characters SET dungeon_id = 0, dungeon_level_id = 0, soul_in_dungeon_id = 0, soul_in_dungeon_level_id = 0
-			WHERE game_id = ? AND id = ?
-		`, gameID, objID)
-		_, _ = db.ExecContext(ctx, `DELETE FROM dungeon_adventures WHERE game_id = ? AND character_id = ?`, gameID, objID)
+		stmts = []string{
+			`UPDATE characters SET dungeon_id = 0, dungeon_level_id = 0, soul_in_dungeon_id = 0, soul_in_dungeon_level_id = 0
+			WHERE game_id = ? AND id = ?`,
+			`DELETE FROM dungeon_adventures WHERE game_id = ? AND character_id = ?`,
+		}
 	case int(objects.Group):
-		_, _ = db.ExecContext(ctx, `UPDATE groups SET dungeon_id = 0, dungeon_level_id = 0 WHERE game_id = ? AND id = ?`, gameID, objID)
-		_, _ = db.ExecContext(ctx, `
-			UPDATE characters SET dungeon_id = 0, dungeon_level_id = 0, soul_in_dungeon_id = 0, soul_in_dungeon_level_id = 0
-			WHERE game_id = ? AND group_id = ?
-		`, gameID, objID)
-		_, _ = db.ExecContext(ctx, `DELETE FROM dungeon_adventures WHERE game_id = ? AND group_id = ?`, gameID, objID)
+		stmts = []string{
+			`UPDATE groups SET dungeon_id = 0, dungeon_level_id = 0 WHERE game_id = ? AND id = ?`,
+			`UPDATE characters SET dungeon_id = 0, dungeon_level_id = 0, soul_in_dungeon_id = 0, soul_in_dungeon_level_id = 0
+			WHERE game_id = ? AND group_id = ?`,
+			`DELETE FROM dungeon_adventures WHERE game_id = ? AND group_id = ?`,
+		}
 	default:
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported EXID explorer"}
 	}
+	for _, stmt := range stmts {
+		if _, err := db.ExecContext(ctx, stmt, gameID, objID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, 0.25))
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, 0.25)); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: objType, ExecutorID: objID}
 }
