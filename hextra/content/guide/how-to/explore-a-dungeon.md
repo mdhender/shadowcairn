@@ -1,6 +1,6 @@
 ---
 title: "Explore a Dungeon"
-weight: 6
+weight: 60
 ---
 
 <!-- source: explore_dungeon, exit_dungeon, find, has_ableness, treat_wounds, revoke_orders in tfix_order; BeginnersGuide3.doc -->

@@ -1,6 +1,6 @@
 ---
 title: "The Game World"
-weight: 1
+weight: 10
 ---
 
 <!-- source: thegame.html, thegame2.html, thegame_realms.html, gamecomp.html (website, 2006); Intro.doc (1996); character.html (2001); tkey_plane and tkey_map in myr_nm_2008.sqlite -->

@@ -1,6 +1,6 @@
 ---
 title: "Your Second Turn"
-weight: 4
+weight: 40
 ---
 
 <!-- source: BeginnersGuide2.doc and mymove2.txt (2003), checked against tfix_order in myr_nm_2008.sqlite and the compiler tests in ../game/orders -->

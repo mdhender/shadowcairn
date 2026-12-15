@@ -1,6 +1,6 @@
 ---
 title: "Submit a Move"
-weight: 1
+weight: 10
 ---
 
 <!-- source: ../handlers/moves/moves.go and ../resources/js/pages/Moves/{Index,Show}.tsx (as of 00ff6b0); ../game/orders/accounting.go (VerifyHeader, web mode), store.go (CompileAndStore); ../game/sim/cycle.go (StepCompilePostponed); mysticora.com orders.html (2005); set_date and revoke_orders in tfix_order -->

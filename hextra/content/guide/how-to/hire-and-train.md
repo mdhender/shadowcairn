@@ -1,6 +1,6 @@
 ---
 title: "Hire and Train"
-weight: 3
+weight: 30
 ---
 
 <!-- source: hire, train, teach, dismiss in tfix_order; mysticora.com character.html (2005) notes on skills and fanaticism -->

@@ -1,6 +1,6 @@
 ---
 title: "Cast a Spell"
-weight: 5
+weight: 50
 ---
 
 <!-- source: cast_spell, cast_item_spell and list in tfix_order; mysticora.com magic.html (2005); spell formula delimiter from msim_magic_generator_spell_symbol (VBA, newest copy Modules_2004_11_25_00) -->

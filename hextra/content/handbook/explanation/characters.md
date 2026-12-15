@@ -1,6 +1,6 @@
 ---
 title: "Characters"
-weight: 3
+weight: 30
 ---
 
 The heroic subgame: how characters are described and how they develop.

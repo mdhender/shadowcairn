@@ -1,6 +1,6 @@
 ---
 title: "Turns and the Calendar"
-weight: 2
+weight: 20
 ---
 
 <!-- source: orders.html (2006, "Turn Cycle", "Processing of a Single Game Day", "Order Success"), general.html (2006), calendar1.html (2006); ../game/orders/execute.go, accounting.go; ../game/calendar; Player Orders Execution.doc (2000) -->

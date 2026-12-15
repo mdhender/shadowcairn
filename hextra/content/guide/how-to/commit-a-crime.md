@@ -1,6 +1,6 @@
 ---
 title: "Commit a Crime"
-weight: 7
+weight: 70
 ---
 
 <!-- source: steal, spy, kidnap, assassinate, odd_jobs in tfix_order; BeginnersGuide3.doc (Rogueries) -->

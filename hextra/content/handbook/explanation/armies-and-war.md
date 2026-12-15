@@ -1,6 +1,6 @@
 ---
 title: "Armies and War"
-weight: 4
+weight: 40
 ---
 
 The military subgame: armies, soldiers and battles.

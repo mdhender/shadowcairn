@@ -1,6 +1,6 @@
 ---
 title: "Trade at Market"
-weight: 4
+weight: 40
 ---
 
 <!-- source: market_prices, buy, sell, transfer_item in tfix_order; BeginnersGuide1.doc and BeginnersGuide2.doc -->

@@ -1,6 +1,6 @@
 ---
 title: Guide
-weight: 1
+weight: 10
 cascade:
   type: docs
 ---

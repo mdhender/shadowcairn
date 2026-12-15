@@ -1,6 +1,6 @@
 ---
 title: "Economy"
-weight: 5
+weight: 50
 ---
 
 The economic subgame: habitations, estates, markets and population.

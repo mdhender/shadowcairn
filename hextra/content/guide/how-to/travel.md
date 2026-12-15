@@ -1,6 +1,6 @@
 ---
 title: "Travel"
-weight: 2
+weight: 20
 ---
 
 <!-- source: mysticora.com move.html (2005), BeginnersGuide3.doc; move, move_to, assign_duty, equip, exit_*/enter_* in tfix_order -->

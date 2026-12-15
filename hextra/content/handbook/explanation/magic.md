@@ -1,6 +1,6 @@
 ---
 title: "Magic"
-weight: 6
+weight: 60
 ---
 
 <!-- source: mysticora.com magic.html (2006 English, 2006 German, 2002 English); gamecomp.html ("Spell"); tfix_magic_school, tfix_magic_skill, tfix_skill, tfix_special_ability, tfix_spell_symbol_memorization_level in myr_nm_2008.sqlite -->

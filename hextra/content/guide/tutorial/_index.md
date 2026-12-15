@@ -1,6 +1,6 @@
 ---
 title: "Tutorial"
-weight: 1
+weight: 10
 ---
 
 <!-- source: mysproj/Rules/Player_Guides/BeginnersGuide1-3.doc (2003), mysticora.com tutorial_setup.html and tutorial_play.html -->

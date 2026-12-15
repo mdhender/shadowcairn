@@ -1,6 +1,6 @@
 ---
 title: "Explanation"
-weight: 1
+weight: 10
 ---
 
 These pages explain how Mysticora works and why.

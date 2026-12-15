@@ -1,6 +1,6 @@
 ---
 title: "Write Your First Move"
-weight: 3
+weight: 30
 ---
 
 <!-- source: BeginnersGuide1.doc and mymove1.txt (2003), checked against tfix_order in myr_nm_2008.sqlite -->

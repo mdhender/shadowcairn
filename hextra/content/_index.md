@@ -1,6 +1,7 @@
 ---
 title: Mysticora
 layout: hextra-home
+weight: 10
 ---
 
 {{< hextra/hero-headline >}}

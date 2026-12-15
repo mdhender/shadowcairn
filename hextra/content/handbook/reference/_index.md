@@ -1,6 +1,6 @@
 ---
 title: "Reference"
-weight: 2
+weight: 20
 ---
 
 Facts about the game, for looking things up.

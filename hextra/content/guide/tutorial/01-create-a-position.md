@@ -1,6 +1,6 @@
 ---
 title: "Create a Position"
-weight: 1
+weight: 10
 ---
 
 <!-- source: mysticora.com tutorial_setup.html; setup points and limits from tkey_stp_conf_game in myr_setup.sqlite (game 10) -->

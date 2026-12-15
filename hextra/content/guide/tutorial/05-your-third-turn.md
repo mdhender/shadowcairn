@@ -1,6 +1,6 @@
 ---
 title: "Your Third Turn"
-weight: 5
+weight: 50
 ---
 
 <!-- source: BeginnersGuide3.doc and mymove3.txt (2003), checked against tfix_order in myr_nm_2008.sqlite -->

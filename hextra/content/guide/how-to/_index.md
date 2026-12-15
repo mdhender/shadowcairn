@@ -1,6 +1,6 @@
 ---
 title: "How-to Guides"
-weight: 2
+weight: 20
 ---
 
 Each guide here shows how to do one task in the game.

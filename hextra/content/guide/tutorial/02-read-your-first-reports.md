@@ -1,6 +1,6 @@
 ---
 title: "Read Your First Reports"
-weight: 2
+weight: 20
 ---
 
 <!-- source: BeginnersGuide1.doc (The Reports, Preparation), tutorial_play.html (Receive First Turn) -->

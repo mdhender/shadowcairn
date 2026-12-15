@@ -1,6 +1,6 @@
 ---
 title: "Ownership and Location"
-weight: 7
+weight: 70
 ---
 
 <!-- source: hierarchy_location.gif and hierarchy_ownership.gif (website, 2006); gamecomp.html (2006); character.html (2001), "Rules on Character Control"; appoint_leader, transfer_item, transfer_soldier_unit, dismiss, separate_from_group, switch_parent_group in tfix_order -->
