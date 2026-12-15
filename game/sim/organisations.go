@@ -59,15 +59,18 @@ func LoadGroup(ctx context.Context, db DB, gameID, groupID int64) (GroupInfo, er
 }
 
 // AreAllied reports whether two characters share a non-zero primary political affiliation (mstd_alliance).
-func AreAllied(ctx context.Context, db DB, gameID, charA, charB int64) bool {
-	var a1, a2 int64
-	if err := db.QueryRowContext(ctx, `SELECT COALESCE(primary_political_affiliation_id, 0) FROM characters WHERE game_id = ? AND id = ?`, gameID, charA).Scan(&a1); err != nil || a1 <= 0 {
-		return false
+func AreAllied(ctx context.Context, db DB, gameID, charA, charB int64) (bool, error) {
+	var affiliations [2]int64
+	for i, id := range []int64{charA, charB} {
+		err := db.QueryRowContext(ctx, `SELECT COALESCE(primary_political_affiliation_id, 0) FROM characters WHERE game_id = ? AND id = ?`, gameID, id).Scan(&affiliations[i])
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
 	}
-	if err := db.QueryRowContext(ctx, `SELECT COALESCE(primary_political_affiliation_id, 0) FROM characters WHERE game_id = ? AND id = ?`, gameID, charB).Scan(&a2); err != nil || a2 <= 0 {
-		return false
-	}
-	return a1 == a2
+	return affiliations[0] > 0 && affiliations[0] == affiliations[1], nil
 }
 
 // CharacterTitleIDs returns all title IDs currently held by charID (mstd_title).
@@ -106,15 +109,25 @@ func ActionJoinGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: joinType, ExecutorID: joinID, Message: "joiner does not belong to position"}
 	}
 
+	if joinType != int(objects.Character) && joinType != int(objects.Group) {
+		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported JOGR joiner"}
+	}
+
 	grp, err := LoadGroup(ctx, db, gameID, groupID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: joinType, ExecutorID: joinID, Message: "target group not found"}
+	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	if grp.PositionID != env.PositionID && !grp.AllowCharacterTransfer {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: joinType, ExecutorID: joinID, Message: "target group does not allow character transfers"}
 	}
 
 	jm, jx, jy, err := moverCoords(ctx, db, gameID, joinType, joinID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || (grp.MapID > 0 && jm > 0 && (jm != grp.MapID || jx != grp.X || jy != grp.Y)) {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: joinType, ExecutorID: joinID, Message: "not in same area as target group"}
 	}
@@ -150,8 +163,6 @@ func ActionJoinGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 		if _, err := db.ExecContext(ctx, `UPDATE groups SET parent_group_id = ? WHERE game_id = ? AND id = ?`, grp.ID, gameID, joinID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-	default:
-		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported JOGR joiner"}
 	}
 
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: joinType, ExecutorID: joinID}
@@ -177,6 +188,9 @@ func ActionLeaveGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	switch objType {
 	case int(objects.Character):
 		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || c.GroupID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "character is not in a group"}
 		}
@@ -251,7 +265,11 @@ func ActionSeparateFromGroup(ctx context.Context, env *orders.ExecEnv, args []or
 		if err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		if n, _ := res.RowsAffected(); n == 0 {
+		n, err := res.RowsAffected()
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if n == 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "character not in group"}
 		}
 	case int(objects.Group):
@@ -259,7 +277,11 @@ func ActionSeparateFromGroup(ctx context.Context, env *orders.ExecEnv, args []or
 		if err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		if n, _ := res.RowsAffected(); n == 0 {
+		n, err := res.RowsAffected()
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if n == 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "subgroup not in parent group"}
 		}
 	}
@@ -283,8 +305,10 @@ func ActionSwitchParentGroup(ctx context.Context, env *orders.ExecEnv, args []or
 	if gobPositionID(ctx, db, gameID, int(objects.Group), subID) != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: subID, Message: "subgroup does not belong to position"}
 	}
-	if _, err := LoadGroup(ctx, db, gameID, newParentID); err != nil {
+	if _, err := LoadGroup(ctx, db, gameID, newParentID); errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "new parent group not found"}
+	} else if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	if _, err := db.ExecContext(ctx, `UPDATE groups SET parent_group_id = ? WHERE game_id = ? AND id = ?`, newParentID, gameID, subID); err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -309,6 +333,9 @@ func ActionCreateGroup(ctx context.Context, env *orders.ExecEnv, args []orders.V
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: founderID, Message: "founder does not belong to position"}
 	}
 	founder, err := LoadCharacterState(ctx, db, gameID, founderID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || founder.CurrentHealth <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "founder unavailable"}
 	}
@@ -367,8 +394,11 @@ func ActionDissolveGroup(ctx context.Context, env *orders.ExecEnv, args []orders
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "group does not belong to position"}
 	}
 	grp, err := LoadGroup(ctx, db, gameID, groupID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "group not found"}
+	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
 	if _, err := db.ExecContext(ctx, `
@@ -409,6 +439,9 @@ func ActionAppointLeader(ctx context.Context, env *orders.ExecEnv, args []orders
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "group does not belong to position"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, leaderID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || c.GroupID != groupID {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "character is not a member of the group"}
 	}
@@ -501,12 +534,18 @@ func ActionSendMessage(ctx context.Context, env *orders.ExecEnv, args []orders.V
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: senderID, Message: "sender does not belong to position"}
 	}
 	sender, err := LoadCharacterState(ctx, db, gameID, senderID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "sender not found"}
 	}
-	recip, err := LoadCharacterState(ctx, db, gameID, recipientID)
 	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	recip, err := LoadCharacterState(ctx, db, gameID, recipientID)
+	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "recipient not found"}
+	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
 	if err := insertCharacterEventReport(ctx, db, gameID, recipientID, env.Executor.Day,
@@ -754,7 +793,11 @@ func ActionSetAccountParam(ctx context.Context, env *orders.ExecEnv, args []orde
 	}
 	db := env.Executor.DB
 	var acctID int64
-	if err := db.QueryRowContext(ctx, `SELECT COALESCE(account_id, 0) FROM positions WHERE game_id = ? AND id = ?`, env.Executor.GameID, env.PositionID).Scan(&acctID); err != nil || acctID <= 0 {
+	err := db.QueryRowContext(ctx, `SELECT COALESCE(account_id, 0) FROM positions WHERE game_id = ? AND id = ?`, env.Executor.GameID, env.PositionID).Scan(&acctID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if err != nil || acctID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, Message: "position has no account"}
 	}
 	applied := 0

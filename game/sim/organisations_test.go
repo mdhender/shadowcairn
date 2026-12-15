@@ -72,25 +72,60 @@ func TestOrganisationOrders(t *testing.T) {
 }
 
 func TestOrganisationOrdersReportDatabaseErrors(t *testing.T) {
-	db, _ := copyAppDBToTemp(t)
-	ctx := context.Background()
-
-	_, err := db.ExecContext(ctx, `
+	summary := runOrganisationOrders(t, `
 		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
 		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
 		CREATE TRIGGER fail_character_updates BEFORE UPDATE ON characters
 		BEGIN SELECT RAISE(ABORT, 'characters are read-only'); END;
-		INSERT INTO scheduled_orders (
-			game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
-			module_day, retries_left, repeats_left, default_urgency,
-			condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
-			failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
-		) VALUES
-		(10, 99501, 5, 'SEND', 0, 0, 172, 0, 0, 0, '', 'SEND(172,0,0,"c#93012","c#93015","Meet at dawn")', 0, 3, 0, 0, 0, 0),
-		(10, 99502, 5, 'SETC', 0, 0, 172, 0, 0, 0, '', 'SETC(172,0,0,"c#93012",1,1)', 0, 3, 0, 0, 0, 0)
-	`)
-	if err != nil {
-		t.Fatal(err)
+	`,
+		`SEND(172,0,0,"c#93012","c#93015","Meet at dawn")`,
+		`SETC(172,0,0,"c#93012",1,1)`,
+	)
+	for i, want := range []string{"reports are read-only", "characters are read-only"} {
+		res := summary.Results[99600+int64(i)]
+		if res.Status != orders.StatusSystemError || !strings.Contains(res.Message, want) {
+			t.Errorf("order %d result = %+v, want StatusSystemError mentioning %q", 99600+i, res, want)
+		}
+	}
+}
+
+func TestOrganisationOrdersTellMissingRowsFromDatabaseErrors(t *testing.T) {
+	missing := runOrganisationOrders(t, ``, `JOGR(172,0,0,"c#93013","g#999999")`)
+	if res := missing.Results[99600]; res.Status != orders.StatusUserError || res.Message != "target group not found" {
+		t.Errorf("JOGR into a missing group = %+v, want StatusUserError \"target group not found\"", res)
+	}
+
+	broken := runOrganisationOrders(t, `ALTER TABLE groups RENAME COLUMN group_name_german TO group_name_de`,
+		`JOGR(172,0,0,"c#93013","g#93003")`)
+	if res := broken.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "group_name_german") {
+		t.Errorf("JOGR when the group lookup fails = %+v, want StatusSystemError naming the missing column", res)
+	}
+}
+
+// runOrganisationOrders applies setup to a fresh copy of the app database, schedules each
+// order line for position 5 on day 172 with IDs from 99600, and executes the day.
+func runOrganisationOrders(t *testing.T, setup string, orderLines ...string) *orders.DayExecutionSummary {
+	t.Helper()
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+
+	if strings.TrimSpace(setup) != "" {
+		if _, err := db.ExecContext(ctx, setup); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, line := range orderLines {
+		code, _, _ := strings.Cut(line, "(")
+		if _, err := db.ExecContext(ctx, `
+			INSERT INTO scheduled_orders (
+				game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+				module_day, retries_left, repeats_left, default_urgency,
+				condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+				failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+			) VALUES (10, ?, 5, ?, 0, 0, 172, 0, 0, 0, '', ?, 0, 3, 0, 0, 0, 0)
+		`, 99600+i, code, line); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	cat, err := orders.LoadCatalog(ctx, db)
@@ -99,15 +134,9 @@ func TestOrganisationOrdersReportDatabaseErrors(t *testing.T) {
 	}
 	exec := orders.NewExecutor(cat, db, 10, 172)
 	RegisterAllActions(exec, random.NewSeeded(505))
-
 	summary, err := exec.ExecuteDay(ctx)
 	if err != nil {
 		t.Fatalf("ExecuteDay: %v", err)
 	}
-	for oid, want := range map[int64]string{99501: "reports are read-only", 99502: "characters are read-only"} {
-		res := summary.Results[oid]
-		if res.Status != orders.StatusSystemError || !strings.Contains(res.Message, want) {
-			t.Errorf("order %d result = %+v, want StatusSystemError mentioning %q", oid, res, want)
-		}
-	}
+	return summary
 }
