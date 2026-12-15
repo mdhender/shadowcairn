@@ -12,6 +12,7 @@ import (
 	"app/handlers/accounttransactions"
 	"app/handlers/gm"
 	"app/handlers/gmgames"
+	"app/handlers/gmsetupdownloads"
 	"app/handlers/gmsimulations"
 	"app/handlers/gmtasks"
 	"app/handlers/moves"
@@ -51,6 +52,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/gm/tasks", gmtasks.Store).Name("gm.tasks.store")
 		route.Patch("/gm/games/{game}/tasks/{task}", gmtasks.Update).Name("gm.tasks.update")
 		route.Post("/gm/games/{game}/simulate", gmsimulations.Store).Name("gm.simulations.store")
+		route.Post("/gm/setup/{setup}/download", gmsetupdownloads.Store).Name("gm.setup.download")
 		route.Get("/setup", setuppositions.Index).Name("setup.index")
 		route.Post("/setup", setuppositions.Store).Name("setup.store")
 		route.Get("/setup/{setup}", setuppositions.Show).Name("setup.show")
