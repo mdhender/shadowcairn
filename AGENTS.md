@@ -7,6 +7,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `bootstrap/app.go` — Application options (`bootstrap.Options()`), routes, middleware, database drivers, migrations, seeders, commands, schedule, listeners, jobs, and services.
 - `routes/` — Route definitions (`web.go`, `api.go`, `channels.go`).
 - `handlers/` — Request handler packages organized by resource.
+- `hextra/` - Documentation derived from Channing's files.
 - `models/` — Database models (and `CurrentUser`).
 - `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
 - `commands/` — Console commands and scheduled tasks.
@@ -47,5 +48,34 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `testing-laravel-go-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-go` — Upgrading `go.laravel.com` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
+
+## Hugo and Hextra
+
+Run these commands from `hextra/`.
+Paths in this section are relative to `hextra/`.
+
+| Task                                    | Command                                    |
+| --------------------------------------- | ------------------------------------------ |
+| Dev server with drafts at :1313/docs/   | `hugo server --buildDrafts`                |
+| Production build into `../public/docs/` | `hugo --gc --minify`                       |
+| Fetch or update Hextra                  | `hugo mod get -u github.com/imfing/hextra` |
+| Tidy module requirements                | `hugo mod tidy`                            |
+
+- `hugo --gc --minify` must finish with no errors and no warnings before work is done or committed.
+  Then `go -C tools/checkdocs run .` must report no broken links and no lines with more than one sentence.
+- Site configuration lives in `hugo.yaml`.
+  Front matter is YAML too.
+- Every page sets `title` and `weight`, with weights in gaps of 10.
+  Set `linkTitle` when the title is too long for the sidebar.
+- Use Hextra's shortcodes (`callout`, `cards`/`card`, `steps`, `tabs`, `details`, `filetree`) instead of raw HTML, and number procedures with `{{% steps %}}`.
+- Cross-link with `{{< relref "..." >}}` so broken links fail the build.
+  Never hard-code site URLs.
+- Draw diagrams as Mermaid in fenced code blocks.
+- Put images and downloads in the page bundle (`page/index.md` plus its assets).
+  Use `static/` only for site-wide assets.
+- `../public/docs/` (the build, served by the app at `/docs/`) and `resources/` are build output.
+  Never edit or commit them.
+- Do not override Hextra's layouts unless asked.
+  Put a needed override under `layouts/` with a comment at its top saying why.
 
 @TOOLING.md

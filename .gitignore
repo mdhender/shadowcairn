@@ -2,8 +2,9 @@
 # Each folder also has its own .gitignore that ignores everything.
 /archives/
 /channing/
-# Data exported from Channing's material (same rule).
+# Data extracted or exported from Channing's material: never commit (may contain personal data).
 /data/
+/hextra/extract/
 
 # Local SQLite database (including WAL and shared-memory files)
 /storage/*.sqlite
@@ -27,7 +28,15 @@
 /bootstrap/ssr
 /node_modules
 /public/build
+/public/docs
 /public/hot
 /storage/framework/air
 /storage/framework/air-queue
 Thumbs.db
+
+# Hugo build output
+/hextra/public/
+/hextra/resources/_gen/
+.hugo_build.lock
+
+/hextra/extract

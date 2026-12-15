@@ -1,0 +1,184 @@
+---
+title: "Move File Format"
+weight: 1
+---
+
+<!-- source: ../game/orders/move.go (ReadMove, readHeader), syntax.go (lex, parser, argument), compile.go (parseLine, label, prepare), catalog.go (lookup, lookupWords); ../docs/order-compiler.md; begin_Mys, end_Mys, ;, if, list and order_successful in tfix_order -->
+
+The structure of a move file, from `begin_mys` to `end_mys`, and the rules the compiler applies to each line.
+[Submit a Move]({{< relref "/guide/how-to/submit-a-move.md" >}}) shows how to write one.
+
+## Layout
+
+```text
+begin_mys(mygame,myposition,"myname",myaccount,"mypassword")
+
+; one order per line
+examine_habitation("c#123")
+visit_taverns("c#123",,,,10)
+
+end_mys()
+```
+
+| Part | Rule |
+|---|---|
+| Before the header | Ignored. |
+| Header | The first line containing `begin_mys`. Required. |
+| Order lines | Every non-blank line after the header, up to `end_mys`. At most 10,000. |
+| `end_mys` | Ends the move. If it is missing, the move ends at the end of the file. |
+| After `end_mys` | Ignored. |
+
+The header and end lines also work in German, as `beginne_Mys` and `beende_Mys`.
+
+## The header
+
+```text
+begin_mys(<game>,<position>,<name>,<account>,<password>[,<compile date>])
+```
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `<game>` | number | The game number. |
+| `<position>` | number | Your position number. |
+| `<name>` | text | Your first name, last name or both. |
+| `<account>` | number | Your account number. |
+| `<password>` | text | Your account password. |
+| `<compile date>` | date or number | Optional. Hold the move back until this game date, or for this many days after the earliest possible date. |
+
+The header must fit on one line.
+A header with fewer than five or more than six parameters, or with a non-number where a number belongs, is rejected, and the move is not read at all.
+Reports never show the password: it appears as `"***"`.
+
+On the game's website the header is optional:
+
+- If the move has no header, the website adds one for the position whose page you are on.
+- If it has one, its game and position must match that page.
+- The website knows who you are from your login, so it doesn't check the name or the password.
+- A compile date in the header still holds the move back.
+
+<!-- source: ../handlers/moves/moves.go (ensureMoveFraming) and ../game/orders/accounting.go (VerifyHeader in VerifyWebAuthenticated mode skips the name and password checks; a game or position of 0 is not checked). -->
+
+## Lines
+
+- Put one order on each line.
+- A semicolon starts a comment: the rest of the line is ignored.
+- Blank lines are ignored.
+- A line that doesn't end with `)` continues on the next line, joined with a space.
+- A line ending in `_` continues on the next line with no space between the two.
+
+Reports number the non-blank lines from the header, which is line 0.
+A line continued over several lines takes the number of its last part.
+
+## Parts of an order line
+
+```text
+[<tag>:] [if <condition> then [<tag>:]] <order>
+```
+
+| Part | Rule |
+|---|---|
+| `<order>` | One action order, such as `buy(...)`, or a compiler control, such as `set_date(...)`. Only one action order is allowed per line. |
+| `if <condition> then` | Optional. The order runs only if the condition is true on the order's day. Conditions cannot be nested; join them with `and`, `or`, `xor` and `not` instead. |
+| `<tag>:` | Optional. A single word or number of at most 30 characters, followed by a colon. [order_successful]({{< relref "/handbook/reference/orders/order-successful.md" >}}) can test the tagged order later in the same move. A tag can't be used in a later move. |
+
+```text
+shopping: buy("c#124",10,2,4)
+if order_successful("shopping") then transfer_item("c#124","c#123",,10,2)
+if has_item("c#123",2)<5 and has_time_left("c#123") then buy("c#123",5,2,4)
+```
+
+A tag can be used on a line before the line that defines it.
+
+## Order names
+
+- Order names ignore case: `BUY`, `Buy` and `buy` are the same order.
+- Every order also has a German name, and both work in any move.
+- You may write spaces instead of underscores, as in `exit building("c#123")`.
+
+The [orders]({{< relref "/handbook/reference/orders/_index.md" >}}) section lists every order with its German name.
+
+## Parameters
+
+Parameters go between the parentheses, separated by commas.
+An order's syntax gives their order.
+
+| Write | Means | Example |
+|---|---|---|
+| nothing | the parameter's default | `visit_taverns("c#123",,,,10)` |
+| `"text"` | text | `"Walter Freebeere"` |
+| a number | a number | `10`, `2.5`, `-3` |
+| a number and `%` | a fraction | `50%` is 0.5 |
+| `$NAME` | an order constant | `$YES`, `$ALL` |
+| `True`, `False`, `Null` | those values | `True` |
+| `list(...)` | several values in one parameter, where the order allows it | `list("c#456","c#789")` |
+
+Text without quotation marks is read as text if it isn't a number, so `move(c#93011,8)` works.
+A number of ten or more digits is read as text.
+Quote names and object references anyway: it avoids surprises.
+
+Constants are listed on [order constants]({{< relref "/handbook/reference/order-constants.md" >}}).
+Most actions also take three optional [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}) before the executor: date, retries and repeats.
+
+## Referring to game objects
+
+Refer to a game object by its letters, `#` and its ID number, in quotation marks: `"c#123"` is character 123.
+You can also give a character's or group's name instead.
+
+The letters players use most:
+
+| Object | English | German |
+|---|---|---|
+| character | `c#` | `c#` |
+| group | `g#` | `g#` |
+| item | `i#` | `gg#` |
+| building | `b#` | `gd#` |
+| habitation | `h#` | `s#` |
+| estate | `e#` | `l#` |
+| area | `ar#` | `fe#` |
+| dungeon | `d#` | `v#` |
+| soldier unit | `so#` | `so#` |
+| skill | `sk#` | `fr#` |
+| spell symbol | `sy#` | `sy#` |
+| deed | `de#` | `ta#` |
+| position | `po#` | `po#` |
+
+The compiler accepts the letters of either language.
+
+<!-- source: tfix_game_object.ds_input_letters and ds_input_letters_german (2008), 39 objects in all; this table keeps the ones order syntax names. -->
+
+## Conditions and expressions
+
+A condition is built from [expressions]({{< relref "/handbook/reference/orders/_index.md#expressions" >}}), such as `has_item` and `in_same_area`, numbers and these operators, loosest first:
+
+| Operators | Meaning |
+|---|---|
+| `xor` | exactly one is true |
+| `or` | either is true |
+| `and` | both are true |
+| `not` | is not true |
+| `=` `<>` `<` `>` `<=` `>=` | comparisons |
+| `&` | joins text |
+| `+` `-` | add, subtract |
+| `\` | divide, dropping the remainder |
+| `*` `/` | multiply, divide |
+| `-` before a value | negative |
+| `^` | power |
+
+Use parentheses to group parts of a condition.
+
+## Slips the compiler forgives
+
+The compiler fixes some common mistakes before it reads a line:
+
+- In a line with no straight quotation marks, curly quotation marks (`“` and `”`) become straight ones.
+- Square brackets outside quotation marks, copied from an order's syntax, are dropped.
+- In a German move, letters in the old 7-bit form, such as `=FC` for `ü`, are restored.
+
+<!-- source: game/orders/compile.go prepare -->
+
+## What the compiler reports
+
+The compilation report lists each line with its result: OK, or the error found.
+A line with an error is dropped; the rest of the move still counts.
+The compiler checks only the form of each line.
+Whether an order can be carried out is checked on its day; see [Turns and the Calendar]({{< relref "/handbook/explanation/turns-and-the-calendar.md#orders-are-checked-twice" >}}).

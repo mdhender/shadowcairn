@@ -1,0 +1,9 @@
+# Hugo build output
+/public/
+/resources/_gen/
+.hugo_build.lock
+
+# Text extracted from Channing's material: never commit (may contain personal data).
+/extract/
+
+.DS_Store

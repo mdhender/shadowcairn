@@ -1,0 +1,123 @@
+# Fixes to the legacy reference data, applied by tools/genref on every run.
+#
+# Each correction must give a reason. The reasons are also written into the
+# generated page as HTML comments, so every departure from the source is on
+# record.
+#
+# orders:          keyed by the English order code (tfix_order.id_order_code)
+#   CODE:
+#     title:       page title, instead of the order name
+#     slug:        file and URL name, instead of one made from the order name
+#     syntax:      call syntax, instead of one built from the order's flags
+#     summary:     one-sentence summary for the orders index, instead of the
+#                  description's first sentence
+#     description: whole description, instead of the database's
+#     skills:      the "Skills" line of the at-a-glance table, instead of the
+#                  database's
+#     reason:      why the fields above are overridden (required with them)
+#     replace:     text replacements in the description, applied in order
+#       - find:    text that must occur exactly once
+#         with:    replacement text
+#         reason:  why (required)
+
+orders:
+  COMM:
+    title: "; (comment)"
+    slug: comment
+    reason: The order's name is a bare semicolon, which makes a poor page title and an empty file name.
+
+  LIST:
+    syntax: list(<value1>,<value2>,...)
+    reason: tfix_order gives list no parameters, but its description and examples show it takes any number of values.
+
+  ARR:
+    replace:
+      - find: "<bribe amount>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value True."
+        with: "<bribe amount>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value $ALL."
+        reason: The default for bribe amount is not True. tfix_order_additional_parameter gives gcd_USE_AS_MUCH_MONEY_AS_NEEDED, and every other order with a bribe amount describes this as $ALL.
+
+  ORSU:
+    replace:
+      - find: "finishing with a semicolon, like this:"
+        with: "finishing with a colon, like this:"
+        reason: A semicolon starts a comment. The example and the compiler (../game/orders/compile.go, label) both end a tag with a colon.
+      - find: "transfer_item(\"c#234\")."
+        with: "transfer_item(\"c#234\")"
+        reason: A full stop after the closing parenthesis would make the line a syntax error.
+
+  # Summaries for the orders index. By default the summary is the first
+  # sentence of the description, which for these orders is parameter
+  # boilerplate, a fragment, or wrong. Each is drawn from the order's own
+  # description.
+
+  ADTY:
+    summary: Give a character or group a duty, such as guarding, scouting or besieging a target.
+    reason: The description starts with the executor's parameter help, not with what the order does.
+
+  BMYS:
+    summary: Begin a move file, naming the game, position and player.
+    reason: The description starts with the help for the game parameter.
+
+  CAIS:
+    summary: Cast the magical effect of an item in the character's possession.
+    reason: The first sentence has a typo ("Cast a the magical effect").
+
+  CASP:
+    summary: Cast a spell, given as a formula of spell symbols.
+    reason: The description starts with "The following parameters are used:".
+
+  DGRP:
+    summary: Dissolve an empty group.
+    reason: The description starts with the executor's parameter help.
+
+  BFR:
+    summary: Try to make a character your friend through good will, so that the character may change loyalties and join your position.
+    reason: The first sentence has typos ("the certain character", "join you game position").
+
+  HAST:
+    summary: Returns how much of the current day a character, group or soldier unit you own has left for orders.
+    reason: The first sentence is long and uses internal jargon ("gob").
+
+  MOV:
+    summary: Travel along the map, from area to area.
+    reason: The first sentence ends in a colon that introduces the parameter list.
+
+  MOVT:
+    summary: Travel like move, but toward a target's location instead of along given step directions.
+    reason: The first sentence is long; this keeps its meaning.
+
+  REAO:
+    summary: Revoke the orders of every character and group in your position.
+    reason: The first sentence starts with "CAUTION:" and names another order rather than saying what this one does.
+
+  SETC:
+    summary: Set parameters for a character, such as its combat tactic or how strongly it applies stealth.
+    reason: The first sentence describes the parameter-type parameter, not the order.
+
+  SETG:
+    summary: Set parameters for a group, such as its default strategy or whether it accepts transfers from strangers.
+    reason: The first sentence is copied from set_character_parameter and says "for characters".
+
+  SPAC:
+    summary: Describe any action you like, for the gamemaster to carry out by hand.
+    reason: The description starts with the executor's parameter help.
+
+  STRP:
+    summary: Take away the items of prisoners.
+    reason: The first sentence lacks a final period.
+
+  EQUP:
+    replace:
+      - find: "<character>\nThe executor is of type character (given as text, id or as game object, limited to characters).\n<character>\n"
+        with: "<character>\n"
+        reason: tfix_order describes the <character> parameter twice.
+
+  EXDU:
+    replace:
+      - find: "The default value is $SLIGHT."
+        with: "The default value is $SLIGHT_DANGER."
+        reason: "There is no $SLIGHT constant; the danger levels are $NO_DANGER to $EXTREME_DANGER."
+
+  FIND:
+    skills: scouting, charting, adventuring, spying
+    reason: tfix_order misspells scouting as "souting".
