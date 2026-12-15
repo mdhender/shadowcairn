@@ -39,10 +39,12 @@ func (c Column) TypeName() string {
 
 // Table is a table (or other object with columns) from sysobjects.
 type Table struct {
-	ID      int32
-	Name    string
-	XType   string // "U" user table, "S" system table, "V" view, ...
-	Columns []Column
+	ID          int32
+	Name        string
+	XType       string // "U" user table, "S" system table, "V" view, ...
+	Columns     []Column
+	Indexes     []Index
+	ForeignKeys []ForeignKey
 }
 
 // Stored returns the columns that are physically stored in each row.
@@ -103,6 +105,7 @@ func (b *Backup) LoadCatalog() (*Catalog, error) {
 
 	sysObjects := &Table{ID: objSysObjects, Name: "sysobjects", XType: "S", Columns: all[objSysObjects]}
 	cat := &Catalog{byID: make(map[int32]*Table)}
+	objNames := make(map[int32]string)
 	for row, err := range b.Rows(sysObjects) {
 		if err != nil {
 			return nil, fmt.Errorf("reading sysobjects: %w", err)
@@ -110,6 +113,7 @@ func (b *Backup) LoadCatalog() (*Catalog, error) {
 		id, _ := row["id"].(int64)
 		name, _ := row["name"].(string)
 		xtype, _ := row["xtype"].(string)
+		objNames[int32(id)] = name
 		cols := all[int32(id)]
 		if len(cols) == 0 {
 			continue
@@ -119,6 +123,9 @@ func (b *Backup) LoadCatalog() (*Catalog, error) {
 		cat.byID[t.ID] = t
 	}
 	slices.SortFunc(cat.Tables, func(x, y *Table) int { return cmp.Compare(x.Name, y.Name) })
+	if err := b.loadKeys(cat, objNames); err != nil {
+		return nil, err
+	}
 	return cat, nil
 }
 

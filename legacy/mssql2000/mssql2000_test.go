@@ -93,6 +93,29 @@ func TestDecodeValues(t *testing.T) {
 	}
 }
 
+func TestDecodeKeys(t *testing.T) {
+	colByID := map[int]string{1: "id", 2: "name", 3: "code"}
+
+	// Two 32-byte key entries (colid 2 and colid 3) plus a bookmark entry (entry[30] == 1) and a heap RID (colid 0).
+	keys := make([]byte, 4*sysIndexKeyEntrySize)
+	binary.LittleEndian.PutUint16(keys[0*sysIndexKeyEntrySize+16:], 2)
+	binary.LittleEndian.PutUint16(keys[1*sysIndexKeyEntrySize+16:], 3)
+	binary.LittleEndian.PutUint16(keys[2*sysIndexKeyEntrySize+16:], 1)
+	keys[2*sysIndexKeyEntrySize+30] = 1 // clustered bookmark
+	binary.LittleEndian.PutUint16(keys[3*sysIndexKeyEntrySize+16:], 0) // heap RID
+
+	got := decodeIndexKeys(keys, colByID)
+	if len(got) != 2 || got[0] != "name" || got[1] != "code" {
+		t.Errorf("decodeIndexKeys = %v, want [name code]", got)
+	}
+
+	rawRef := []byte{2, 0, 3, 0}
+	gotRef := decodeRefKeys(rawRef, 2, colByID)
+	if len(gotRef) != 2 || gotRef[0] != "name" || gotRef[1] != "code" {
+		t.Errorf("decodeRefKeys = %v, want [name code]", gotRef)
+	}
+}
+
 // TestBackup reads a real backup when MSSQL2000_BAK names one.
 func TestBackup(t *testing.T) {
 	path := os.Getenv("MSSQL2000_BAK")

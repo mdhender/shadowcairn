@@ -17,7 +17,7 @@ description code is mostly text, and PHP pages are partly HTML.
 
 | Area | Status | Notes |
 |---|---|---|
-| Recovering the data | In progress | `legacy/mssql2000`, `legacy/bakdump`; see [bakdump.md](bakdump.md). Export of `sysindexes`/`sysreferences` and `Myr_NM1.BAK` remaining (0.3) |
+| Recovering the data | Done | `legacy/mssql2000`, `legacy/bakdump`; see [bakdump.md](bakdump.md) |
 | Calendar | Done | `game/calendar` |
 | Order compiler | Core done | `game/orders`, `legacy/movec`; see [order-compiler.md](order-compiler.md) |
 | Everything else | Not started | |
@@ -228,12 +228,12 @@ the phase.
 Each item names its legacy source and size, the Go package it becomes, and
 the test that says it is done.
 
-### Phase 0: Recover the data
+### Phase 0: Recover the data — done
 
 - [x] 0.1 SQL Server 2000 backup reader and export (`legacy/mssql2000`,
   `legacy/bakdump`).
 - [x] 0.2 Export the 2008 game database to `data/myr_nm_2008.sqlite`.
-- [ ] 0.3 **Export keys, indexes, and `Myr_NM1.BAK`.** Extend `bakdump` to
+- [x] 0.3 **Export keys, indexes, and `Myr_NM1.BAK`.** Extend `bakdump` to
   decode `sysindexes` and `sysreferences` into `legacy_indexes` and
   `legacy_foreign_keys`, re-export `data/myr_nm_2008.sqlite` with that
   metadata, and export `channing/mysproj/Myr_NM1.BAK` to
@@ -484,14 +484,14 @@ them.
 
 | Phase | Items | Done | VBA left | PHP left |
 |---|---:|---:|---:|---:|
-| 0 Recover the data | 3 | 2 | 0 | 0 |
+| 0 Recover the data | 3 | 3 | 0 | 0 |
 | 1 Data foundation | 7 | 0 | (schema and data) | (schema and data) |
 | 2 Shared foundations | 4 | 0 | 18,600 | 0 |
 | 3 Reports | 2 | 0 | 9,000 | 0 |
 | 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
 | 5 Simulation day | 12 | 0 | 123,700 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 3 | ~177,000 | ~21,200 |
+| **Total** | 40 | 4 | ~177,000 | ~21,200 |
 
 ## Checkpoint log
 

@@ -34,6 +34,19 @@ func export(b *mssql2000.Backup, cat *mssql2000.Catalog, out string) error {
 		PRIMARY KEY (table_name, column_name))`); err != nil {
 		return err
 	}
+	if _, err := db.Exec(`CREATE TABLE legacy_indexes (
+		table_name TEXT NOT NULL, index_name TEXT NOT NULL, indid INTEGER NOT NULL,
+		is_primary INTEGER NOT NULL, is_unique INTEGER NOT NULL, is_clustered INTEGER NOT NULL,
+		key_pos INTEGER NOT NULL, column_name TEXT NOT NULL,
+		PRIMARY KEY (table_name, index_name, key_pos))`); err != nil {
+		return err
+	}
+	if _, err := db.Exec(`CREATE TABLE legacy_foreign_keys (
+		table_name TEXT NOT NULL, fk_name TEXT NOT NULL, key_pos INTEGER NOT NULL,
+		column_name TEXT NOT NULL, ref_table TEXT NOT NULL, ref_column TEXT NOT NULL,
+		PRIMARY KEY (table_name, fk_name, key_pos))`); err != nil {
+		return err
+	}
 	for _, t := range cat.Tables {
 		if t.XType != "U" {
 			continue
@@ -70,6 +83,22 @@ func exportTable(db *sql.DB, b *mssql2000.Backup, t *mssql2000.Table) (int, erro
 		if _, err := tx.Exec(`INSERT INTO legacy_columns VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
 			t.Name, c.Name, c.ColID, c.TypeName(), c.Length, c.Prec, c.Scale, c.Nullable); err != nil {
 			return 0, err
+		}
+	}
+	for _, idx := range t.Indexes {
+		for pos, col := range idx.Columns {
+			if _, err := tx.Exec(`INSERT INTO legacy_indexes VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+				t.Name, idx.Name, idx.IndID, idx.PrimaryKey, idx.Unique, idx.Clustered, pos+1, col); err != nil {
+				return 0, err
+			}
+		}
+	}
+	for _, fk := range t.ForeignKeys {
+		for pos, col := range fk.Columns {
+			if _, err := tx.Exec(`INSERT INTO legacy_foreign_keys VALUES (?, ?, ?, ?, ?, ?)`,
+				t.Name, fk.Name, pos+1, col, fk.RefTable, fk.RefColumns[pos]); err != nil {
+				return 0, err
+			}
 		}
 	}
 	insert, err := tx.Prepare(fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)",

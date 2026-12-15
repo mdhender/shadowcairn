@@ -46,8 +46,9 @@ the same database and should export the same way.
 ## Export format
 
 Each user table becomes a SQLite table with the same name and columns, in
-`colid` order. Computed columns are skipped. `NOT NULL` is kept; keys and
-indexes are not.
+`colid` order. Computed columns are skipped. `NOT NULL` is kept; primary
+keys, indexes, and foreign keys are recorded in `legacy_indexes` and
+`legacy_foreign_keys`.
 
 | SQL Server type | SQLite | Value |
 |---|---|---|
