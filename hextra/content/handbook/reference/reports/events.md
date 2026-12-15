@@ -73,6 +73,21 @@ Amounts are given as the characters would say them: fractions such as "5 3/10 fo
 Some events list what was seen in a table, such as the groups and buildings in a town when a character examines it.
 Each line gives the object's ID, so you can use it in later orders.
 
+Places and beings your characters sight are also remembered for your position, with their ID, their name and their kind.
+The report's table of sightings gives the kind as a number:
+
+| Number | Kind | Recorded by |
+|---|---|---|
+| 4 | area | [spy]({{< relref "/handbook/reference/orders/spy.md" >}}) |
+| 5 | building | spy |
+| 6 | character | spy |
+| 8 | dungeon | travel, setup locality knowledge, spy |
+| 10 | estate | travel, setup locality knowledge, spy |
+| 12 | group | spy |
+| 13 | habitation | travel, setup locality knowledge, [examine_habitation]({{< relref "/handbook/reference/orders/examine-habitation.md" >}}), spy |
+
+<!-- source: FAQ.txt (German) answers 8 = dungeon, 10 = estate, 13 = habitation for tbl_area_report_sighting. The numbers are tfix_game_object.id_game_object. Fill_Report_Area_Sighting_Table (morg_player_report_generate_all) copies fi_game_object_sighted_type into ttmp_rpt_report_area_sighting. Writers: Area_Sightings (msim_movement), Generate_Setup_Location_Knowledge_Report (habitations, dungeons, estates), Examine_Habitation, and Spy (msim_character_actions_criminal), which records its target whether or not it succeeds. myr_nm1_2004.sqlite holds 788 dungeon, 6,401 estate, 208 habitation, 1 building and 1 group sightings. -->
+
 ## Common events
 
 These come up in most turns:
