@@ -46,7 +46,21 @@ If the effort is more than needed, the spell either grows stronger or the extra 
 
 This is why the [cast_spell]({{< relref "/handbook/reference/orders/cast-spell.md" >}}) order has so many optional parameters.
 Each one is a lever on the effort side: a longer casting time, better ingredients, a focus item, or more aura.
-The effect factor works the other way: it caps what the spell does, so the caster spends less aura on it.
+
+The **effect factor** works the other way: it is the effect you want, as a multiplier on what the spell changes.
+Raising intelligence by 80% is an effect factor of 1.8.
+With an effect factor, the spell does exactly that much or nothing at all.
+If the effort is more than enough, the spell uses less aura; if it falls short, the chance that the spell works shrinks with the shortfall.
+Without an effect factor, the spell does as much as the effort allows.
+<!-- source: German FAQ.txt (+80% = effect factor 1.8; "either the full factor takes effect or nothing happens"). msim_magic_generator_target Spell_into_Effect: with d_effect_relation_desired > 0 the relation is set to the desired one; a lower relation gives d_success_probability = relation / desired, a higher one scales the energy used down; without it the relation follows the energy. Cast_Spell_Kernel passes Cvt_Factor_to_Relation(d_effect_factor_to_get). -->
+
+A target resists every spell with its full strength, whether it wants the spell or not.
+Its resistance comes from its attributes, its celestial rank and its essence.
+<!-- source: German FAQ.txt ("man resistiert mit voller Stärke bei jedem Spruch"). msim_magic_generator_energy Spell_Target_Resist_Calculation: Resistance_by_Attributes_Factor × celestial rank × Essence_Factor_of_GOB, with no term for the target's will. The FAQ also says friendly targets who let themselves be touched raise the effect tenfold; no such factor was found in msim_magic_generator_energy, _spell_symbol or _target. -->
+
+Each symbol also has a **catalytic factor**, which makes a spell worth more than its complexity alone.
+A formula uses the geometric mean of its symbols' catalytic factors.
+<!-- source: German FAQ.txt (a level 1 spell with catalytic factor 2 is as good as a level 2 spell with factor 1); Symbol_List_Catalytic_Factor (geometric mean of tkey_spell_symbol.dn_catalytic_factor), multiplied into the energy in Spellcast_Energy_Calculation. -->
 
 **Aura** is the caster's spiritual strength, and casting uses it up.
 A caster can choose to spend more than they have and go below 0% aura, down to -100%.
@@ -73,9 +87,26 @@ Every symbol also works on its own; in the 2008 game data most symbols carry a w
 Using a symbol can mean speaking a word, making a gesture or using up an ingredient.
 Only the ingredients matter to the player, because the caster must carry them.
 
+Each symbol names its ingredient, if it has one: a particular item, or any item of a given essence, such as light, earth or metal.
+A symbol either needs its ingredient, and the spell fails without it, or takes it optionally to strengthen the spell.
+A named item counts three times as much as an item of the right essence.
+How much an ingredient or a focus item helps also depends on how its essence matches the spell's own: the same essence counts in full, a related one about half, and an opposed one counts against the spell.
+<!-- source: German FAQ.txt (components are a given item or any item of a 'spell flavor'; opposed components make casting harder). msim_magic_generator_energy Spell_Ingredients_Factor (required items and flavors first, failing with cl_TEXT_CAST_SPELL_NO_INGREDIENT; optional ones only if offered; cd_SPELL_ENERGY_NAMED_INGREDIENT_FACTOR = 3), Item_Flavor_Compatibility_Factor and Flavor_Comparison_Factor (identical 1, related 0.56, second-degree related 0.32, same category 0.18, unrelated 0.1, opposite -0.1, "creates negative energy"), Item_Focus_Factor. Essences: tfix_spell_flavor. -->
+
 Within a formula, each symbol sets one or more parts of the spell, such as its range, casting time, effect duration or kind of effect.
-How symbols that set the same part are combined differs from school to school.
-<!-- source: Magic_Magic_Spell_Symbol_Mechanics (design note, 2002): in scholasticism each part of the spell is a fixed "slot" and the order of symbols matters; in divination one dominant symbol usually decides each part; in intuitionism symbols cooperate and their order only shifts a random strength factor that differs for each caster. tfix_spell_symbol_priority (weak, cooperative, dominant) supports this. The VBA implements it: msim_magic_generator_spell_symbol (Modules_2004_11_25_00) Symbol_Slot_Scholasticism takes the symbol at the slot's position (the last symbol if the formula is shorter), Symbol_Slot_Intuitionism with Majority_Symbol_Data and Average_Symbol_Data uses Intuitionism_Symbol_Priority per caster. Symbol_Slot_Divination never updates i_priority_used, so it always returns the first symbol of the formula for every slot. Not described to players, so left out of the text. -->
+How symbols that set the same part are combined differs from school to school:
+
+- In scholasticism each part has a fixed place in the formula, and the symbol in that place sets it, so the order of the symbols matters.
+- In intuitionism the symbols share each part, by average or by majority, weighted in a way that differs from caster to caster.
+- In divination the rules say a dominant symbol decides each part, and otherwise the leftmost one.
+  The engine always takes the first symbol of the formula.
+
+So the same formula, in the same order, always sets the same parts, though its strength varies a little from cast to cast.
+All symbols of a formula must belong to one skill: a symbol of another skill is reported as unknown, and the spell is not cast.
+The paths that some descriptions mention, such as a "path of death", are background only and have no effect in the game.
+<!-- source: German FAQ.txt (order matters; per-school combination; symbols of different skills can't be mixed; paths are only background text). Parse_Spell_String rejects a symbol whose fi_skill differs from the first symbol's like an unknown symbol; tkey_spell_symbol has no path column. -->
+
+<!-- source: Magic_Magic_Spell_Symbol_Mechanics (design note, 2002): in scholasticism each part of the spell is a fixed "slot" and the order of symbols matters; in divination one dominant symbol usually decides each part; in intuitionism symbols cooperate and their order only shifts a random strength factor that differs for each caster. tfix_spell_symbol_priority (weak, cooperative, dominant) supports this. The VBA implements it: msim_magic_generator_spell_symbol (Modules_2004_11_25_00) Symbol_Slot_Scholasticism takes the symbol at the slot's position (the last symbol if the formula is shorter), Symbol_Slot_Intuitionism with Majority_Symbol_Data and Average_Symbol_Data uses Intuitionism_Symbol_Priority per caster. Symbol_Slot_Divination never updates i_priority_used, so it always returns the first symbol of the formula for every slot. The German FAQ described it to players. -->
 
 A character does not need to know a formula, only its symbols.
 If a player hears of a new combination and the character knows every symbol in it, the character can try it.
@@ -190,6 +221,13 @@ Their art has a written form, but they cannot cast from writing.
 Across all three schools, none of these ways of learning was built.
 No order or daily process lets a character learn, research, write down or forget a symbol, so the symbols a character starts with are all they ever have: those bought at setup, at 1 to 3 setup points each.
 <!-- source: the 2008 order list has no order to learn, memorize, forget, write down or research spell symbols, and no ritual order; teach takes only skills and languages. No VBA snapshot reads the tfix_magic_school learning flags (db_research, db_divine_inspiration, db_idea_inspiration, dn_spell_learn_days, db_spell_writing_system); Cast_Ritual exists but has no caller. Setup: tkey_stp_conf_spell_symbol, 33 symbols at 1 to 3 points. -->
+
+**Rituals**, in which several casters join their strength and sacrifice items, need the ritualism skill.
+They were never playable: no order starts one, and the engine never counts ritual items or sacrifices.
+
+The game data also lists situations in which a character would cast a chosen spell without being told, such as healing light wounds, unlocking a door or facing a powerful enemy.
+No order sets these spells, and the engine never casts them.
+<!-- source: German FAQ.txt (rituals add casters' energies and allow unlimited sacrifices; "Zauberereignisse"). Cast_Ritual has no caller; Spellcast_Energy_Calculation: "## TO DO: ritual items/sacrifices". tfix_magic_use_event (17 situations), trel_character_x_magic_use_event (0 rows); only msim_dungeon_adventure Do_Some_Magic reads them, and its casting is a placeholder. -->
 
 ## Legerdemain is not magic
 
