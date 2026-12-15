@@ -21,7 +21,7 @@ Here is a description of what parameters can be set to which values:
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<parameter type1>`: `$ALLOW_HOLIDAY_REPLACEMENT_ALWAYS`, `$ALTERNATIVE_EMAIL`, `$CITY`, `$COUNTRY`, `$EMAIL`, `$HOLIDAY_END`, `$HOLIDAY_START`, `$ICQ`, `$POSTAL_CODE`, `$STATE`, `$STREET`, `$TELEPHONE`
 

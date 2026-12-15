@@ -258,7 +258,7 @@ func orderPage(o *order, weight int) string {
 	b.WriteString("\n## Syntax\n\n```text\n" + o.syntax() + "\n```\n")
 	var notes []string
 	if o.HasDate || o.HasRetries || o.HasRepeats {
-		notes = append(notes, "The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).")
+		notes = append(notes, "The parameters in the first brackets are optional and are explained under [leading parameters]("+relref(ordersIndexFile+"#leading-parameters")+").")
 	}
 	if o.NameDE != "" && o.NameDE != o.Name {
 		notes = append(notes, fmt.Sprintf("In German, the order is `%s`.", o.NameDE))
@@ -280,7 +280,7 @@ func orderPage(o *order, weight int) string {
 	}
 
 	if len(o.Constants) > 0 {
-		b.WriteString("\n## Constants\n\nThese [order constants](../../order-constants/) are meant for this order's parameters.\n\n")
+		b.WriteString("\n## Constants\n\nThese [order constants](" + relref("/handbook/reference/order-constants.md") + ") are meant for this order's parameters.\n\n")
 		for _, p := range o.Constants {
 			names := make([]string, len(p.Constants))
 			for i, c := range p.Constants {
@@ -345,7 +345,7 @@ An order's syntax shows which ones it takes, in the first brackets.
 - ` + "`<date>`" + ` is the day on which to carry out the order.
   Give a game date as text, such as ` + "`\"21-Ice-501\"`" + `, or a number of days after the default date.
   If you leave it out, the default date is used.
-  The default date is the date of compilation, unless you change it with [set_date](set-date/).
+  The default date is the date of compilation, unless you change it with [set_date](` + orderRef("set-date") + `).
 - ` + "`<retries>`" + ` is how many times to try again if the order cannot be carried out, at most 30.
   If you leave it out, your position's setting is used.
 - ` + "`<repeats>`" + ` is how many more times to carry out the order, at most 90.
@@ -365,7 +365,7 @@ If the first parameter is text that is not a date, the compiler takes it as the 
 		}
 		fmt.Fprintf(&b, "\n## %ss\n\n| Order | German | Summary |\n|---|---|---|\n", capitalize(group[0].KindName))
 		for _, o := range group {
-			fmt.Fprintf(&b, "| [`%s`](%s/) | `%s` | %s |\n", o.Title, o.Slug, o.NameDE, cell(o.summary()))
+			fmt.Fprintf(&b, "| [`%s`](%s) | `%s` | %s |\n", o.Title, orderRef(o.Slug), o.NameDE, cell(o.summary()))
 		}
 	}
 	return b.String()

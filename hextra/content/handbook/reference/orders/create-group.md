@@ -11,7 +11,7 @@ weight: 22
 create_group([<date>,<retries>,]<character>[,<group name>,<location>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `erschaffe_Gruppe`.
 
 ## Description

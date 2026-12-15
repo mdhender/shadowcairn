@@ -11,7 +11,7 @@ weight: 15
 chart([<date>,<retries>,<repeats>,]<char./group>[,<days doing this>,<game object type1>,...])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `kartografiere`.
 
 ## Description
@@ -59,7 +59,7 @@ this will chart all the groups, estates and dungeons, but not any habitations
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<game object type1>`: `$ALL`, `$BUILDINGS`, `$DUNGEONS`, `$ESTATES`, `$GROUPS`, `$HABITATIONS`
 

@@ -11,7 +11,7 @@ weight: 93
 transfer_soldier_unit([<date>,<retries>,]<soldier unit>,<target group>[,<urgent?>,<switch owner?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `übergebe_Soldateneinheit`.
 
 ## Description

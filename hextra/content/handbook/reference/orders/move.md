@@ -12,7 +12,7 @@ weight: 57
 move([<date>,<retries>,]<char./group>,<step directions>[,<minimum speed>,<travel mode>,<enforce travel mode?>,<night travel?>,<prefer downstream?>,<prefer left stream?>,<use roads?>,<pay tolls?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `bewege`.
 
 ## Description
@@ -67,7 +67,7 @@ Important Notes:
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<travel mode>`: `$FLY`, `$SAIL`, `$SWIM`, `$TELEPORT`, `$WALK`
 

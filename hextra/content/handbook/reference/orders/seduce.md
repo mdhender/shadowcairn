@@ -11,7 +11,7 @@ weight: 71
 seduce([<date>,<retries>,<repeats>,]<character>,<target character>[,<preparation days>,<urgent?>,<money amount>,<only for enjoyment?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `verführe`.
 
 ## Description

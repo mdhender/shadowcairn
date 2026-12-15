@@ -11,7 +11,7 @@ weight: 32
 examine_building([<date>,<retries>,<repeats>,]<char./group>[,<target building>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `untersuche_Gebäude`.
 
 ## Description

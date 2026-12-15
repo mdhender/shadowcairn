@@ -12,7 +12,7 @@ weight: 30
 equip([<date>,<retries>,]<character>,<combat equipment?>[,<clinch weapon>,<melee weapon>,<secondary melee weapon>,<ranged weapon>,<mount>,<armor item1>,<armor item2>,...])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `ausrüste`.
 
 ## Description

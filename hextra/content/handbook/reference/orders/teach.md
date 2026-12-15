@@ -11,7 +11,7 @@ weight: 88
 teach([<date>,<retries>,<repeats>,]<character>,<skill or language>[,<days>,<salary>,<pupil number restriction>,<pupil1>,<pupil2>,...])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `lehre`.
 
 ## Description

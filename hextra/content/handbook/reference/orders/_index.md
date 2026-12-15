@@ -18,7 +18,7 @@ An order's syntax shows which ones it takes, in the first brackets.
 - `<date>` is the day on which to carry out the order.
   Give a game date as text, such as `"21-Ice-501"`, or a number of days after the default date.
   If you leave it out, the default date is used.
-  The default date is the date of compilation, unless you change it with [set_date](set-date/).
+  The default date is the date of compilation, unless you change it with [set_date]({{< relref "/handbook/reference/orders/set-date.md" >}}).
 - `<retries>` is how many times to try again if the order cannot be carried out, at most 30.
   If you leave it out, your position's setting is used.
 - `<repeats>` is how many more times to carry out the order, at most 90.
@@ -30,115 +30,115 @@ If the first parameter is text that is not a date, the compiler takes it as the 
 
 | Order | German | Summary |
 |---|---|---|
-| [`arrest`](arrest/) | `verhafte` | Go to the character, identify and arrest him. |
-| [`assassinate`](assassinate/) | `Attentat` | Sneak up to the character, identify and assassinate. |
-| [`attack`](attack/) | `greife_an` | Go up to the target (character, group, estate, habitation or building) and attack it. |
-| [`befriend`](befriend/) | `freunde_an` | Try to make a character your friend through good will, so that the character may change loyalties and join your position. |
-| [`bribe`](bribe/) | `besteche` | Try to alter a character's loyalty to another character by trying to bribe him or her. |
-| [`buy`](buy/) | `kaufe` | A character or group goes to the market (if available) and buys the given items until the given number or the given maximum price is reached. |
-| [`capture`](capture/) | `nehme_gefangen` | Go or sneak up to the character, identify and capture him. |
-| [`cast_item_spell`](cast-item-spell/) | `Zaubergegenstand` | Cast the magical effect of an item in the character's possession. |
-| [`cast_spell`](cast-spell/) | `Zauberspruch` | Cast a spell, given as a formula of spell symbols. |
-| [`chart`](chart/) | `kartografiere` | Create a map of the surrounding lands/sea. |
-| [`chat`](chat/) | `rede_mit` | A character may use this try to get certain information from another character or to just hear some rumors or stories. |
-| [`claim_reward`](claim-reward/) | `fordere_Belohnung` | Go to the target and claim a reward for a specific deed. |
-| [`convince`](convince/) | `überzeuge` | Try to alter character's loyalty to another character by trying to convince him or her using rational arguments. |
-| [`craft_item`](craft-item/) | `fertige_Gegenstand` | Create an item by building it from the proper materials and with the proper skill. |
-| [`create_warrant`](create-warrant/) | `erstelle_Steckbrief` | Puts out a warrant on this character. |
-| [`destroy_item`](destroy-item/) | `zerstöre_Gegenstand` | To destroy the listed items in the possession of the executor. |
-| [`dismiss`](dismiss/) | `entlasse` | Used to fire a hired or following character, i.e. one which directly or indirectly obeys the main character. |
-| [`enter_building`](enter-building/) | `betrete_Gebäude` | Use this to enter a building normally without trickery or force. |
-| [`enter_habitation`](enter-habitation/) | `betrete_Stadt` | Try to enter a habitation, usually by simply passing through the town gates. |
-| [`equip`](equip/) | `ausrüste` | Change a character's equipment constellation to these items. |
-| [`escape`](escape/) | `entkomme` | The character must first become aware that he or she must escape, and will then start looking for an opportunity try to run away. |
-| [`examine_building`](examine-building/) | `untersuche_Gebäude` | Get obvious information about a building. |
-| [`examine_habitation`](examine-habitation/) | `untersuche_Stadt` | Get obvious information about a habitation. |
-| [`examine_item`](examine-item/) | `untersuche_Gegenstand` | Get obvious information about an item. |
-| [`exit_building`](exit-building/) | `verlasse_Gebäude` | To simply leave a building. |
-| [`exit_dungeon`](exit-dungeon/) | `verlasse_Verlies` | Interrupt any adventuring and try to get out of that wicked dungeon! |
-| [`exit_habitation`](exit-habitation/) | `verlasse_Stadt` | To exit habitation; guards may be watching for tolls on goods being exported. |
-| [`explore_dungeon`](explore-dungeon/) | `erforsche_Verlies` | Enter and explore a dungeon. |
-| [`find`](find/) | `finde` | To go searching for a certain target. |
-| [`forage`](forage/) | `sammle_Nahrung` | Try to find and get some food via hunting and gathering in the outdoors. |
-| [`free`](free/) | `lasse_frei` | Sets an imprisoned or enslaved character free. |
-| [`hire`](hire/) | `heuer_an` | Used to hire a certain character or generates a character of a certain class which possibly will be taken into service. |
-| [`kidnap`](kidnap/) | `entführe` | Sneak to the character, identify and kidnap. |
-| [`market_prices`](market-prices/) | `Marktpreise` | Send the character or group around the city looking for prices of items on the markets. |
-| [`move`](move/) | `bewege` | Travel along the map, from area to area. |
-| [`move_to`](move-to/) | `bewege_zu` | Travel like move, but toward a target's location instead of along given step directions. |
-| [`odd_jobs`](odd-jobs/) | `Gelegenheitsarbeiten` | A character tries to earn some cash by doing some odd jobs inside a habitation. |
-| [`plunder`](plunder/) | `plündern` | A character, group, building, estate or habitation under your control is plundered. |
-| [`query_quest`](query-quest/) | `erfrage_Auftrag` | Get the details on a quest, i.e. the reward granted by the target and what needs to be done. |
-| [`rescue`](rescue/) | `rette` | Go or sneak to the character, identify and free him. |
-| [`rest`](rest/) | `ruhe` | Get refreshed with a small rest. |
-| [`reveal_knowledge`](reveal-knowledge/) | `erzähle_Wissen` | Used to let a character tell all (or at least most) of the stories he or she knows. |
-| [`seduce`](seduce/) | `verführe` | Try to seduce another character, with all the natural consequences. |
-| [`sell`](sell/) | `verkaufe` | Go to the marketplace and sell some items. |
-| [`send_message`](send-message/) | `sende_Nachricht` | Send a message to another character. |
-| [`special_action`](special-action/) | `spezielle_Aktion` | Describe any action you like, for the gamemaster to carry out by hand. |
-| [`split_soldier_unit`](split-soldier-unit/) | `teile_Soldateneinheit` | Split off a number of soldiers from a soldier unit thus creating a new soldier unit. |
-| [`spy`](spy/) | `spioniere` | Sneak up to the target, to obtain information by spying. |
-| [`steal`](steal/) | `stehle` | Sneak up to the target, identify the most valuable items (carry capacity!), steal and sneak away. |
-| [`strip_prisoner`](strip-prisoner/) | `plündere_Gefangene` | Take away the items of prisoners. |
-| [`teach`](teach/) | `lehre` | Makes a teacher available to pupils on a certain day. |
-| [`threaten`](threaten/) | `bedrohe` | Try to turn character's loyalty to another character by trying to threaten him or her. |
-| [`train`](train/) | `trainiere` | This is used for characters to improve or acquire skills or to learn languages. |
-| [`treat_wounds`](treat-wounds/) | `behandle_Wunden` | Try to heal the characters by using mundane skills (e.g. medicine). |
-| [`visit_building`](visit-building/) | `besuche_Gebäude` | Visit a building for its main purpose. |
-| [`visit_taverns`](visit-taverns/) | `besuche_Tavernen` | A group shall spend some time in the local taverns to seek enjoyment and possibly gain some information. |
+| [`arrest`]({{< relref "/handbook/reference/orders/arrest.md" >}}) | `verhafte` | Go to the character, identify and arrest him. |
+| [`assassinate`]({{< relref "/handbook/reference/orders/assassinate.md" >}}) | `Attentat` | Sneak up to the character, identify and assassinate. |
+| [`attack`]({{< relref "/handbook/reference/orders/attack.md" >}}) | `greife_an` | Go up to the target (character, group, estate, habitation or building) and attack it. |
+| [`befriend`]({{< relref "/handbook/reference/orders/befriend.md" >}}) | `freunde_an` | Try to make a character your friend through good will, so that the character may change loyalties and join your position. |
+| [`bribe`]({{< relref "/handbook/reference/orders/bribe.md" >}}) | `besteche` | Try to alter a character's loyalty to another character by trying to bribe him or her. |
+| [`buy`]({{< relref "/handbook/reference/orders/buy.md" >}}) | `kaufe` | A character or group goes to the market (if available) and buys the given items until the given number or the given maximum price is reached. |
+| [`capture`]({{< relref "/handbook/reference/orders/capture.md" >}}) | `nehme_gefangen` | Go or sneak up to the character, identify and capture him. |
+| [`cast_item_spell`]({{< relref "/handbook/reference/orders/cast-item-spell.md" >}}) | `Zaubergegenstand` | Cast the magical effect of an item in the character's possession. |
+| [`cast_spell`]({{< relref "/handbook/reference/orders/cast-spell.md" >}}) | `Zauberspruch` | Cast a spell, given as a formula of spell symbols. |
+| [`chart`]({{< relref "/handbook/reference/orders/chart.md" >}}) | `kartografiere` | Create a map of the surrounding lands/sea. |
+| [`chat`]({{< relref "/handbook/reference/orders/chat.md" >}}) | `rede_mit` | A character may use this try to get certain information from another character or to just hear some rumors or stories. |
+| [`claim_reward`]({{< relref "/handbook/reference/orders/claim-reward.md" >}}) | `fordere_Belohnung` | Go to the target and claim a reward for a specific deed. |
+| [`convince`]({{< relref "/handbook/reference/orders/convince.md" >}}) | `überzeuge` | Try to alter character's loyalty to another character by trying to convince him or her using rational arguments. |
+| [`craft_item`]({{< relref "/handbook/reference/orders/craft-item.md" >}}) | `fertige_Gegenstand` | Create an item by building it from the proper materials and with the proper skill. |
+| [`create_warrant`]({{< relref "/handbook/reference/orders/create-warrant.md" >}}) | `erstelle_Steckbrief` | Puts out a warrant on this character. |
+| [`destroy_item`]({{< relref "/handbook/reference/orders/destroy-item.md" >}}) | `zerstöre_Gegenstand` | To destroy the listed items in the possession of the executor. |
+| [`dismiss`]({{< relref "/handbook/reference/orders/dismiss.md" >}}) | `entlasse` | Used to fire a hired or following character, i.e. one which directly or indirectly obeys the main character. |
+| [`enter_building`]({{< relref "/handbook/reference/orders/enter-building.md" >}}) | `betrete_Gebäude` | Use this to enter a building normally without trickery or force. |
+| [`enter_habitation`]({{< relref "/handbook/reference/orders/enter-habitation.md" >}}) | `betrete_Stadt` | Try to enter a habitation, usually by simply passing through the town gates. |
+| [`equip`]({{< relref "/handbook/reference/orders/equip.md" >}}) | `ausrüste` | Change a character's equipment constellation to these items. |
+| [`escape`]({{< relref "/handbook/reference/orders/escape.md" >}}) | `entkomme` | The character must first become aware that he or she must escape, and will then start looking for an opportunity try to run away. |
+| [`examine_building`]({{< relref "/handbook/reference/orders/examine-building.md" >}}) | `untersuche_Gebäude` | Get obvious information about a building. |
+| [`examine_habitation`]({{< relref "/handbook/reference/orders/examine-habitation.md" >}}) | `untersuche_Stadt` | Get obvious information about a habitation. |
+| [`examine_item`]({{< relref "/handbook/reference/orders/examine-item.md" >}}) | `untersuche_Gegenstand` | Get obvious information about an item. |
+| [`exit_building`]({{< relref "/handbook/reference/orders/exit-building.md" >}}) | `verlasse_Gebäude` | To simply leave a building. |
+| [`exit_dungeon`]({{< relref "/handbook/reference/orders/exit-dungeon.md" >}}) | `verlasse_Verlies` | Interrupt any adventuring and try to get out of that wicked dungeon! |
+| [`exit_habitation`]({{< relref "/handbook/reference/orders/exit-habitation.md" >}}) | `verlasse_Stadt` | To exit habitation; guards may be watching for tolls on goods being exported. |
+| [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) | `erforsche_Verlies` | Enter and explore a dungeon. |
+| [`find`]({{< relref "/handbook/reference/orders/find.md" >}}) | `finde` | To go searching for a certain target. |
+| [`forage`]({{< relref "/handbook/reference/orders/forage.md" >}}) | `sammle_Nahrung` | Try to find and get some food via hunting and gathering in the outdoors. |
+| [`free`]({{< relref "/handbook/reference/orders/free.md" >}}) | `lasse_frei` | Sets an imprisoned or enslaved character free. |
+| [`hire`]({{< relref "/handbook/reference/orders/hire.md" >}}) | `heuer_an` | Used to hire a certain character or generates a character of a certain class which possibly will be taken into service. |
+| [`kidnap`]({{< relref "/handbook/reference/orders/kidnap.md" >}}) | `entführe` | Sneak to the character, identify and kidnap. |
+| [`market_prices`]({{< relref "/handbook/reference/orders/market-prices.md" >}}) | `Marktpreise` | Send the character or group around the city looking for prices of items on the markets. |
+| [`move`]({{< relref "/handbook/reference/orders/move.md" >}}) | `bewege` | Travel along the map, from area to area. |
+| [`move_to`]({{< relref "/handbook/reference/orders/move-to.md" >}}) | `bewege_zu` | Travel like move, but toward a target's location instead of along given step directions. |
+| [`odd_jobs`]({{< relref "/handbook/reference/orders/odd-jobs.md" >}}) | `Gelegenheitsarbeiten` | A character tries to earn some cash by doing some odd jobs inside a habitation. |
+| [`plunder`]({{< relref "/handbook/reference/orders/plunder.md" >}}) | `plündern` | A character, group, building, estate or habitation under your control is plundered. |
+| [`query_quest`]({{< relref "/handbook/reference/orders/query-quest.md" >}}) | `erfrage_Auftrag` | Get the details on a quest, i.e. the reward granted by the target and what needs to be done. |
+| [`rescue`]({{< relref "/handbook/reference/orders/rescue.md" >}}) | `rette` | Go or sneak to the character, identify and free him. |
+| [`rest`]({{< relref "/handbook/reference/orders/rest.md" >}}) | `ruhe` | Get refreshed with a small rest. |
+| [`reveal_knowledge`]({{< relref "/handbook/reference/orders/reveal-knowledge.md" >}}) | `erzähle_Wissen` | Used to let a character tell all (or at least most) of the stories he or she knows. |
+| [`seduce`]({{< relref "/handbook/reference/orders/seduce.md" >}}) | `verführe` | Try to seduce another character, with all the natural consequences. |
+| [`sell`]({{< relref "/handbook/reference/orders/sell.md" >}}) | `verkaufe` | Go to the marketplace and sell some items. |
+| [`send_message`]({{< relref "/handbook/reference/orders/send-message.md" >}}) | `sende_Nachricht` | Send a message to another character. |
+| [`special_action`]({{< relref "/handbook/reference/orders/special-action.md" >}}) | `spezielle_Aktion` | Describe any action you like, for the gamemaster to carry out by hand. |
+| [`split_soldier_unit`]({{< relref "/handbook/reference/orders/split-soldier-unit.md" >}}) | `teile_Soldateneinheit` | Split off a number of soldiers from a soldier unit thus creating a new soldier unit. |
+| [`spy`]({{< relref "/handbook/reference/orders/spy.md" >}}) | `spioniere` | Sneak up to the target, to obtain information by spying. |
+| [`steal`]({{< relref "/handbook/reference/orders/steal.md" >}}) | `stehle` | Sneak up to the target, identify the most valuable items (carry capacity!), steal and sneak away. |
+| [`strip_prisoner`]({{< relref "/handbook/reference/orders/strip-prisoner.md" >}}) | `plündere_Gefangene` | Take away the items of prisoners. |
+| [`teach`]({{< relref "/handbook/reference/orders/teach.md" >}}) | `lehre` | Makes a teacher available to pupils on a certain day. |
+| [`threaten`]({{< relref "/handbook/reference/orders/threaten.md" >}}) | `bedrohe` | Try to turn character's loyalty to another character by trying to threaten him or her. |
+| [`train`]({{< relref "/handbook/reference/orders/train.md" >}}) | `trainiere` | This is used for characters to improve or acquire skills or to learn languages. |
+| [`treat_wounds`]({{< relref "/handbook/reference/orders/treat-wounds.md" >}}) | `behandle_Wunden` | Try to heal the characters by using mundane skills (e.g. medicine). |
+| [`visit_building`]({{< relref "/handbook/reference/orders/visit-building.md" >}}) | `besuche_Gebäude` | Visit a building for its main purpose. |
+| [`visit_taverns`]({{< relref "/handbook/reference/orders/visit-taverns.md" >}}) | `besuche_Tavernen` | A group shall spend some time in the local taverns to seek enjoyment and possibly gain some information. |
 
 ## Organizational actions
 
 | Order | German | Summary |
 |---|---|---|
-| [`appoint_leader`](appoint-leader/) | `bestimme_Anführer` | Appoint a new leader for the given group. |
-| [`assign_duty`](assign-duty/) | `auferlege_Pflicht` | Give a character or group a duty, such as guarding, scouting or besieging a target. |
-| [`call_to_arms`](call-to-arms/) | `Mobilmachung` | Raise troops by feudal levy (or whatever the appropriate term for the culture is), i.e. mobilize. |
-| [`combine_soldier_units`](combine-soldier-units/) | `vereinige_Soldateneinheiten` | Put all the soldiers from the second soldier unit into the first soldier unit. |
-| [`create_group`](create-group/) | `erschaffe_Gruppe` | This creates a new group with the given character as leader. |
-| [`dissolve_group`](dissolve-group/) | `löse_Gruppe_auf` | Dissolve an empty group. |
-| [`join_group`](join-group/) | `trete_Gruppe_bei` | To find and join a group. |
-| [`leave_group`](leave-group/) | `verlasse_Gruppe` | Leave a group. |
-| [`relieve_duty`](relieve-duty/) | `entlasse_von_Pflicht` | This is used to relieve the character or group of its current duty. |
-| [`revoke_all_orders`](revoke-all-orders/) | `widerrufe_alle_Befehle` | Revoke the orders of every character and group in your position. |
-| [`revoke_orders`](revoke-orders/) | `widerrufe_Befehl` | Revokes all orders issued before and up to the given "until" date. |
-| [`separate_from_group`](separate-from-group/) | `entferne_von_Gruppe` | Let a subgroup separate from its parent group. |
-| [`set_account_parameter`](set-account-parameter/) | `setze_Kontoparameter` | Set a parameter/toggle for accounts to a certain value. |
-| [`set_character_parameter`](set-character-parameter/) | `setze_Charakterparameter` | Set parameters for a character, such as its combat tactic or how strongly it applies stealth. |
-| [`set_group_parameter`](set-group-parameter/) | `setze_Gruppenparameter` | Set parameters for a group, such as its default strategy or whether it accepts transfers from strangers. |
-| [`set_position_parameter`](set-position-parameter/) | `setze_Positionsparameter` | Set a parameter/toggle for positions to a certain value. |
-| [`set_tactic`](set-tactic/) | `bestimme_Taktik` | Change the character's combat tactic. |
-| [`switch_parent_group`](switch-parent-group/) | `wechsle_Obergruppe` | A subgroup will switch its parent group. |
-| [`transfer_item`](transfer-item/) | `übergebe_Gegenstand` | This is used to transfer items from the possession of one game component to another. |
-| [`transfer_soldier_unit`](transfer-soldier-unit/) | `übergebe_Soldateneinheit` | Transfer the soldier unit from its current group to the target group. |
+| [`appoint_leader`]({{< relref "/handbook/reference/orders/appoint-leader.md" >}}) | `bestimme_Anführer` | Appoint a new leader for the given group. |
+| [`assign_duty`]({{< relref "/handbook/reference/orders/assign-duty.md" >}}) | `auferlege_Pflicht` | Give a character or group a duty, such as guarding, scouting or besieging a target. |
+| [`call_to_arms`]({{< relref "/handbook/reference/orders/call-to-arms.md" >}}) | `Mobilmachung` | Raise troops by feudal levy (or whatever the appropriate term for the culture is), i.e. mobilize. |
+| [`combine_soldier_units`]({{< relref "/handbook/reference/orders/combine-soldier-units.md" >}}) | `vereinige_Soldateneinheiten` | Put all the soldiers from the second soldier unit into the first soldier unit. |
+| [`create_group`]({{< relref "/handbook/reference/orders/create-group.md" >}}) | `erschaffe_Gruppe` | This creates a new group with the given character as leader. |
+| [`dissolve_group`]({{< relref "/handbook/reference/orders/dissolve-group.md" >}}) | `löse_Gruppe_auf` | Dissolve an empty group. |
+| [`join_group`]({{< relref "/handbook/reference/orders/join-group.md" >}}) | `trete_Gruppe_bei` | To find and join a group. |
+| [`leave_group`]({{< relref "/handbook/reference/orders/leave-group.md" >}}) | `verlasse_Gruppe` | Leave a group. |
+| [`relieve_duty`]({{< relref "/handbook/reference/orders/relieve-duty.md" >}}) | `entlasse_von_Pflicht` | This is used to relieve the character or group of its current duty. |
+| [`revoke_all_orders`]({{< relref "/handbook/reference/orders/revoke-all-orders.md" >}}) | `widerrufe_alle_Befehle` | Revoke the orders of every character and group in your position. |
+| [`revoke_orders`]({{< relref "/handbook/reference/orders/revoke-orders.md" >}}) | `widerrufe_Befehl` | Revokes all orders issued before and up to the given "until" date. |
+| [`separate_from_group`]({{< relref "/handbook/reference/orders/separate-from-group.md" >}}) | `entferne_von_Gruppe` | Let a subgroup separate from its parent group. |
+| [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) | `setze_Kontoparameter` | Set a parameter/toggle for accounts to a certain value. |
+| [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) | `setze_Charakterparameter` | Set parameters for a character, such as its combat tactic or how strongly it applies stealth. |
+| [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) | `setze_Gruppenparameter` | Set parameters for a group, such as its default strategy or whether it accepts transfers from strangers. |
+| [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) | `setze_Positionsparameter` | Set a parameter/toggle for positions to a certain value. |
+| [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) | `bestimme_Taktik` | Change the character's combat tactic. |
+| [`switch_parent_group`]({{< relref "/handbook/reference/orders/switch-parent-group.md" >}}) | `wechsle_Obergruppe` | A subgroup will switch its parent group. |
+| [`transfer_item`]({{< relref "/handbook/reference/orders/transfer-item.md" >}}) | `übergebe_Gegenstand` | This is used to transfer items from the possession of one game component to another. |
+| [`transfer_soldier_unit`]({{< relref "/handbook/reference/orders/transfer-soldier-unit.md" >}}) | `übergebe_Soldateneinheit` | Transfer the soldier unit from its current group to the target group. |
 
 ## Expressions
 
 | Order | German | Summary |
 |---|---|---|
-| [`has_ableness`](has-ableness/) | `hat_Tauglichkeit` | Returns the current ableness level (a value between 0 and 1; 1 = fully able) of a character, soldier unit or group owned by you. |
-| [`has_item`](has-item/) | `hat_Gegenstand` | Determines the number of items in possession of a character, group or building owned by you. |
-| [`has_time_left`](has-time-left/) | `hat_Zeit_übrig` | Returns how much of the current day a character, group or soldier unit you own has left for orders. |
-| [`in_same_area`](in-same-area/) | `im_gleichen_Gebiet` | This returns true (=$YES) if both game objects are in same area, false (=$NO) if not or the given game object is not under player's control (unless an area). |
-| [`inside_building`](inside-building/) | `in_Gebäude` | This returns true (=$YES) if the given character or group is inside of the given building, otherwise false (=$NO). |
-| [`inside_group`](inside-group/) | `in_Gruppe` | This returns true (=$YES) if the given character, group or soldier unit is inside of the given group, otherwise false (=$NO). |
-| [`inside_habitation`](inside-habitation/) | `in_Siedlung` | This returns true (=$YES) if the given character or group is inside of the given habitation. |
-| [`is_my_follower`](is-my-follower/) | `ist_mein_Gefolgsmann` | This returns true (=$YES) if character belongs to player's position, false (=$NO) if not. |
-| [`order_successful`](order-successful/) | `Befehl_erfolgreich` | The result is whether the given order was successfully executed or not. |
+| [`has_ableness`]({{< relref "/handbook/reference/orders/has-ableness.md" >}}) | `hat_Tauglichkeit` | Returns the current ableness level (a value between 0 and 1; 1 = fully able) of a character, soldier unit or group owned by you. |
+| [`has_item`]({{< relref "/handbook/reference/orders/has-item.md" >}}) | `hat_Gegenstand` | Determines the number of items in possession of a character, group or building owned by you. |
+| [`has_time_left`]({{< relref "/handbook/reference/orders/has-time-left.md" >}}) | `hat_Zeit_übrig` | Returns how much of the current day a character, group or soldier unit you own has left for orders. |
+| [`in_same_area`]({{< relref "/handbook/reference/orders/in-same-area.md" >}}) | `im_gleichen_Gebiet` | This returns true (=$YES) if both game objects are in same area, false (=$NO) if not or the given game object is not under player's control (unless an area). |
+| [`inside_building`]({{< relref "/handbook/reference/orders/inside-building.md" >}}) | `in_Gebäude` | This returns true (=$YES) if the given character or group is inside of the given building, otherwise false (=$NO). |
+| [`inside_group`]({{< relref "/handbook/reference/orders/inside-group.md" >}}) | `in_Gruppe` | This returns true (=$YES) if the given character, group or soldier unit is inside of the given group, otherwise false (=$NO). |
+| [`inside_habitation`]({{< relref "/handbook/reference/orders/inside-habitation.md" >}}) | `in_Siedlung` | This returns true (=$YES) if the given character or group is inside of the given habitation. |
+| [`is_my_follower`]({{< relref "/handbook/reference/orders/is-my-follower.md" >}}) | `ist_mein_Gefolgsmann` | This returns true (=$YES) if character belongs to player's position, false (=$NO) if not. |
+| [`order_successful`]({{< relref "/handbook/reference/orders/order-successful.md" >}}) | `Befehl_erfolgreich` | The result is whether the given order was successfully executed or not. |
 
 ## Compiler controls
 
 | Order | German | Summary |
 |---|---|---|
-| [`and`](and/) | `und` | This is the keyword for combining two expressions with logical AND. |
-| [`begin_Mys`](begin-mys/) | `beginne_Mys` | Begin a move file, naming the game, position and player. |
-| [`; (comment)`](comment/) | `;` | Everything in a line to the right of semicolon will be ignored by our compiler. |
-| [`end_Mys`](end-mys/) | `beende_Mys` | The keyword which signals the end of the player order script. |
-| [`if`](if/) | `wenn` | This is the keyword for conditional order execution. |
-| [`list`](list/) | `Liste` | Use this function/keyword for certain orders (like cast_spell) to be able to give a whole list of data into a single parameter. |
-| [`not`](not/) | `nicht` | This is the keyword for reversing a True/False (or $YES/$NO) expression. |
-| [`or`](or/) | `oder` | This is the keyword for combining two expressions with logical OR. |
-| [`set_date`](set-date/) | `setze_Datum` | Set a default date (use as order during compile-time). |
-| [`set_urgency`](set-urgency/) | `setze_Dringlichkeit` | Set the default urgency for this player position. |
-| [`then`](then/) | `dann` | The keyword for end of conditional expression. |
-| [`xor`](xor/) | `entweder_oder` | This is the keyword for combining two expressions with logical XOR. |
+| [`and`]({{< relref "/handbook/reference/orders/and.md" >}}) | `und` | This is the keyword for combining two expressions with logical AND. |
+| [`begin_Mys`]({{< relref "/handbook/reference/orders/begin-mys.md" >}}) | `beginne_Mys` | Begin a move file, naming the game, position and player. |
+| [`; (comment)`]({{< relref "/handbook/reference/orders/comment.md" >}}) | `;` | Everything in a line to the right of semicolon will be ignored by our compiler. |
+| [`end_Mys`]({{< relref "/handbook/reference/orders/end-mys.md" >}}) | `beende_Mys` | The keyword which signals the end of the player order script. |
+| [`if`]({{< relref "/handbook/reference/orders/if.md" >}}) | `wenn` | This is the keyword for conditional order execution. |
+| [`list`]({{< relref "/handbook/reference/orders/list.md" >}}) | `Liste` | Use this function/keyword for certain orders (like cast_spell) to be able to give a whole list of data into a single parameter. |
+| [`not`]({{< relref "/handbook/reference/orders/not.md" >}}) | `nicht` | This is the keyword for reversing a True/False (or $YES/$NO) expression. |
+| [`or`]({{< relref "/handbook/reference/orders/or.md" >}}) | `oder` | This is the keyword for combining two expressions with logical OR. |
+| [`set_date`]({{< relref "/handbook/reference/orders/set-date.md" >}}) | `setze_Datum` | Set a default date (use as order during compile-time). |
+| [`set_urgency`]({{< relref "/handbook/reference/orders/set-urgency.md" >}}) | `setze_Dringlichkeit` | Set the default urgency for this player position. |
+| [`then`]({{< relref "/handbook/reference/orders/then.md" >}}) | `dann` | The keyword for end of conditional expression. |
+| [`xor`]({{< relref "/handbook/reference/orders/xor.md" >}}) | `entweder_oder` | This is the keyword for combining two expressions with logical XOR. |

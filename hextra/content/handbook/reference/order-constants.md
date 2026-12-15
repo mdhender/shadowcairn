@@ -48,38 +48,38 @@ These constants are meant for particular parameters of particular orders.
 
 | Constant | German | Description | Used with |
 |---|---|---|---|
-| `$ACCEPT_HONOR_DUEL` | `$AKZEPTIERE_EHRENDUELL` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$ALLOW_CHARACTER_TRANSFER` | `$ERLAUBE_CHARAKTERTRANSFER` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$ALLOW_HOLIDAY_REPLACEMENT_ALWAYS` | `$ERLAUBE_URLAUBSVERTRETUNG_IMMER` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$ALLOW_ITEM_TRANSFER` | `$ERLAUBE_GEGENSTANDSTRANSFER` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$ALLOW_SOLDIER_TRANSFER` | `$ERLAUBE_SOLDATENTRANSFER` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$ALL_ENEMY_COMBATANTS` | `$ALLE_GEGNER_IM_KAMPF` | used for spellcasting | [`cast_item_spell`](../orders/cast-item-spell/) `<target(s)>`<br>[`cast_spell`](../orders/cast-spell/) `<target(s)>` |
-| `$ALL_MEMBERS_OF_OWN_GROUP` | `$ALLE_MITGLIEDER_EIGENER_GRUPPE` | used for spellcasting | [`cast_item_spell`](../orders/cast-item-spell/) `<target(s)>`<br>[`cast_spell`](../orders/cast-spell/) `<target(s)>` |
-| `$ALTERNATIVE_EMAIL` | `$ALTERNATIVE_EMAIL` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$ALTERNATIVE_LANGUAGE` | `$SPRACHALTERNATIVE` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$APPLYING_STEALTH` | `$ANWENDE_HEIMLICHKEIT` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$ATTACK_OWN_SIDE` | `$GREIFE_EIGENE_SEITE_AN` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$BUILDINGS` | `$GEBÄUDE` | used for Chart | [`chart`](../orders/chart/) `<game object type1>` |
-| `$CAREFULLY_ENGAGE` | `$GREIFE_UMSICHTIG_AN` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$CASTER` | `$ZAUBERER` | used for spellcasting | [`cast_item_spell`](../orders/cast-item-spell/) `<target(s)>`<br>[`cast_spell`](../orders/cast-spell/) `<target(s)>` |
-| `$CHARGE_INTO_MELEE` | `$STÜRME_IN_DEN_NAHKAMPF` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$CITY` | `$STADT` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$CIVIL_INHABITANTS` | `$ZIVILE_EINWOHNER` | used for Spy as spying goal | [`spy`](../orders/spy/) `<spying goal1>` |
-| `$COMBAT_TACTIC` | `$TAKTIK_IM_KAMPF` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$COMPRESSION_FORMAT` | `$VERWENDETE_KOMPRESSION` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$CONCENTRATE_ON_DUTY` | `$KONZENTRIERE_AUF_PFLICHT` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$CONTENTS` | `$INHALT` | used for Spy as spying goal | [`spy`](../orders/spy/) `<spying goal1>` |
-| `$COORDINATE_COMBAT` | `$KOORDINIERE_KAMPF` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$COSMIC` | `$KOSMISCH` | used for Visit-Taverns | [`visit_taverns`](../orders/visit-taverns/) `<rumor significance>` |
-| `$COUNTRY` | `$STAAT` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$COWER` | `$GEHE_IN_DECKUNG` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$DEFAULT_MAP` | `$STANDARDKARTE` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$DEFAULT_ORDER_URGENCY` | `$STANDARDDRINGLICHKEIT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$DEFAULT_RETRIES` | `$WIEDERHOLUNGSVERSUCHE` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$DEFAULT_STRATEGY` | `$STANDARDSTRATEGIE` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$DETAILED_PLAY` | `$DETAILLIERTES_SPIEL` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$DETAILED_REPORT` | `$DETAILLIERTE_BERICHTE` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$DUNGEONS` | `$VERLIESE` | used for Chart | [`chart`](../orders/chart/) `<game object type1>` |
+| `$ACCEPT_HONOR_DUEL` | `$AKZEPTIERE_EHRENDUELL` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$ALLOW_CHARACTER_TRANSFER` | `$ERLAUBE_CHARAKTERTRANSFER` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$ALLOW_HOLIDAY_REPLACEMENT_ALWAYS` | `$ERLAUBE_URLAUBSVERTRETUNG_IMMER` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$ALLOW_ITEM_TRANSFER` | `$ERLAUBE_GEGENSTANDSTRANSFER` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$ALLOW_SOLDIER_TRANSFER` | `$ERLAUBE_SOLDATENTRANSFER` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$ALL_ENEMY_COMBATANTS` | `$ALLE_GEGNER_IM_KAMPF` | used for spellcasting | [`cast_item_spell`]({{< relref "/handbook/reference/orders/cast-item-spell.md" >}}) `<target(s)>`<br>[`cast_spell`]({{< relref "/handbook/reference/orders/cast-spell.md" >}}) `<target(s)>` |
+| `$ALL_MEMBERS_OF_OWN_GROUP` | `$ALLE_MITGLIEDER_EIGENER_GRUPPE` | used for spellcasting | [`cast_item_spell`]({{< relref "/handbook/reference/orders/cast-item-spell.md" >}}) `<target(s)>`<br>[`cast_spell`]({{< relref "/handbook/reference/orders/cast-spell.md" >}}) `<target(s)>` |
+| `$ALTERNATIVE_EMAIL` | `$ALTERNATIVE_EMAIL` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$ALTERNATIVE_LANGUAGE` | `$SPRACHALTERNATIVE` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$APPLYING_STEALTH` | `$ANWENDE_HEIMLICHKEIT` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$ATTACK_OWN_SIDE` | `$GREIFE_EIGENE_SEITE_AN` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$BUILDINGS` | `$GEBÄUDE` | used for Chart | [`chart`]({{< relref "/handbook/reference/orders/chart.md" >}}) `<game object type1>` |
+| `$CAREFULLY_ENGAGE` | `$GREIFE_UMSICHTIG_AN` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$CASTER` | `$ZAUBERER` | used for spellcasting | [`cast_item_spell`]({{< relref "/handbook/reference/orders/cast-item-spell.md" >}}) `<target(s)>`<br>[`cast_spell`]({{< relref "/handbook/reference/orders/cast-spell.md" >}}) `<target(s)>` |
+| `$CHARGE_INTO_MELEE` | `$STÜRME_IN_DEN_NAHKAMPF` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$CITY` | `$STADT` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$CIVIL_INHABITANTS` | `$ZIVILE_EINWOHNER` | used for Spy as spying goal | [`spy`]({{< relref "/handbook/reference/orders/spy.md" >}}) `<spying goal1>` |
+| `$COMBAT_TACTIC` | `$TAKTIK_IM_KAMPF` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$COMPRESSION_FORMAT` | `$VERWENDETE_KOMPRESSION` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$CONCENTRATE_ON_DUTY` | `$KONZENTRIERE_AUF_PFLICHT` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$CONTENTS` | `$INHALT` | used for Spy as spying goal | [`spy`]({{< relref "/handbook/reference/orders/spy.md" >}}) `<spying goal1>` |
+| `$COORDINATE_COMBAT` | `$KOORDINIERE_KAMPF` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$COSMIC` | `$KOSMISCH` | used for Visit-Taverns | [`visit_taverns`]({{< relref "/handbook/reference/orders/visit-taverns.md" >}}) `<rumor significance>` |
+| `$COUNTRY` | `$STAAT` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$COWER` | `$GEHE_IN_DECKUNG` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$DEFAULT_MAP` | `$STANDARDKARTE` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$DEFAULT_ORDER_URGENCY` | `$STANDARDDRINGLICHKEIT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$DEFAULT_RETRIES` | `$WIEDERHOLUNGSVERSUCHE` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$DEFAULT_STRATEGY` | `$STANDARDSTRATEGIE` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$DETAILED_PLAY` | `$DETAILLIERTES_SPIEL` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$DETAILED_REPORT` | `$DETAILLIERTE_BERICHTE` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$DUNGEONS` | `$VERLIESE` | used for Chart | [`chart`]({{< relref "/handbook/reference/orders/chart.md" >}}) `<game object type1>` |
 | `$DUTY_BESIEGE` | `$PFLICHT_BELAGEREN` | used for Assign_Duty |  |
 | `$DUTY_COLLECT_PASSAGE_TOLL` | `$PFLICHT_WEGEZOLL_EINTREIBEN` | used for Assign_Duty |  |
 | `$DUTY_COLLECT_TAXES` | `$PFLICHT_STEUERN_EINTREIBEN` | used for Assign_Duty |  |
@@ -91,86 +91,86 @@ These constants are meant for particular parameters of particular orders.
 | `$DUTY_REAR_GUARD` | `$PFLICHT_NACHHUT` | used for Assign_Duty |  |
 | `$DUTY_SCOUT` | `$PFLICHT_KUNDSCHAFTEN` | used for Assign_Duty |  |
 | `$DUTY_VANGUARD` | `$PFLICHT_VORHUT` | used for Assign_Duty |  |
-| `$ECONOMICAL` | `$WIRTSCHAFT` | used for Spy as spying goal | [`spy`](../orders/spy/) `<spying goal1>` |
-| `$EMAIL` | `$EMAIL` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$ENEMY_COMBATANT` | `$ZWEIKAMPFGEGNER` | used for spellcasting | [`cast_item_spell`](../orders/cast-item-spell/) `<target(s)>`<br>[`cast_spell`](../orders/cast-spell/) `<target(s)>` |
-| `$ESTATES` | `$LANDGÜTER` | used for Chart | [`chart`](../orders/chart/) `<game object type1>` |
-| `$EVERYONE_WITHIN_AREA_OF_EFFECT` | `$ALLE_IM_ZIELGEBIET` | used for spellcasting | [`cast_item_spell`](../orders/cast-item-spell/) `<target(s)>`<br>[`cast_spell`](../orders/cast-spell/) `<target(s)>` |
-| `$EXTREME_DANGER` | `$EXTREME_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<max danger level>` |
-| `$FLEE` | `$FLIEHEN` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$FLY` | `$FLIEGEN` | used for Move | [`move`](../orders/move/) `<travel mode>` |
-| `$FREE_BEING` | `$BEFREIE_WESEN` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<primary goal>`<br>[`explore_dungeon`](../orders/explore-dungeon/) `<secondary goal>` |
-| `$GENERAL` | `$ALLGEMEIN` | used for Spy as spying goal | [`spy`](../orders/spy/) `<spying goal1>` |
-| `$GERMAN_GROUP_NAME` | `$NAME_DER_GRUPPE` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$GET_ITEM` | `$BESORGE_GEGENSTAND` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<primary goal>`<br>[`explore_dungeon`](../orders/explore-dungeon/) `<secondary goal>` |
-| `$GET_STORY` | `$BESORGE_GESCHICHTE` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<primary goal>`<br>[`explore_dungeon`](../orders/explore-dungeon/) `<secondary goal>` |
-| `$GLOBAL` | `$GLOBAL` | used for Visit-Taverns | [`visit_taverns`](../orders/visit-taverns/) `<rumor significance>` |
-| `$GREAT_DANGER` | `$GROSSE_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<max danger level>` |
-| `$GROUPS` | `$GRUPPEN` | used for Chart | [`chart`](../orders/chart/) `<game object type1>` |
-| `$GROUP_ALLOW_ITEM_TRANSFER` | `$ERLAUBE_GEGENSTAND_TRANSFER` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$GROUP_APPLYING_STEALTH` | `$GRUPPENHEIMLICHKEIT` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$GROUP_EVENTS_BY_OBJECT` | `$ORDNE_BERICHTE_NACH_OBJEKT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$GROUP_NAME` | `$ENGLISCHER_NAME_DER_GRUPPE` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$HABITATIONS` | `$STÄDTE` | used for Chart | [`chart`](../orders/chart/) `<game object type1>` |
-| `$HOLIDAY_END` | `$ENDE_DER_ABWESENHEIT` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$HOLIDAY_REPLACEMENT` | `$URLAUBSVERTRETUNG` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$HOLIDAY_START` | `$BEGINN_DER_ABWESENHEIT` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$ICQ` | `$ICQ` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$INHABITANTS` | `$EINWOHNER` | used for Spy as spying goal | [`spy`](../orders/spy/) `<spying goal1>` |
-| `$KILL_ALL_BEINGS` | `$TÖTE_ALLE_WESEN` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<primary goal>`<br>[`explore_dungeon`](../orders/explore-dungeon/) `<secondary goal>` |
-| `$KILL_BEING` | `$TÖTE_WESEN` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<primary goal>`<br>[`explore_dungeon`](../orders/explore-dungeon/) `<secondary goal>` |
-| `$LOCAL` | `$LOKAL` | used for Visit-Taverns | [`visit_taverns`](../orders/visit-taverns/) `<rumor significance>` |
-| `$MAXIMUM_SIZE` | `$MAXIMALE_GROESSE` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$MILITARY` | `$MILITÄR` | used for Spy as spying goal | [`spy`](../orders/spy/) `<spying goal1>` |
-| `$MINIMUM_SIZE` | `$MINIMALE_GROESSE` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$NATIONAL` | `$NATIONAL` | used for Visit-Taverns | [`visit_taverns`](../orders/visit-taverns/) `<rumor significance>` |
-| `$NO_DANGER` | `$KEINE_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<max danger level>` |
+| `$ECONOMICAL` | `$WIRTSCHAFT` | used for Spy as spying goal | [`spy`]({{< relref "/handbook/reference/orders/spy.md" >}}) `<spying goal1>` |
+| `$EMAIL` | `$EMAIL` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$ENEMY_COMBATANT` | `$ZWEIKAMPFGEGNER` | used for spellcasting | [`cast_item_spell`]({{< relref "/handbook/reference/orders/cast-item-spell.md" >}}) `<target(s)>`<br>[`cast_spell`]({{< relref "/handbook/reference/orders/cast-spell.md" >}}) `<target(s)>` |
+| `$ESTATES` | `$LANDGÜTER` | used for Chart | [`chart`]({{< relref "/handbook/reference/orders/chart.md" >}}) `<game object type1>` |
+| `$EVERYONE_WITHIN_AREA_OF_EFFECT` | `$ALLE_IM_ZIELGEBIET` | used for spellcasting | [`cast_item_spell`]({{< relref "/handbook/reference/orders/cast-item-spell.md" >}}) `<target(s)>`<br>[`cast_spell`]({{< relref "/handbook/reference/orders/cast-spell.md" >}}) `<target(s)>` |
+| `$EXTREME_DANGER` | `$EXTREME_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<max danger level>` |
+| `$FLEE` | `$FLIEHEN` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$FLY` | `$FLIEGEN` | used for Move | [`move`]({{< relref "/handbook/reference/orders/move.md" >}}) `<travel mode>` |
+| `$FREE_BEING` | `$BEFREIE_WESEN` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<primary goal>`<br>[`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<secondary goal>` |
+| `$GENERAL` | `$ALLGEMEIN` | used for Spy as spying goal | [`spy`]({{< relref "/handbook/reference/orders/spy.md" >}}) `<spying goal1>` |
+| `$GERMAN_GROUP_NAME` | `$NAME_DER_GRUPPE` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$GET_ITEM` | `$BESORGE_GEGENSTAND` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<primary goal>`<br>[`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<secondary goal>` |
+| `$GET_STORY` | `$BESORGE_GESCHICHTE` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<primary goal>`<br>[`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<secondary goal>` |
+| `$GLOBAL` | `$GLOBAL` | used for Visit-Taverns | [`visit_taverns`]({{< relref "/handbook/reference/orders/visit-taverns.md" >}}) `<rumor significance>` |
+| `$GREAT_DANGER` | `$GROSSE_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<max danger level>` |
+| `$GROUPS` | `$GRUPPEN` | used for Chart | [`chart`]({{< relref "/handbook/reference/orders/chart.md" >}}) `<game object type1>` |
+| `$GROUP_ALLOW_ITEM_TRANSFER` | `$ERLAUBE_GEGENSTAND_TRANSFER` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$GROUP_APPLYING_STEALTH` | `$GRUPPENHEIMLICHKEIT` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$GROUP_EVENTS_BY_OBJECT` | `$ORDNE_BERICHTE_NACH_OBJEKT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$GROUP_NAME` | `$ENGLISCHER_NAME_DER_GRUPPE` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$HABITATIONS` | `$STÄDTE` | used for Chart | [`chart`]({{< relref "/handbook/reference/orders/chart.md" >}}) `<game object type1>` |
+| `$HOLIDAY_END` | `$ENDE_DER_ABWESENHEIT` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$HOLIDAY_REPLACEMENT` | `$URLAUBSVERTRETUNG` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$HOLIDAY_START` | `$BEGINN_DER_ABWESENHEIT` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$ICQ` | `$ICQ` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$INHABITANTS` | `$EINWOHNER` | used for Spy as spying goal | [`spy`]({{< relref "/handbook/reference/orders/spy.md" >}}) `<spying goal1>` |
+| `$KILL_ALL_BEINGS` | `$TÖTE_ALLE_WESEN` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<primary goal>`<br>[`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<secondary goal>` |
+| `$KILL_BEING` | `$TÖTE_WESEN` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<primary goal>`<br>[`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<secondary goal>` |
+| `$LOCAL` | `$LOKAL` | used for Visit-Taverns | [`visit_taverns`]({{< relref "/handbook/reference/orders/visit-taverns.md" >}}) `<rumor significance>` |
+| `$MAXIMUM_SIZE` | `$MAXIMALE_GROESSE` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$MILITARY` | `$MILITÄR` | used for Spy as spying goal | [`spy`]({{< relref "/handbook/reference/orders/spy.md" >}}) `<spying goal1>` |
+| `$MINIMUM_SIZE` | `$MINIMALE_GROESSE` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$NATIONAL` | `$NATIONAL` | used for Visit-Taverns | [`visit_taverns`]({{< relref "/handbook/reference/orders/visit-taverns.md" >}}) `<rumor significance>` |
+| `$NO_DANGER` | `$KEINE_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<max danger level>` |
 | `$NO_DUTY` | `$KEINE_PFLICHT` | used for Assign_Duty |  |
-| `$NO_TACTIC` | `$KEINE_TAKTIK` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$NUMERIC_REPORT` | `$ZAHLEN_IN_BERICHTEN` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$ONLY_RANGED_ATTACKS` | `$NUR_FERNKAMPFANGRIFFE` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$OPERATIONAL_FEINT` | `$TAKTISCHE_FINTE` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$OUTFLANK_OPPONENTS` | `$UMGEHE_GEGNER` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$OWN_GROUP` | `$EIGENE_GRUPPE` | used for spellcasting | [`cast_item_spell`](../orders/cast-item-spell/) `<target(s)>`<br>[`cast_spell`](../orders/cast-spell/) `<target(s)>` |
-| `$PASSWORD_PROTECT_COMPRESSED` | `$KOMPRESSION_MIT_PASSWORT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$POSTAL_CODE` | `$POSTLEITZAHL` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$PROFESSION_SUPPORT` | `$UNTERSTÜTZE_NACH_BERUF` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$RECEIVE_MOVE_MODE` | `$ZUGEMPFANGSMODUS` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$REGIONAL` | `$REGIONAL` | used for Visit-Taverns | [`visit_taverns`](../orders/visit-taverns/) `<rumor significance>` |
-| `$SAIL` | `$SEGELN` | used for Move | [`move`](../orders/move/) `<travel mode>` |
-| `$SCOUT_DUNGEON` | `$ERKUNDE_VERLIES` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<primary goal>`<br>[`explore_dungeon`](../orders/explore-dungeon/) `<secondary goal>` |
-| `$SEND_REPORT_MODE` | `$BERICHTSENDEMODUS` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$SHOW_BUILDING_DATA` | `$GEBÄUDEBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$SHOW_CHARACTER_DATA` | `$CHARAKTERBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$SHOW_COMPILER_REPORT` | `$KOMPILIERBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$SHOW_ESTATE_DATA` | `$LANDGÜTERBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$SHOW_GROUP_DATA` | `$GRUPPENBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$SHOW_HABITATION_DATA` | `$STÄDTEBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$SHOW_POSITION_DATA` | `$POSITIONSBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$SLIGHT_DANGER` | `$GERINGE_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<max danger level>` |
-| `$SOME_DANGER` | `$ETWAS_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<max danger level>` |
-| `$SORT_OBJECTS_BY_ID` | `$ORDNE_BERICHTE_NACH_NR` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$SPY_ALL` | `$SPIONIERE_ALLES` | used for Spy as spying goal | [`spy`](../orders/spy/) `<spying goal1>` |
-| `$STATE` | `$BUNDESLAND` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$STRATEGY` | `$STRATEGIE` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$STREET` | `$STRASSE` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$SWIM` | `$SCHWIMMEN` | used for Move | [`move`](../orders/move/) `<travel mode>` |
-| `$TACTIC` | `$TAKTIK` | used for Set_Group_Parameter | [`set_group_parameter`](../orders/set-group-parameter/) `<parameter type1>` |
-| `$TAKE_ALL_TREASURE` | `$NEHME_ALLE_SCHÄTZE` | used for Explore-Dungeon | [`explore_dungeon`](../orders/explore-dungeon/) `<primary goal>`<br>[`explore_dungeon`](../orders/explore-dungeon/) `<secondary goal>` |
-| `$TELEPHONE` | `$TELEFON` | used for Set_Account_Parameter | [`set_account_parameter`](../orders/set-account-parameter/) `<parameter type1>` |
-| `$TELEPORT` | `$TELEPORTIEREN` | used for Move | [`move`](../orders/move/) `<travel mode>` |
-| `$TITLE_OF_CHOICE` | `$WÄHLE_TITEL` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$TRANSFER_ABILITIES` | `$TRANSFERIERE_FÄHIGKEITEN` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$TRANSFER_SPELLS` | `$TRANSFERIERE_SPRÜCHE` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$TRANSLATE_MESSAGES` | `$ÜBERSETZE_NACHRICHTEN` | used for Set_Position_Parameter | [`set_position_parameter`](../orders/set-position-parameter/) `<parameter type1>` |
-| `$TRAPS` | `$FALLEN` | used for Spy as spying goal | [`spy`](../orders/spy/) `<spying goal1>` |
-| `$TRAVELING_INCOGNITO` | `$REISE_INKOGNITO` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$TREAT_WOUNDED` | `$HEILE_VERWUNDETE` | used for set_TACTic | [`set_tactic`](../orders/set-tactic/) `<tactic>` |
-| `$USE_APPELLATION_AS_PREFIX` | `$BENUTZE_ANREDE_VOR_DEM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$USE_APPELLATION_IN_NAME` | `$BENUTZE_ANREDE_IM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$USE_FAMILY_NAME` | `$BENUTZE_FAMILIENNAMEN` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$USE_FIRST_NAME` | `$BENUTZE_VORNAMEN` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$USE_ORIGIN_IN_NAME` | `$BENUTZE_HERKUNFT_IM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$USE_TITLE_AS_PREFIX` | `$BENUTZE_TITEL_VOR_DEM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$USE_TITLE_IN_NAME` | `$BENUTZE_TITEL_IM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`](../orders/set-character-parameter/) `<parameter type1>` |
-| `$WALK` | `$GEHEN` | used for Move | [`move`](../orders/move/) `<travel mode>` |
+| `$NO_TACTIC` | `$KEINE_TAKTIK` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$NUMERIC_REPORT` | `$ZAHLEN_IN_BERICHTEN` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$ONLY_RANGED_ATTACKS` | `$NUR_FERNKAMPFANGRIFFE` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$OPERATIONAL_FEINT` | `$TAKTISCHE_FINTE` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$OUTFLANK_OPPONENTS` | `$UMGEHE_GEGNER` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$OWN_GROUP` | `$EIGENE_GRUPPE` | used for spellcasting | [`cast_item_spell`]({{< relref "/handbook/reference/orders/cast-item-spell.md" >}}) `<target(s)>`<br>[`cast_spell`]({{< relref "/handbook/reference/orders/cast-spell.md" >}}) `<target(s)>` |
+| `$PASSWORD_PROTECT_COMPRESSED` | `$KOMPRESSION_MIT_PASSWORT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$POSTAL_CODE` | `$POSTLEITZAHL` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$PROFESSION_SUPPORT` | `$UNTERSTÜTZE_NACH_BERUF` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$RECEIVE_MOVE_MODE` | `$ZUGEMPFANGSMODUS` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$REGIONAL` | `$REGIONAL` | used for Visit-Taverns | [`visit_taverns`]({{< relref "/handbook/reference/orders/visit-taverns.md" >}}) `<rumor significance>` |
+| `$SAIL` | `$SEGELN` | used for Move | [`move`]({{< relref "/handbook/reference/orders/move.md" >}}) `<travel mode>` |
+| `$SCOUT_DUNGEON` | `$ERKUNDE_VERLIES` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<primary goal>`<br>[`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<secondary goal>` |
+| `$SEND_REPORT_MODE` | `$BERICHTSENDEMODUS` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$SHOW_BUILDING_DATA` | `$GEBÄUDEBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$SHOW_CHARACTER_DATA` | `$CHARAKTERBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$SHOW_COMPILER_REPORT` | `$KOMPILIERBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$SHOW_ESTATE_DATA` | `$LANDGÜTERBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$SHOW_GROUP_DATA` | `$GRUPPENBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$SHOW_HABITATION_DATA` | `$STÄDTEBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$SHOW_POSITION_DATA` | `$POSITIONSBERICHT` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$SLIGHT_DANGER` | `$GERINGE_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<max danger level>` |
+| `$SOME_DANGER` | `$ETWAS_GEFAHR` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<max danger level>` |
+| `$SORT_OBJECTS_BY_ID` | `$ORDNE_BERICHTE_NACH_NR` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$SPY_ALL` | `$SPIONIERE_ALLES` | used for Spy as spying goal | [`spy`]({{< relref "/handbook/reference/orders/spy.md" >}}) `<spying goal1>` |
+| `$STATE` | `$BUNDESLAND` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$STRATEGY` | `$STRATEGIE` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$STREET` | `$STRASSE` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$SWIM` | `$SCHWIMMEN` | used for Move | [`move`]({{< relref "/handbook/reference/orders/move.md" >}}) `<travel mode>` |
+| `$TACTIC` | `$TAKTIK` | used for Set_Group_Parameter | [`set_group_parameter`]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}) `<parameter type1>` |
+| `$TAKE_ALL_TREASURE` | `$NEHME_ALLE_SCHÄTZE` | used for Explore-Dungeon | [`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<primary goal>`<br>[`explore_dungeon`]({{< relref "/handbook/reference/orders/explore-dungeon.md" >}}) `<secondary goal>` |
+| `$TELEPHONE` | `$TELEFON` | used for Set_Account_Parameter | [`set_account_parameter`]({{< relref "/handbook/reference/orders/set-account-parameter.md" >}}) `<parameter type1>` |
+| `$TELEPORT` | `$TELEPORTIEREN` | used for Move | [`move`]({{< relref "/handbook/reference/orders/move.md" >}}) `<travel mode>` |
+| `$TITLE_OF_CHOICE` | `$WÄHLE_TITEL` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$TRANSFER_ABILITIES` | `$TRANSFERIERE_FÄHIGKEITEN` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$TRANSFER_SPELLS` | `$TRANSFERIERE_SPRÜCHE` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$TRANSLATE_MESSAGES` | `$ÜBERSETZE_NACHRICHTEN` | used for Set_Position_Parameter | [`set_position_parameter`]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}) `<parameter type1>` |
+| `$TRAPS` | `$FALLEN` | used for Spy as spying goal | [`spy`]({{< relref "/handbook/reference/orders/spy.md" >}}) `<spying goal1>` |
+| `$TRAVELING_INCOGNITO` | `$REISE_INKOGNITO` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$TREAT_WOUNDED` | `$HEILE_VERWUNDETE` | used for set_TACTic | [`set_tactic`]({{< relref "/handbook/reference/orders/set-tactic.md" >}}) `<tactic>` |
+| `$USE_APPELLATION_AS_PREFIX` | `$BENUTZE_ANREDE_VOR_DEM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$USE_APPELLATION_IN_NAME` | `$BENUTZE_ANREDE_IM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$USE_FAMILY_NAME` | `$BENUTZE_FAMILIENNAMEN` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$USE_FIRST_NAME` | `$BENUTZE_VORNAMEN` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$USE_ORIGIN_IN_NAME` | `$BENUTZE_HERKUNFT_IM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$USE_TITLE_AS_PREFIX` | `$BENUTZE_TITEL_VOR_DEM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$USE_TITLE_IN_NAME` | `$BENUTZE_TITEL_IM_NAMEN` | used for Set_Character_Parameter | [`set_character_parameter`]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) `<parameter type1>` |
+| `$WALK` | `$GEHEN` | used for Move | [`move`]({{< relref "/handbook/reference/orders/move.md" >}}) `<travel mode>` |

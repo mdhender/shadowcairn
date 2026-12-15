@@ -11,7 +11,7 @@ weight: 84
 spy([<date>,<retries>,<repeats>,]<character>,<target>[,<preparation days>,<urgent?>,<enter target?>,<bribe amount>,<spying goal1>,<spying goal2>,...])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `spioniere`.
 
 ## Description
@@ -69,7 +69,7 @@ See above.
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<spying goal1>`: `$CIVIL_INHABITANTS`, `$CONTENTS`, `$ECONOMICAL`, `$GENERAL`, `$INHABITANTS`, `$MILITARY`, `$SPY_ALL`, `$TRAPS`
 

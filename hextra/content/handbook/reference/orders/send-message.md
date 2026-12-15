@@ -11,7 +11,7 @@ weight: 73
 send_message([<date>,<retries>,]<character>,<target>,<message>[,<seal of character>,[<send without seal?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `sende_Nachricht`.
 
 ## Description

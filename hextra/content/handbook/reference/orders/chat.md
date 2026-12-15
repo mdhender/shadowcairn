@@ -11,7 +11,7 @@ weight: 16
 chat([<date>,<retries>,<repeats>,]<character>[,<target character>,<days doing this>,<urgent?>,<print ids?>,<keyword1>,<keyword2>,...])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `rede_mit`.
 
 ## Description

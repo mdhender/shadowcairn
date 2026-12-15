@@ -11,7 +11,7 @@ weight: 35
 exit_building([<date>,<retries>,]<char./group>[,<target building>,<urgent?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `verlasse_Gebäude`.
 
 ## Description

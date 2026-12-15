@@ -11,7 +11,7 @@ weight: 17
 claim_reward([<date>,<retries>,<repeats>,]<char./group>,<target character or building>[,<deed>,<character to deliver>,<give items even if incomplete?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `fordere_Belohnung`.
 
 ## Description

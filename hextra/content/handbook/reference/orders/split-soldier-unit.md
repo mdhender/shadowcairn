@@ -11,7 +11,7 @@ weight: 83
 split_soldier_unit([<date>,<retries>,<repeats>,]<soldier unit>,<amount to split off>[,<group to transfer to>,<urgent?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `teile_Soldateneinheit`.
 
 ## Description

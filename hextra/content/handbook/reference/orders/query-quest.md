@@ -11,7 +11,7 @@ weight: 64
 query_quest([<date>,<retries>,]<char./group>,<target character or building>[,<quest>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `erfrage_Auftrag`.
 
 ## Description

@@ -12,7 +12,7 @@ weight: 13
 cast_item_spell([<date>,<retries>,<repeats>,]<character>,<item>[,<target(s)>,<urgent?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `Zaubergegenstand`.
 
 ## Description
@@ -23,7 +23,7 @@ If the character does not have this skill, nothing will happen.
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<target(s)>`: `$ALL_ENEMY_COMBATANTS`, `$ALL_MEMBERS_OF_OWN_GROUP`, `$CASTER`, `$ENEMY_COMBATANT`, `$EVERYONE_WITHIN_AREA_OF_EFFECT`, `$OWN_GROUP`
 

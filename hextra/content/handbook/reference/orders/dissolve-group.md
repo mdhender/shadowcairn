@@ -12,7 +12,7 @@ weight: 26
 dissolve_group([<date>,<retries>,]<group>)
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `löse_Gruppe_auf`.
 
 ## Description

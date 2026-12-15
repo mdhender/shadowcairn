@@ -11,7 +11,7 @@ weight: 6
 attack([<date>,<retries>,<repeats>,]<char./group>,<target char./group/building/estate/habitation>[,<urgent?>,<maximum number of enemies>,<take prisoners?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `greife_an`.
 
 ## Description

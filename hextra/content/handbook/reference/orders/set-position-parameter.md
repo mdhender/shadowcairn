@@ -21,7 +21,7 @@ Here is a description of what parameters can be set to which values:
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<parameter type1>`: `$ALTERNATIVE_LANGUAGE`, `$COMPRESSION_FORMAT`, `$DEFAULT_MAP`, `$DEFAULT_ORDER_URGENCY`, `$DEFAULT_RETRIES`, `$GROUP_EVENTS_BY_OBJECT`, `$HOLIDAY_REPLACEMENT`, `$NUMERIC_REPORT`, `$PASSWORD_PROTECT_COMPRESSED`, `$RECEIVE_MOVE_MODE`, `$SEND_REPORT_MODE`, `$SHOW_BUILDING_DATA`, `$SHOW_CHARACTER_DATA`, `$SHOW_COMPILER_REPORT`, `$SHOW_ESTATE_DATA`, `$SHOW_GROUP_DATA`, `$SHOW_HABITATION_DATA`, `$SHOW_POSITION_DATA`, `$SORT_OBJECTS_BY_ID`, `$TRANSLATE_MESSAGES`
 

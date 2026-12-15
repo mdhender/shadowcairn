@@ -11,7 +11,7 @@ weight: 37
 exit_habitation([<date>,<retries>,]<char./group>[,<urgent?>,<bribe amount to avoid tolls>,<sneak if leaving is denied?>,<fight is leaving is denied?>,<exit through port?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `verlasse_Stadt`.
 
 ## Description

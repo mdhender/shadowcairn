@@ -12,7 +12,7 @@ weight: 58
 move_to([<date>,<retries>,]<char./group>,<target>[,<minimum speed>,<travel mode>,<enforce travel mode?>,<night travel?>,<prefer downstream?>,<prefer left stream?>,<use roads?>,<pay tolls?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `bewege_zu`.
 
 ## Description

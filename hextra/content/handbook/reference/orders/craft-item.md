@@ -11,7 +11,7 @@ weight: 21
 craft_item([<date>,<retries>,<repeats>,]<char./group>,<amount>,<item>[,<days doing this>,<variation>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `fertige_Gegenstand`.
 
 ## Description
@@ -45,7 +45,7 @@ In that case, you can specify a certain crafting variation here, otherwise the m
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<amount>`: `$ALL`
 

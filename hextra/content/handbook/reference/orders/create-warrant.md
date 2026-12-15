@@ -15,7 +15,7 @@ The 2008 game engine has no routine for this order, so it was probably never car
 create_warrant([<date>,<retries>,]<character>,<target>,<region>,<number of minor offenses>,<number of major offenses>,<offence description>,<bounty>[,<player's order?>,<bounty variation>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `erstelle_Steckbrief`.
 
 ## Description

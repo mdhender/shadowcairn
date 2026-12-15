@@ -12,7 +12,7 @@ weight: 76
 set_character_parameter([<date>,]<character>,<parameter type1>,<parameter value1>,...)
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `setze_Charakterparameter`.
 
 ## Description
@@ -89,7 +89,7 @@ Give $YES or $NO to determine whether or not to use the character's title of cho
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<parameter type1>`: `$ALLOW_ITEM_TRANSFER`, `$APPLYING_STEALTH`, `$COMBAT_TACTIC`, `$DETAILED_PLAY`, `$DETAILED_REPORT`, `$TITLE_OF_CHOICE`, `$TRANSFER_ABILITIES`, `$TRANSFER_SPELLS`, `$TRAVELING_INCOGNITO`, `$USE_APPELLATION_AS_PREFIX`, `$USE_APPELLATION_IN_NAME`, `$USE_FAMILY_NAME`, `$USE_FIRST_NAME`, `$USE_ORIGIN_IN_NAME`, `$USE_TITLE_AS_PREFIX`, `$USE_TITLE_IN_NAME`
 

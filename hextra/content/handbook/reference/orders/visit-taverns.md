@@ -11,7 +11,7 @@ weight: 96
 visit_taverns([<date>,<retries>,<repeats>,]<char./group>[,<target tavern>,<days doing this>,<urgent?>,<money amount>,<rumor significance>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `besuche_Tavernen`.
 You can also write `visit_tavern`.
 In German, you can also write `besuche_Taverne`.
@@ -56,7 +56,7 @@ $LOCAL, $REGIONAL, $NATIONAL, $GLOBAL, $COSMIC
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<rumor significance>`: `$COSMIC`, `$GLOBAL`, `$LOCAL`, `$NATIONAL`, `$REGIONAL`
 

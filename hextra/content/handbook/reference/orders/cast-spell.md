@@ -12,7 +12,7 @@ weight: 14
 cast_spell([<date>,<retries>,<repeats>,]<character>,<spell formula>[,<casting time>,<target(s)>,<focus item to use>,<ingredients>,<aura to use>,<go below 0% aura?>,<urgent?>,<effect factor desired>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `Zauberspruch`.
 
 ## Description
@@ -55,7 +55,7 @@ E.g. for information spells count the number of digits in desired accuracy add o
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<target(s)>`: `$ALL_ENEMY_COMBATANTS`, `$ALL_MEMBERS_OF_OWN_GROUP`, `$CASTER`, `$ENEMY_COMBATANT`, `$EVERYONE_WITHIN_AREA_OF_EFFECT`, `$OWN_GROUP`
 

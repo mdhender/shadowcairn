@@ -11,7 +11,7 @@ weight: 63
 plunder([<date>,<retries>,<repeats>,]<char./group/soldier unit>,<target char./group/building/estate/habitation>,<days doing this>[,<urgent?>,<make prisoners?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `plündern`.
 
 ## Description

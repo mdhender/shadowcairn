@@ -11,7 +11,7 @@ weight: 72
 sell([<date>,<retries>,<repeats>,]<char./group>,<amount1>,<item1>[,<minimum price1>,<amount2>,<item2>,<minimum price2>,...])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `verkaufe`.
 
 ## Description

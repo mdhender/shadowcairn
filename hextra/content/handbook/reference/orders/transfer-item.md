@@ -11,7 +11,7 @@ weight: 92
 transfer_item([<date>,<retries>,<repeats>,]<game world object>,<recipient>,[<urgent?>],<amount1>, <item1>[,<amount2>,<item2>,...])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `übergebe_Gegenstand`.
 You can also write `transfer_items`.
 In German, you can also write `übergebe_Gegenstände`.

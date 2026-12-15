@@ -12,7 +12,7 @@ weight: 82
 special_action([<date>,<retries>,<repeats>,]<game world object>,<description>)
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `spezielle_Aktion`.
 
 ## Description

@@ -11,7 +11,7 @@ weight: 60
 odd_jobs([<date>,<retries>,<repeats>,]<character>[,<days>,<accept illegal job?>,<urgent?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `Gelegenheitsarbeiten`.
 
 ## Description

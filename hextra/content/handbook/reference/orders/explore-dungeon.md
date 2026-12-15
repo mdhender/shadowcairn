@@ -12,7 +12,7 @@ weight: 38
 explore_dungeon([<date>,<retries>,]<char./group>,<target dungeon>[,<days>,<exit if time expires?>,<max danger level>,<parley possible?>,<steal treasures?>,<assassinate?>,<primary goal>,<primary object>,<secondary goal>,<secondary object>,<concise report?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `erforsche_Verlies`.
 You can also write `enter_dungeon`.
 In German, you can also write `betrete_Verlies`.
@@ -76,7 +76,7 @@ The more people with good searching skills (scouting, perception) participate th
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<max danger level>`: `$EXTREME_DANGER`, `$GREAT_DANGER`, `$NO_DANGER`, `$SLIGHT_DANGER`, `$SOME_DANGER`
 - `<primary goal>`: `$FREE_BEING`, `$GET_ITEM`, `$GET_STORY`, `$KILL_ALL_BEINGS`, `$KILL_BEING`, `$SCOUT_DUNGEON`, `$TAKE_ALL_TREASURE`

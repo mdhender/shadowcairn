@@ -11,7 +11,7 @@ weight: 80
 set_tactic([<date>,<retries>,]<character>,<tactic>[,<group>,<pretended tactic>,<desperation tactic>,<hide true tactic?>,<late desperation tactic>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `bestimme_Taktik`.
 
 ## Description
@@ -105,7 +105,7 @@ nothing defined for this tactical situation
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<tactic>`: `$ATTACK_OWN_SIDE`, `$CAREFULLY_ENGAGE`, `$CHARGE_INTO_MELEE`, `$CONCENTRATE_ON_DUTY`, `$COORDINATE_COMBAT`, `$COWER`, `$FLEE`, `$NO_TACTIC`, `$ONLY_RANGED_ATTACKS`, `$OUTFLANK_OPPONENTS`, `$PROFESSION_SUPPORT`, `$TREAT_WOUNDED`
 

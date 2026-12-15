@@ -11,7 +11,7 @@ weight: 34
 examine_item([<date>,<retries>,<repeats>,]<character>,<target item>[,<detailed?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `untersuche_Gegenstand`.
 
 ## Description

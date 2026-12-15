@@ -11,7 +11,7 @@ weight: 29
 enter_habitation([<date>,<retries>,]<char./group>,<target habitation>[,<hide undesirable items?>,<pay tolls?>,<bribe amount to avoid toll payment>,<hide items to avoid toll payment?>,<bribe amount if entry denied>,<sneak if entry denied?>,<fight if entry denied?>,<fight if arrested?>,<urgent?>])
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `betrete_Stadt`.
 
 ## Description

@@ -11,7 +11,7 @@ weight: 18
 combine_soldier_units([<date>,<retries>,]<soldier unit>,<own soldier unit>)
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `vereinige_Soldateneinheiten`.
 You can also write `combine_soldier_unit`.
 

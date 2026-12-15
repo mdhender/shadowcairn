@@ -12,7 +12,7 @@ weight: 78
 set_group_parameter([<date>,]<group>,<parameter type1>,<parameter value1>,...)
 ```
 
-The parameters in the first brackets are optional and are explained under [leading parameters](../#leading-parameters).
+The parameters in the first brackets are optional and are explained under [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}).
 In German, the order is `setze_Gruppenparameter`.
 
 ## Description
@@ -80,7 +80,7 @@ Note that if the tactic is not part of the soldiers' culture the leader will nee
 
 ## Constants
 
-These [order constants](../../order-constants/) are meant for this order's parameters.
+These [order constants]({{< relref "/handbook/reference/order-constants.md" >}}) are meant for this order's parameters.
 
 - `<parameter type1>`: `$ACCEPT_HONOR_DUEL`, `$ALLOW_CHARACTER_TRANSFER`, `$ALLOW_SOLDIER_TRANSFER`, `$DEFAULT_STRATEGY`, `$GERMAN_GROUP_NAME`, `$GROUP_ALLOW_ITEM_TRANSFER`, `$GROUP_APPLYING_STEALTH`, `$GROUP_NAME`, `$MAXIMUM_SIZE`, `$MINIMUM_SIZE`, `$OPERATIONAL_FEINT`, `$STRATEGY`, `$TACTIC`
 
