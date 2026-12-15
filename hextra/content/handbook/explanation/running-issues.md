@@ -1,6 +1,6 @@
 ---
 title: "Running Issues"
-weight: 80
+weight: 140
 ---
 
 <!-- Gathered from the TODO and conflict comments in the other explanation pages. Keep the two in step: when an issue is settled, change the page it affects and remove it here. -->
@@ -26,6 +26,12 @@ No source found so far settles these.
   ([Characters](../characters/#condition-health-freshness-ailments-and-age))
 - Which words the group report used for its members' health; the example shows only "healthy".
   ([Attributes and Levels]({{< relref "/handbook/reference/attributes-and-levels.md#health-and-freshness" >}}))
+- How an area's weather changed from day to day; the routine for it is never called.
+  ([Movement and Travel](../movement/#weather-and-the-seasons))
+- How the bounties on the 2008 warrants, from about 110 to 9,800 shillings, were set, and whether `query_quest` ever worked, given the debugging stop in its code.
+  ([Warrants, Justice and Quests](../warrants-justice-and-quests/))
+- How far from the starting place the setup locality knowledge reached; the table that holds it is not in the recovered databases.
+  ([Reports]({{< relref "/handbook/reference/reports/_index.md" >}}))
 - Whether the game master set laws, tolls and tax rates, or added players to alliances, when asked.
   No order or engine code does either.
   ([Economy](../economy/), [Ownership and Location](../ownership-and-location/#alliances))
@@ -67,14 +73,39 @@ Revisit them if better evidence turns up.
 | Memorization limit | Website: 2 × level², doubled for intuitionism. Tables: factors 4, 2 and 3. Engine: no limit. | no limit, with the design described | [Magic](../magic/) |
 | Learning and forgetting spells | Website: teachers, books, inspiration, forgetting. Engine: none of these. | the engine | [Magic](../magic/) |
 | Module objectives | Website: modules are decided by objectives. Engine: never checks them. | the engine | [The Game World](../the-game-world/) |
+| Healing in hospital | Draft: six weeks in hospital, twice that at home. Engine: the same rates, but no order keeps a character in hospital all day. | the engine | [Characters](../characters/#condition-health-freshness-ailments-and-age) |
+| Freshness and health | 2001 rules: freshness never above health. Engine: not enforced. | the engine | [Characters](../characters/#condition-health-freshness-ailments-and-age) |
+| Body decay, forced march, social class and leadership | Rules: working. Engine: never built. | not built | [Characters](../characters/), [Armies and War](../armies-and-war/) |
+| Preparation days | 2000 draft: criminal orders and rituals. Engine: about 29 orders, and no rituals. | the engine | [Turns and the Calendar](../turns-and-the-calendar/) |
+| Aura below 0% | Design note: harms health. Engine: allowed down to −100%, with no harm. | the engine | [Magic](../magic/) |
+| Casting from books | Website and tables: scholastics cast from written symbols. Engine: known symbols only. | the engine | [Magic](../magic/) |
+| Health at exactly 0% in a fight | Characters: collapsed. Combat: dead. | both, each where it applies | [Character Combat](../character-combat/#out-of-the-fight) |
+| Hiring skills and wage | Order help: persuasion and negotiation; the wage may be left out. Engine: leadership or oratory counts too, and a missing wage fails. | the engine | [Hiring](../hiring/) |
+| Travel distances for `move_to` | Order help: 400 km on land, 1,000 km at sea. Engine: 200 and 500, or 400 and 1,000 to a habitation. | the engine | [Movement and Travel](../movement/#knowing-the-way-move_to) |
+| River and night options for `move` | Order help: the stream options default to `$NO`; night travel can be refused. Engine: no preference means a random arm, and refusing night travel breaks the speed. | the engine | [Movement and Travel](../movement/) |
+| Rumors in taverns | Order help: `$LOCAL` by default. Engine: 0, so no rumors at all. | the engine | [Rumors and Stories](../rumors-and-stories/) |
+| Dungeon settings | Order help: a max danger level, and leaving when time runs out. Engine: neither is read, so a party stays inside until `exit_dungeon`. | the engine | [Dungeons and Lairs](../dungeons-and-lairs/) |
+| Second "Willpower" in the character report | Report: a second willpower, always 0. German report and character table: probably power. | power, with a note | [Characters report]({{< relref "/handbook/reference/reports/characters.md" >}}) |
 
 ## Errors in the old data
 
 These are mistakes in Channing's data or code, not in the port.
-Fix the first two in the reference generator's corrections file if they show on a page.
+The reference generator fixes spelling and wrong help text in its corrections file, so those no longer show on the pages.
+Bugs in Channing's code are tracked in the issue tracker, so the port can decide for each one whether to copy it for replay parity or fix it:
 
-- The help for the order constant `$TRANSFER_SPELLS` repeats the text for `$TRANSFER_ABILITIES`, and shows on the [set_character_parameter]({{< relref "/handbook/reference/orders/set-character-parameter.md" >}}) page.
-- The ailment "missing left hand" has the German name "fehlende rechte Hand" (right hand).
+- Dungeon adventures, and trap and door data: [#50](https://github.com/mdhender/shadowcairn/issues/50).
+- Character combat: [#51](https://github.com/mdhender/shadowcairn/issues/51).
+- Hiring: [#52](https://github.com/mdhender/shadowcairn/issues/52).
+- Movement and town gates: [#53](https://github.com/mdhender/shadowcairn/issues/53).
+- Quests, deeds, rumors and justice: [#54](https://github.com/mdhender/shadowcairn/issues/54).
+- Divine magic, hospital visits, ailments, event-letter signatures and markets: [#55](https://github.com/mdhender/shadowcairn/issues/55).
+
+Other errors:
+
+- `Has_Advancement_by_People` compares a people's civilization with the people's own id, so it checks the wrong civilization.
+- Some soldier types carry weapon type numbers where item numbers belong, and the Schreckenskaarst skeletons carry test data; the [Soldier Types]({{< relref "/handbook/reference/soldier-types.md" >}}) page shows the intended items.
+- The Gampelian crossbowmen are in the warband category rather than bows.
+- Two language names spell the same place Asmalinot and Asmanilot.
 - The special ability is "golden tune" in the tables and "golden tone" on the website.
 - In the battle code, the defender's battle report is built from the attacker's account.
   Every snapshot from October 2003 to November 2004 has this.

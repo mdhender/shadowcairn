@@ -109,7 +109,8 @@ If the group has time left at the end of the day, it goes to the taverns, spendi
 
 ### Ask about quests
 
-Quests bring rewards, experience and fame.
+Quests bring rewards such as money or a title.
+<!-- source: msim_quest Claim_Reward (VBA, Modules_2004_11_25_00) gives no experience and no prestige; see handbook/explanation/warrants-justice-and-quests.md -->
 Certain characters and buildings hand them out, such as a town's city hall.
 
 Find the ID of a building in your `examine_habitation` report from last turn, and add:

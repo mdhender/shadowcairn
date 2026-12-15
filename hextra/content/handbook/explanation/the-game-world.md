@@ -78,12 +78,14 @@ See [Ownership and Location]({{< relref "/handbook/explanation/ownership-and-loc
 Everyone in the world belongs to a **people**: a nation with its own language, race and customs, such as the Akhians.
 Every character and soldier, except monsters, belongs to a people, and so does every population.
 The peoples of the Midlands are modeled on medieval European cultures, and some speak languages invented for the game.
+[Languages]({{< relref "/handbook/reference/languages.md" >}}) lists them all, and [Races]({{< relref "/handbook/reference/races.md" >}}) the races.
 
 Every person also has a **faith**, even if it is atheism.
 The gods are real and present in the game, and their power depends on how many people worship them and how fervently.
 
 A people's **civilization** describes how advanced it is: barbarian, antique, medieval or renaissance.
-A people moves up by gaining **advancements**, such as iron working or heavy cavalry.
+A people moves up by gaining **advancements**, such as iron working or the stirrup.
+[Advancements]({{< relref "/handbook/reference/advancements.md" >}}) lists them all.
 An advancement spreads region by region before it belongs to the whole people.
 
 ## Plan by feel, not by formula
