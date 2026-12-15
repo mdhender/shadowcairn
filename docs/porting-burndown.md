@@ -6,12 +6,12 @@ progress. Work through it top to bottom. When an item is done, tick it and
 update the totals in [Burndown](#burndown). At each [checkpoint](#checkpoints),
 stop and review the rest of the plan with the human before going on.
 
-Sizes are lines of VBA in the newest copy of each module. The `Modules_*`
-folders under `channing/mysproj/Program & Game Mechanics/Code` hold only the
-files changed on that date, so a module's newest copy is the one in the
-latest folder that has it, or the top-level file if no folder has it.
-Line counts are a rough measure of effort, nothing more: order code is dense
-and description code is mostly text.
+Sizes are lines of VBA or PHP in the newest copy of each file. The
+`Modules_*` folders under `channing/mysproj/Program & Game Mechanics/Code` hold
+only the files changed on that date, so a module's newest copy is the one in
+the latest folder that has it, or the top-level file if no folder has it.
+Line counts are a rough measure of effort, nothing more: order code is dense,
+description code is mostly text, and PHP pages are partly HTML.
 
 ## Where things stand
 
@@ -32,6 +32,24 @@ and description code is mostly text.
 | Other | 33 | 17,069 | Access, Windows and SQL Server plumbing; mostly not ported |
 | **Total** | 125 | 202,026 | |
 
+The web side was PHP on MySQL. The newest copies:
+
+| Component | Where | Files | Lines | What it is |
+|---|---|---:|---:|---|
+| Setup System | `channing/mysticora/Setup System` | 48 | 13,984 | Players build their starting positions. It has its own business logic (`class.myrAccount.php`, `class.myrGame.php`, `class.myrPosition.php`, `class.myrCharacter.php` and others) and pages. |
+| Moves | `channing/mysticora.com/mysticora.com/moves` | 16 | 1,113 | A web page for building and sending moves |
+| Main site | `channing/mysticora.com/mysticora.com/*.php`, `mysticora.de` | 16 | 1,471 | Home, news, move news, newsletter, links, guestbook |
+| FAQ | `channing/mysticora.com/mysticora.com/faq` | 20 | 3,381 | Frequently asked questions |
+| Bug tracker | `channing/mysticora.com/mysticora.com/bugtrack` | 15 | 1,269 | Players' bug reports |
+| **Total** | | 115 | 21,218 | |
+
+Not counted: the phpBB forum (`forum_deactivated`, about 37,000 lines of
+third-party code, already switched off), and the older copies in
+`setup test`, `PHP Website`, `Website English` and `Backup/Webpage_2006`.
+The Setup System comes in two versions: the folder, and
+`setup_20060130.zip`/`setup_20060201.zip` inside it. Confirm which is newest
+before porting it.
+
 The game database export (`data/myr_nm_2008.sqlite`, from the May 2008
 backup) has 334 tables:
 
@@ -46,14 +64,23 @@ backup) has 334 tables:
 
 The game ran on more databases than the ones that survive:
 
-- **Games, accounts and positions** (`tkey_Mystic_Realms_game`,
-  `tup_account`, `tup_position` and related tables) are in none of the
-  backups. They lived in a separate organisation database. Their schema has to
-  be rebuilt from the columns the code reads (`rs_position!...`,
-  `rs_account!...`) in `morg_player_accounting`, `morg_player_order_compilation`,
-  `morg_player_report_generate_all` and `morg_download_setups`.
-- **The scenario table**, which fixed the calendar's start date, is also
-  missing. Game 10 started on 1 Frost moon 501.
+- **Games, accounts and positions** as the running game kept them
+  (`tkey_Mystic_Realms_game`, `tup_account`, `tup_position`) are in none of
+  the backups. They lived in a separate organisation database. The Setup
+  System's MySQL dump, `channing/mysticora/Setup System/myr_setup.sql`
+  (May 2003, 6,535 rows), has close equivalents with data:
+  `tkey_stp_conf_game` (including game 10), `tkey_stp_play_account`
+  (313 rows) and `tkey_stp_play_position` (214 rows). The position table
+  carries the settings the compiler reads: default retries, order urgency,
+  alternative language. These are the setup copies, so check them against
+  the columns the VBA reads (`rs_position!...`, `rs_account!...`); positions
+  may have changed after setup, and later games are not in a 2003 dump.
+- **The scenario table** is also in `myr_setup.sql`
+  (`tkey_stp_conf_scenario`): each scenario's starting year and day, and its
+  days per year. Until it is imported, the calendar assumes that game 10
+  started on 1 Frost moon 501.
+- **Moves sent from the web page** went to MySQL tables (`tdta_moves`,
+  `tdta_parameters`) that are not in any dump.
 - **Mail** (`tdta_incoming`, `tdta_outgoing`, `tdta_message`,
   `tdta_attachment`) is in `channing/mysproj/Myr_Mail.BAK`, which `bakdump`
   reads. It has not been exported yet.
@@ -146,7 +173,7 @@ At each checkpoint:
 
 | Checkpoint | When | Questions to settle |
 |---|---|---|
-| C1 | After phase 1 | Does the name mapping read well in real queries? Is the rebuilt organisation schema (1.4) good enough to run game 10? What did the import show about the quality of the data? |
+| C1 | After phase 1 | Does the name mapping read well in real queries? Is the organisation schema (1.5), built from the setup data, good enough to run game 10? What did the import show about the quality of the data? |
 | C2 | After phase 2 | Does the VBA generator port match? If not, hold the design talk (decision 4) here. Is the text layer good enough for German grammar? |
 | C3 | After phase 3 | Did the reports reproduce `tdta_report` exactly? Explain any lines that differ. Do the archived moves and reports support replaying whole days? |
 | C4 | After phase 4 | Can players submit orders and see compilation reports? Which order codes do players use most? Use that count to set the order of items 5.2–5.12. |
@@ -183,15 +210,21 @@ the test that says it is done.
 - [ ] 1.3 **World import** (`legacy/importgame`). Loads one game's `tkey_`,
   `trel_` and `tdta_` rows from the export into the application database.
   *Done when:* game 10 imports, and the row counts match the export.
-- [ ] 1.4 **Organisation schema.** Design `games`, `accounts` and `positions`
-  from the columns the code reads (see [missing data](#data-that-is-missing)).
-  Create game 10 and its positions from `tkey_character` and the position
-  folders under `Games/Game010/Positions`. These tables have no legacy
-  original, so they are designed for the new application: accounts belong
-  to the framework's users.
-- [ ] 1.5 **Mail export.** Export `Myr_Mail.BAK`, for archived moves and their
+- [ ] 1.4 **Setup data import** (`legacy/setupdump`). Reads the MySQL dump
+  `myr_setup.sql` into a SQLite file in `data/`, as `bakdump export` does for
+  the backups. *Done when:* every table and row in the dump is in the
+  export, and its text is decoded correctly.
+- [ ] 1.5 **Organisation schema.** Design `games`, `scenarios`, `accounts`
+  and `positions`, starting from the setup tables (1.4) and checked against
+  the columns the VBA reads (see [missing data](#data-that-is-missing)).
+  Accounts belong to the framework's users. Import game 10, its scenario and
+  its positions. Fill gaps from `tkey_character` and the position folders
+  under `Games/Game010/Positions`. *Done when:* the calendar takes game 10's
+  start from its scenario, and every game-10 position the compiler needs is
+  present.
+- [ ] 1.6 **Mail export.** Export `Myr_Mail.BAK`, for archived moves and their
   replies.
-- [ ] 1.6 **Models** for the tables the next phases touch first: characters,
+- [ ] 1.7 **Models** for the tables the next phases touch first: characters,
   groups, habitations, items, reports, orders. Add others as they are needed.
 
 ### Phase 2: Shared foundations
@@ -231,11 +264,18 @@ Ported before the simulation, because the snapshot's reports check them.
   with a generator, and port the roughly 10 variadic ones by hand.
 - [ ] 4.3 **Header verification and billing** (`morg_player_accounting`, 602):
   `Account_Can_Play_Position`, `Check_Account_during_Compilation`,
-  `Is_Free_Move` and `Bill_Position`, plus compiling a move later. Needs 1.4.
+  `Is_Free_Move` and `Bill_Position`, plus compiling a move later. Needs 1.5.
 - [ ] 4.4 **Storing orders.** Write `Scheduled` orders to the table that
   replaces `tdta_order_to_be_executed`, and store compilation reports.
-- [ ] 4.5 **Submitting orders.** An Inertia page where a player pastes or
-  uploads a move file and sees the compilation report (decision 3).
+- [ ] 4.5 **Submitting orders**: port the Moves page
+  (`mysticora.com/moves`, PHP, 1,113; its `doku.txt` describes the flow) to
+  Inertia (decision 3). The legacy page let a player build each order from a
+  form: the order, its date, retries, repeats, executor, and named
+  parameters. The parameter names come from
+  `trel_order_x_order_parameter`. Keep that form, and also accept pasted
+  move-file text. Both go through the compiler, and the player sees the
+  compilation report. *Done when:* a player can build, compile and submit a
+  move in either language.
 - [ ] 4.6 **Order execution** (`morg_player_order_execution`, 2,330; runtime
   branches of `morg_player_order_code` and
   `morg_player_expression_code`, 900). Run each day's orders in order,
@@ -302,12 +342,22 @@ Movement and information actions are likely first. Checkpoint C5 comes after
 - [ ] 6.2 **Game-master tools**: `morg_gamemaster` (181), GM tasks
   (`tdta_gamemaster_task`), and the automatic run
   (`Autosimulation`, `morg_online_simulation`, 119).
-- [ ] 6.3 **Game setup**: `morg_generate_game_data` (5,660) and the
+- [ ] 6.3 **Setup System** (`Setup System`, PHP, 13,984). Players spend
+  setup points to build a position: its characters, groups, habitations,
+  estates, buildings and soldier units. Port the rules in the `class.myr*.php`
+  files to `game/setup`, and the pages to Inertia, using the setup data from
+  1.4 as test cases. *Done when:* the positions in `myr_setup.sql` can be
+  rebuilt through the new pages and pass the same checks.
+- [ ] 6.4 **Game setup**: `morg_generate_game_data` (5,660) and the
   `trel_setup_*` tables, for starting a new game.
-- [ ] 6.4 **Setup downloads**: `morg_download_setups` (3,406) and
-  `morg_download` (554), which give players their starting positions.
-- [ ] 6.5 **Website**: news and move news from `myr_website.sql.zip`
-  (`Update_All_Game_Move_News`, `mod_generate_RSS_feed`).
+- [ ] 6.5 **Setup downloads**: `morg_download_setups` (3,406) and
+  `morg_download` (554). These take the finished setups from 6.3 into the
+  game as players' starting positions.
+- [ ] 6.6 **Website**: the main site pages (PHP, 1,471), with their news and
+  move news from `myr_website.sql.zip` (`Update_All_Game_Move_News`,
+  `mod_generate_RSS_feed`), the FAQ (PHP, 3,381) and the bug tracker (PHP,
+  1,269). Their text moves into the database or into Inertia pages; the
+  layout is new.
 
 ### Not ported
 
@@ -324,6 +374,11 @@ These do jobs that the framework, the operating system or Go already do:
 `ExecString - replacement for Eval`, `morg_setup_download`,
 `mstd_directory_and_pathnames`, `mstd_error`, `mstd_global_*`.
 
+On the PHP side: the phpBB forum (`forum_deactivated`), the Setup System's
+configuration, database, encryption and debug helpers (`myrDatabase.php`,
+`myrEncryption.php`, `myrSecurity.php`, `myrDebug.php`; the framework does
+these jobs), and phpMyAdmin.
+
 Before dropping any of them, check it for game rules. `mod_misc` (943),
 `mod_const` (52) and `mod_database_functionality` (1,271, changed in 2008)
 are shared helpers and constants; they are ported as needed.
@@ -333,20 +388,20 @@ calls them.
 
 ## Burndown
 
-Update this table when an item is ticked. "Lines left" counts the VBA in
+Update this table when an item is ticked. "Left" counts the lines in
 unticked items. Shared files count in full against the first phase that uses
 them.
 
-| Phase | Items | Done | Lines left (approx.) |
-|---|---:|---:|---:|
-| 0 Recover the data | 2 | 2 | 0 |
-| 1 Data foundation | 6 | 0 | (schema and data, not VBA) |
-| 2 Shared foundations | 4 | 0 | 18,600 |
-| 3 Reports | 2 | 0 | 9,000 |
-| 4 Orders end to end | 6 | 1 | 16,000 |
-| 5 Simulation day | 12 | 0 | 123,700 |
-| 6 Running games | 5 | 0 | 10,100 |
-| **Total** | 37 | 3 | ~177,000 |
+| Phase | Items | Done | VBA left | PHP left |
+|---|---:|---:|---:|---:|
+| 0 Recover the data | 2 | 2 | 0 | 0 |
+| 1 Data foundation | 7 | 0 | (schema and data) | (schema and data) |
+| 2 Shared foundations | 4 | 0 | 18,600 | 0 |
+| 3 Reports | 2 | 0 | 9,000 | 0 |
+| 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
+| 5 Simulation day | 12 | 0 | 123,700 | 0 |
+| 6 Running games | 6 | 0 | 10,100 | 20,100 |
+| **Total** | 39 | 3 | ~177,000 | ~21,200 |
 
 ## Checkpoint log
 
@@ -356,3 +411,4 @@ changed in the plan.
 | Date | Checkpoint | Findings | Plan changes |
 |---|---|---|---|
 | 2026-12-15 | Plan written | Decisions 1–5 made | Decisions recorded; checkpoints C1–C7 added |
+| 2026-12-15 | Extra: PHP review | The plan covered only the VBA. The PHP web side (about 21,000 lines worth porting) has its own business logic in the Setup System, and a Moves page for building orders on the web. `myr_setup.sql` holds game, scenario, account and position data that was thought lost. | Added the PHP inventory; new item 1.4 (setup data import), and 1.5 reworked to start from it; 4.5 ports the Moves page; new item 6.3 (Setup System); 6.6 covers the main site, FAQ and bug tracker; forum and PHP plumbing added to "not ported"; PHP column in the burndown |
