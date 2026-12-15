@@ -3,12 +3,12 @@ title: "Commit a Crime"
 weight: 70
 ---
 
-<!-- source: steal, spy, kidnap, assassinate, odd_jobs in tfix_order; BeginnersGuide3.doc (Rogueries) -->
+<!-- source: steal, spy, kidnap, assassinate, odd_jobs in tfix_order; BeginnersGuide3.doc (Rogueries); msim_character_actions_criminal and mstd_deed (Modules_2004_11_25_00) for warrants and infamy -->
 
 This guide shows how to steal, spy, kidnap or assassinate, and how to improve the odds.
 
 Crimes are illegal, bring infamy, and can go badly wrong.
-If an attempt fails, guards attack, or the victim does.
+If an attempt fails, the guards or the victim may let you go, take a bribe, arrest you or fight.
 
 ## Steal
 
@@ -73,3 +73,12 @@ odd_jobs("c#127",1,$YES)
 ```
 
 Illegal jobs pay more than honest ones, but the character risks waking up in prison.
+
+## If you are noticed
+
+A crime that is noticed puts a warrant on the criminal in the region where it happened.
+A clean job leaves none: a thief who gets away unseen with the goods, or an assassin who kills and slips away, is not wanted.
+Most towns check for wanted characters at the gate, so a wanted character needs stealth to come and go.
+Assassination, kidnapping, spying and theft also cost prestige, whether or not they succeed.
+
+[Warrants, justice and quests]({{< relref "/handbook/explanation/warrants-justice-and-quests.md" >}}) explains warrants, arrest and prison in full.
