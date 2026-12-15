@@ -364,6 +364,22 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("ENTB", ActionEnterBuilding)
 	exec.Register("EXIB", ActionExitBuilding)
 	exec.Register("FIND", makeFindAction(rng))
+	exec.Register("JOGR", ActionJoinGroup)
+	exec.Register("LEGR", ActionLeaveGroup)
+	exec.Register("SEFG", ActionSeparateFromGroup)
+	exec.Register("SWPG", ActionSwitchParentGroup)
+	exec.Register("CGRP", ActionCreateGroup)
+	exec.Register("DGRP", ActionDissolveGroup)
+	exec.Register("APLD", ActionAppointLeader)
+	exec.Register("REOR", ActionRevokeOrders)
+	exec.Register("REAO", ActionRevokeAllOrders)
+	exec.Register("SEND", ActionSendMessage)
+	exec.Register("ADTY", ActionAssignDuty)
+	exec.Register("RDTY", ActionRelieveDuty)
+	exec.Register("SETC", ActionSetCharacterParam)
+	exec.Register("SETG", ActionSetGroupParam)
+	exec.Register("SETP", ActionSetPositionParam)
+	exec.Register("SETA", ActionSetAccountParam)
 }
 
 // ActionRest implements myr_REST / msim_character_actions_healing.Rest.

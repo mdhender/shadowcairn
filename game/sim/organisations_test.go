@@ -1,0 +1,71 @@
+package sim
+
+import (
+	"context"
+	"testing"
+
+	"app/game/orders"
+	"app/game/random"
+)
+
+func TestOrganisationOrders(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+
+	// Schedule CGRP (Hawk creates a group), JOGR (Carian joins or Gwynna leaves/joins),
+	// ADTY/RDTY, SETC/SETG, SEND, and REOR on day 172.
+	_, err := db.ExecContext(ctx, `
+		INSERT INTO scheduled_orders (
+			game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+			module_day, retries_left, repeats_left, default_urgency,
+			condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+			failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+		) VALUES
+		(10, 99401, 5, 'CGRP', 0, 0, 172, 0, 0, 0, '', 'CGRP(172,0,0,"c#93015","Hawk Scouts")', 0, 3, 0, 0, 0, 0),
+		(10, 99402, 5, 'LEGR', 0, 0, 172, 0, 0, 0, '', 'LEGR(172,0,0,"c#93013")', 0, 3, 0, 0, 0, 0),
+		(10, 99403, 5, 'JOGR', 0, 0, 172, 0, 0, 0, '', 'JOGR(172,0,0,"c#93013","g#93003")', 0, 3, 0, 0, 0, 0),
+		(10, 99404, 5, 'APLD', 0, 0, 172, 0, 0, 0, '', 'APLD(172,0,0,"g#93003","c#93013")', 0, 3, 0, 0, 0, 0),
+		(10, 99405, 5, 'ADTY', 0, 0, 172, 0, 0, 0, '', 'ADTY(172,0,0,"c#93012",1,"c#93013",1)', 0, 3, 0, 0, 0, 0),
+		(10, 99406, 5, 'SETC', 0, 0, 172, 0, 0, 0, '', 'SETC(172,0,0,"c#93012",1,1)', 0, 3, 0, 0, 0, 0),
+		(10, 99407, 5, 'SETG', 0, 0, 172, 0, 0, 0, '', 'SETG(172,0,0,"g#93003",2,1)', 0, 3, 0, 0, 0, 0),
+		(10, 99408, 5, 'SEND', 0, 0, 172, 0, 0, 0, '', 'SEND(172,0,0,"c#93012","c#93015","Meet at dawn")', 0, 3, 0, 0, 0, 0),
+		(10, 99409, 5, 'REOR', 0, 0, 172, 0, 0, 0, '', 'REOR(172,0,0,"c#93012",173,175)', 0, 3, 0, 0, 0, 0),
+		(10, 99410, 5, 'REST', 0, 0, 174, 0, 0, 0, '', 'REST(174,0,0,"c#93012",1)', 0, 3, 0, 0, 0, 0)
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cat, err := orders.LoadCatalog(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := orders.NewExecutor(cat, db, 10, 172)
+	RegisterAllActions(exec, random.NewSeeded(505))
+
+	summary, err := exec.ExecuteDay(ctx)
+	if err != nil {
+		t.Fatalf("ExecuteDay: %v", err)
+	}
+	for _, oid := range []int64{99401, 99402, 99403, 99404, 99405, 99406, 99407, 99408, 99409} {
+		if res := summary.Results[oid]; res.Status != orders.StatusSuccessful {
+			t.Errorf("order %d result = %+v, want StatusSuccessful", oid, res)
+		}
+	}
+
+	// Verify Hawk's new group exists and he is inside it.
+	hawk, err := LoadCharacterState(ctx, db, 10, 93015)
+	if err != nil || hawk.GroupID <= 0 {
+		t.Errorf("Hawk GroupID = %d (err=%v), want > 0", hawk.GroupID, err)
+	}
+	// Verify Gwynna is leader of group 93003.
+	grp, err := LoadGroup(ctx, db, 10, 93003)
+	if err != nil || grp.LeadingCharacterID != 93013 || !grp.AllowItemTransfer {
+		t.Errorf("Group 93003 = %+v (err=%v), want leader=93013 allowItemTransfer=true", grp, err)
+	}
+	// Verify future order 99410 was revoked by REOR.
+	var status int
+	if err := db.QueryRowContext(ctx, `SELECT order_execution_status_id FROM scheduled_orders WHERE game_id=10 AND id=99410`).Scan(&status); err != nil || status != orders.StatusRevoked {
+		t.Errorf("order 99410 status = %d (err=%v), want StatusRevoked", status, err)
+	}
+}
