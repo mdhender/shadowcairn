@@ -19,12 +19,13 @@ const (
 
 // DayEndSummary records counts of entities processed during end-of-day checks.
 type DayEndSummary struct {
-	PaymentsProcessed      int
-	CharactersAged         int
+	PaymentsProcessed       int
+	CharactersAged          int
 	SupplyCharactersChecked int
-	SupplyStarving         int
-	TrainingRecordsRemoved int64
-	ZeroItemsRemoved       int64
+	SupplyStarving          int
+	EconomyCyclesRun        int
+	TrainingRecordsRemoved  int64
+	ZeroItemsRemoved        int64
 }
 
 // DayEnd implements msim_day_end.End_of_Simulation_Day_Checks.
@@ -46,6 +47,12 @@ func DayEnd(ctx context.Context, db DB, gameID int64, moduleDate int, rng *rando
 	}
 	summary.SupplyCharactersChecked = checked
 	summary.SupplyStarving = starving
+
+	econ, err := RunEconomyCycle(ctx, db, gameID, moduleDate)
+	if err != nil {
+		return summary, fmt.Errorf("day end economy: %w", err)
+	}
+	summary.EconomyCyclesRun = econ.CyclesRun
 
 	aged, err := applyCharacterPassageOfTime(ctx, db, gameID)
 	if err != nil {

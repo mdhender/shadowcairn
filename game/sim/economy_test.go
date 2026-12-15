@@ -78,3 +78,24 @@ func TestEconomyTradingAndInventoryActions(t *testing.T) {
 		t.Errorf("Gwynna qty of item %d = %v, want >= 1 after TRIT", itemID, qty)
 	}
 }
+
+func TestEconomyProductionCycle(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+
+	// Set last_production_module_date = 169 with production_cycle = 3 so day 172 triggers 1 cycle.
+	if _, err := db.ExecContext(ctx, `UPDATE games SET last_production_module_date = 169, production_cycle = 3 WHERE id = 10`); err != nil {
+		t.Fatal(err)
+	}
+	summary, err := RunEconomyCycle(ctx, db, 10, 172)
+	if err != nil {
+		t.Fatalf("RunEconomyCycle: %v", err)
+	}
+	if summary.CyclesRun != 1 {
+		t.Errorf("CyclesRun = %d, want 1", summary.CyclesRun)
+	}
+	st, err := LoadGameStatus(ctx, db, 10)
+	if err != nil || st.LastProductionModuleDate != 172 {
+		t.Errorf("LastProductionModuleDate = %d (err=%v), want 172", st.LastProductionModuleDate, err)
+	}
+}
