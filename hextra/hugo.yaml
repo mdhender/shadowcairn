@@ -21,12 +21,12 @@ menu:
   main:
     - name: Guide
       pageRef: /guide
-      weight: 1
+      weight: 10
     - name: Handbook
       pageRef: /handbook
-      weight: 2
+      weight: 20
     - name: Search
-      weight: 3
+      weight: 30
       params:
         type: search
 
