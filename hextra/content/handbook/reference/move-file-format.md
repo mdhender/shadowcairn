@@ -131,6 +131,26 @@ Some constants share a value: `$YES` and `$TRUE` are the same, as are `$NO` and 
 Constants are listed on [order constants]({{< relref "/handbook/reference/order-constants.md" >}}).
 Most actions also take three optional [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}) before the executor: date, retries and repeats.
 
+### Calculations in parameters
+
+A parameter can be a calculation that uses an [expression]({{< relref "/handbook/reference/orders/_index.md#expressions" >}}) or an order constant.
+This order buys enough food for character 123 to have 10:
+
+```text
+buy("c#123",10-has_item("c#123",2),2,4)
+```
+
+- The calculation is made on the order's day, with that day's values.
+- When the move is compiled, an expression counts as 0, so the compiler checks this amount as 10.
+  A parameter that may not be 0, such as a maximum price, is rejected if its calculation gives 0 that way.
+- A calculation with only numbers, such as `10*2`, doesn't work, even in parentheses.
+  The compiler takes it for text without quotation marks, and the order reads only the number at its start, 10.
+  Write the result instead.
+- There are no functions such as `MIN` or `MAX`.
+  The compiler reports them as unknown orders.
+
+<!-- source: morg_player_order_compilation (2008): Compile_Line stores the line, and Execute_Single_Order in morg_player_order_execution evaluates it again with Eval on its day. Enclose_Parameters_In_Quotation_Marks (since 29.07.2003) quotes any parameter without quotation marks or parentheses that IsNumeric rejects, also inside parentheses; Is_String_Literal passes the Boolean result of Replace_Order_Constants to itself, so a parameter with a known constant is never quoted. Get_Optional_Parameters in morg_player_order_execution converts a non-numeric string with Val, which reads only the leading number. Replace_Function_Names rejects a name before "(" that is not an order or synonym (2001 and 2008). The expression orders in morg_player_expression_code (2004) set no return value when compiling. The German FAQ.txt (2001, before the quoting) answers "theoretically yes" for MIN($MONEY/2,1000); stored lines in myr_nm1_2004 from 2001 hold calculations such as 1+1/2. Check_Parameters_Correctness: the max price may not be 0. -->
+
 ## Referring to game objects
 
 Refer to a game object by its letters, `#` and its ID number, in quotation marks: `"c#123"` is character 123.
