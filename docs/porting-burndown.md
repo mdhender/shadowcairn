@@ -24,7 +24,8 @@ description code is mostly text, and PHP pages are partly HTML.
 | Shared foundations | Done | Phase 2 complete (`game/random`, `game/text`, `game/objects`, `game/calendar`); C2 passed |
 | Reports | Done | Phase 3 complete (`game/reports`, Inertia `Reports/Index` & `Reports/Show`, queued `mails.PositionReport`); C3 passed |
 | Orders end to end | Done | Phase 4 complete (`legacy/ordergen`, `game/orders` param checks, accounting/billing, storage, execution engine, Login + Inertia `Moves` pages); C4 passed |
-| Everything else | Not started | |
+| Simulation day | In progress | 5.1, 5.2a/b, 5.3a/b done (`game/sim`, `workflows.SimulateDay`, `sim:day`, 13 action handlers + refined `HAST`/`HASA`); C5 review |
+| Everything else | Not started | Phase 5.4–5.12 and Phase 6 |
 
 ## What there is to port
 
@@ -417,30 +418,34 @@ observed player order frequency across `Moves_Archive` (1,362 calls) and
 `Myr_NM1.BAK` (640 live orders). Hold Checkpoint C5 after `5.1`, `5.2a/b`, and
 `5.3a/b`.
 
-- [ ] 5.1 **Cycle skeleton**: `msim_main` as a workflow and a scheduled
+- [x] 5.1 **Cycle skeleton**: `msim_main` as a workflow and a scheduled
   command, plus `msim_day_begin` (1,012), `msim_day_end` (3,301) and
   `mstd_current_game_status` (408). Include SQLite operational safety: WAL
   mode, pre-day SQLite backup (replacing `mod_database_backup`), and locking
   a game during its tick so concurrent web order submissions cannot mutate
   state mid-day. *Done when:* stepping the Nov 21, 2004 snapshot forward one
   quiet day matches `Mys-Spiel010-Runde040.zip` (Nov 22, 2004) for ported
-  daily steps.
-- [ ] 5.2a **Characters (core state, time, resting & healing)**: core subset of
+  daily steps. *(Implemented `game/sim` status/WAL/backup/lock/`DayBegin`/`DayEnd`/`RunDay`,
+  durable `workflows.SimulateDay`, `commands.SimulateDay` (`sim:day`), migration
+  `2026_12_15_000007`, and `handlers/moves` lock guard; verified against `Runde040.mdb`.)*
+- [x] 5.2a **Characters (core state, time, resting & healing)**: core subset of
   `mstd_character` (10,133), `mstd_character_constants` (388),
   `mstd_generic_character` (74), `mstd_character_actions` (1,274),
   `mstd_character_actions_check` (1,309), and `msim_character_actions_healing`
   (359) — covering `REST`, `TRWO`, time/ableness math, and refining runtime
-  `HAST`/`HASA`.
-- [ ] 5.2b **Characters (training, advancement, odd jobs & foraging)**:
+  `HAST`/`HASA`. *(Implemented in `game/sim/characters.go` + `game/orders/expressions.go`.)*
+- [x] 5.2b **Characters (training, advancement, odd jobs & foraging)**:
   `mstd_advancement` (228), `msim_character_actions_training` (1,592), and
   `msim_character_actions` (2,592) — covering `TRN`, `TEAC`, `ODDJ`, and `FOR`.
-- [ ] 5.3a **Movement (area travel, terrain & rivers)**: `msim_movement`
+  *(Implemented in `game/sim/advancement.go` and `game/sim/training_forage.go`.)*
+- [x] 5.3a **Movement (area travel, terrain & rivers)**: `msim_movement`
   (5,722), `mstd_terrain_and_area` (1,625), and `mstd_river` (1,966) — covering
-  `MOV` and `MOVT`.
-- [ ] 5.3b **Places (habitations, buildings & finding)**:
+  `MOV` and `MOVT`. *(Implemented in `game/sim/terrain.go` and `game/sim/movement.go`.)*
+- [x] 5.3b **Places (habitations, buildings & finding)**:
   `msim_enter_habitation` (5,614), `msim_enter_building` (521), `msim_find`
   (1,843), `mstd_habitation` (1,277), `mstd_building` (722), and `mstd_estate`
-  (80) — covering `ENTH`, `EXIH`, `ENTB`, `EXIB`, and `FIND`.
+  (80) — covering `ENTH`, `EXIH`, `ENTB`, `EXIB`, and `FIND`. *(Implemented in
+  `game/sim/places.go`.)*
 - [ ] 5.4 **Organisations**: `msim_organizational_actions` (1,335),
   `msim_organizational_actions_transfer` (996), `msim_set_parameter` (1,851),
   `mstd_group` (1,661), `mstd_alliance` (410), `mstd_title` (402),
@@ -542,9 +547,9 @@ them.
 | 2 Shared foundations | 4 | 4 | 0 | 0 |
 | 3 Reports | 2 | 2 | 0 | 0 |
 | 4 Orders end to end | 6 | 6 | 0 | 0 |
-| 5 Simulation day | 15 | 0 | 124,000 | 0 |
+| 5 Simulation day | 15 | 5 | 81,200 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 43 | 22 | ~134,100 | ~20,100 |
+| **Total** | 43 | 27 | ~91,300 | ~20,100 |
 
 ## Checkpoint log
 
@@ -561,3 +566,4 @@ changed in the plan.
 | 2026-12-15 | C2 | Phase 2 complete (15/40 items). VBA's 24-bit LCG (`Rnd`, `Rnd(-1)`, `Randomize`, `Random_Reset`) matched documented VBA sequences bit-for-bit (Decision 4 holds). Scoped `game/text` and `game/objects` strictly to the Reports/Orders call audit (~2,700 Go lines vs. ~18,600 raw VBA lines). `mstd_create_object` (15 lines) is empty; `mstd_language` (255 lines) is in-game fantasy language comprehension rather than EN/DE localization; `GOB_by_Name` lived in `morg_player_order_execution` and now resolves via `game/schema` metadata against game 10. | Ticked 2.1–2.4; moved `mstd_language` (255) into item 5.4 and updated Phase 5 burndown total; noted empty `mstd_create_object` stub. Paused at C2 for human review before Phase 3 |
 | 2026-12-15 | C3 | Phase 3 complete (17/40 items). Inspected `Mys-Spiel010-Runde039.mdb` (17 non-empty report tables). Confirmed `morg_player_report` (1,790) is dead/replaced by `morg_player_report_generate_all`, and `morg_player_report_std` is mostly Windows printer plumbing. `game/reports.Generate` matched `Pos0005`'s 6 characters, 3 groups, 9 summary rows, localized German/English attributes, appearance texts, and group members. Noted snapshot deltas: `myr_nm_2008.sqlite` is day 171 vs. `Runde039.mdb` day 172 (group `90000` at `Perditia (23/17)` vs. `(24/18)`); `#93014` had `ordering_game_position=0` (resolved via `controlling_character_id` tree); `myr_setup.sql`'s 2003 `positions` row for pos 5 (`"Voldemort"`, main char `6`) lags 2004 live `Pos0005` (`"Sir Carian of Oakbridge und Freunde"`, main char `93012`). Map/chart graphics remain deferred to 5.12. | Ticked 3.1–3.2; updated burndown (~150,100 VBA left); kept Phase 4 next, added minimal web login/logout flow (`sessions` + `Login.tsx`) to 4.5, and added Phase 4 note to refresh game 10's `positions` row 5 metadata from `Runde039.mdb`. Paused at C3 for human review before Phase 4 |
 | 2026-12-15 | C4 | Phase 4 complete (22/43 items). Generated compile-time parameter specs for 70/72 `myr_*` orders via `legacy/ordergen` (+ hand-written `CASP`/`CAIS`); all 100 `Moves_Archive` files compile cleanly (1,116 orders; remaining errors are genuine player typos). Confirmed `morg_player_order_execution2` (1,620) is a dead Nov 2000 backup copy. Web-authenticated submissions bypass legacy plaintext header passwords via session auth + `SubmitPositionOrders` policy (`VerifyWebAuthenticated`), while `VerifyLegacyHeader` preserves legacy email-style verification. Refreshed game 10 position 5 metadata in `storage/database.sqlite`. Counted action frequency across `Moves_Archive` (100 files, 1,362 calls: `TRN` 251, `ODDJ` 160, `MOVT` 94, `TRIT` 85, `EXAH` 84, `EXDU` 77, `FOR` 74, `STEL` 67, `EXAI` 65, `JOGR` 60, `REOR` 52, `LEGR` 34, `VTAV` 33) and `Myr_NM1.BAK` (640 live orders: `MOV` 47, `FOR` 40, `TRN` 37, `JOGR` 30, `HIRE` 30, `EXAH` 26, `CHAT` 26, `REOR` 25, `LEGR` 23, `EXAB` 23). | Ticked 4.2–4.6; updated burndown (~134,100 VBA, ~20,100 PHP left); reordered and sub-sliced Phase 5 into 15 slices (`5.1`, `5.2a/b`, `5.3a/b`, `5.4` Organisations, `5.5a/b` Character actions, `5.6` Economy, `5.7` Dungeons, `5.8` Law/lore/quests, `5.9` Combat, `5.10` Military, `5.11` Magic, `5.12` Charts) and aligned C5 after `5.1`, `5.2a/b`, and `5.3a/b` |
+| 2026-12-15 | C5 | Phase 5.1–5.3b complete (27/43 items; ~42,800 VBA lines ported to ~4,915 Go lines incl. tests, ~8.7x compression). Quiet-day step (`Runde039` → `Runde040`) verified against `Mys-Spiel010-Runde040.mdb`: hired character `payments_made` delta (`-50/30 = -1.6667/day`), age increment (`+1/360`), freshness/health/time resets, WAL mode, `VACUUM INTO` backup, game lock guard, `workflows.SimulateDay`, and `Pos0005` report generation all pass. Implemented 13 core action handlers (`REST`, `TRWO`, `TRN`, `TEAC`, `ODDJ`, `FOR`, `MOV`, `MOVT`, `ENTH`, `EXIH`, `ENTB`, `EXIB`, `FIND`) + refined `HAST`/`HASA`. Two key engineering findings: (1) `sim.DB` interface (`*sql.DB` & `*db.DB`) avoids deadlocking Laravel's single-connection test transactions; (2) rewriting `subtractTimeForDuties` to `UPDATE ... FROM` and scoping report generation to active positions cut full-game day step from 353s to 3.6s. Documented deferrals: tavern/rural-population supply & auto-odd-job to 5.6, ship/river-current multi-day travel to follow-up, and habitation watch/bribe/toll gate checks to 5.5b/5.8. | Ticked 5.1, 5.2a/b, 5.3a/b; updated burndown (~81,200 Phase 5 VBA, ~91,300 total VBA left). Paused at C5 for human review and confirmation on splitting remaining large items (`5.5b`, `5.6`, `5.9`) before proceeding to `5.4` |
