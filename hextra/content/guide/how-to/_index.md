@@ -13,5 +13,6 @@ They assume you have worked through the [tutorial]({{< relref "/guide/tutorial/_
 - [Cast a Spell](cast-a-spell/): cast a spell from its formula, or use a magic item.
 - [Explore a Dungeon](explore-a-dungeon/): find a dungeon, explore it safely, and get out again.
 - [Commit a Crime](commit-a-crime/): steal, spy, kidnap or assassinate, and improve the odds.
+- [Form a Group](form-a-group/): bring characters together in a group, change its leader, and break it up.
 
 For the full list of an order's parameters, see the [order reference]({{< relref "/handbook/reference/orders/_index.md" >}}).

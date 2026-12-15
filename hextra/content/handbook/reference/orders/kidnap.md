@@ -48,6 +48,13 @@ If you leave it empty it will take the default value False.
 This parameter is of type floating point (any whole or fractional number).
 If you leave it empty it will take the default value $ALL.
 
+## Notes
+
+A group can kidnap as well as a single character.
+A kidnapping fails at once if the kidnappers are noticed on the way in.
+[Kidnap or capture]({{< relref "/handbook/explanation/warrants-justice-and-quests.md#kidnap-or-capture" >}}) explains the difference from `capture`.
+<!-- source: myr_KIDNap accepts a group or a character as executor (morg_player_order_code, Modules_2008_02_04_00); Kidnap and Villain_Gets_Another_Person (msim_character_actions_criminal, Modules_2004_11_25_00) -->
+
 ## At a glance
 
 | | |

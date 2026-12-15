@@ -82,6 +82,15 @@ These [order constants]({{< relref "/handbook/reference/order-constants.md" >}})
 - `<primary goal>`: `$FREE_BEING`, `$GET_ITEM`, `$GET_STORY`, `$KILL_ALL_BEINGS`, `$KILL_BEING`, `$SCOUT_DUNGEON`, `$TAKE_ALL_TREASURE`
 - `<secondary goal>`: `$FREE_BEING`, `$GET_ITEM`, `$GET_STORY`, `$KILL_ALL_BEINGS`, `$KILL_BEING`, `$SCOUT_DUNGEON`, `$TAKE_ALL_TREASURE`
 
+## Notes
+
+The 2008 engine ignores `<max danger level>` and `<exit if time expires?>`: a party does not turn back when things get too dangerous, and stays inside when its time runs out.
+If you leave them out, `<parley possible?>` and `<steal treasures?>` are `$YES`, and `<assassinate?>` is `$NO`.
+The first `explore_dungeon` order stores the settings for the adventure, and later orders for the same party reuse them.
+If you revoke the order, the party heads for the exit.
+[Dungeons and Lairs]({{< relref "/handbook/explanation/dungeons-and-lairs.md" >}}) explains who goes in and how the adventure ends.
+<!-- source: myr_EXplore_Dungeon (morg_player_order_code, Modules_2008_02_04_00) defaults; Dungeon_Main (msim_dungeon_adventure) never reads d_max_danger_level, and b_exit never takes the party out -->
+
 ## At a glance
 
 | | |

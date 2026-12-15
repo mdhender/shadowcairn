@@ -57,6 +57,13 @@ If you are not interested in a certain class, leave this empty.
 This parameter is of type floating point (any whole or fractional number).
 If you leave it empty it will take the default value 0.
 
+## Notes
+
+The hirer uses the best of their persuasion, negotiation and leadership/oratory skills; the help names only the first two.
+Always give `<money amount>`, the monthly wage you offer: if you leave it empty, the offer is rejected.
+You can hire an existing character, or give a character class to hire a new character of that class; see [Hiring and New Characters]({{< relref "/handbook/explanation/hiring.md" >}}).
+<!-- source: Hire (msim_character_actions_diplomatic, Modules_2004_11_25_00): Multiple_Eff_Skill_Level(persuasion, negotiation, leadership/oratory); "do not allow a sum in d_offer_amount of gcd_USE_AS_MUCH_MONEY_AS_NEEDED" -->
+
 ## At a glance
 
 | | |

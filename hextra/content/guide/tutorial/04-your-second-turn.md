@@ -57,17 +57,17 @@ create_group("c#123","The Rat Pack")
 ```
 
 Character 123 creates a group called The Rat Pack, as its leader.
-The new group is empty at first: not even its leader is in it.
+Since character 123 is not in a group yet, it joins the new group at once.
+<!-- source: Create_Group (mstd_group, VBA 2004) calls Join_Group when the leader is at the new group's location -->
 
 You don't learn a new group's ID until your next reports.
 To give the group orders this turn, use its name.
 
 ### Join the group
 
-Add a `join_group` order for each character who should be in the group:
+Add a `join_group` order for each other character who should be in the group:
 
 ```text
-join_group("c#123","The Rat Pack")
 join_group("c#124","The Rat Pack")
 ```
 
@@ -131,7 +131,6 @@ begin_mys(mygame,myposition,"myname",myaccount,"mypassword")
 
 buy("c#124",2.5,2,4,1,124,5)
 create_group("c#123","The Rat Pack")
-join_group("c#123","The Rat Pack")
 join_group("c#124","The Rat Pack")
 transfer_item("c#124","The Rat Pack",,$ALL,2)
 if has_item("c#123",124)=0 then buy("c#123",1,124)

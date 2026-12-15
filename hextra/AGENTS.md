@@ -199,6 +199,10 @@ The large reference pages (orders, order constants, skills, character classes, t
 - Fixes to errors in the legacy data go in a corrections file (`tools/genref/corrections.yaml`), which the generator applies on every run.
   Its `tables:` section corrects single rows of any table the generator reads, by table and row id, and every correction needs a `reason`.
   This also records every place the docs depart from the source.
+- Hand-written notes for an order's page go in `tools/genref/notes.yaml`, keyed by the order's name (such as `visit_taverns`).
+  Each note is Markdown, one sentence per line, and may link with `relref`; the generator renders it under a "Notes" heading.
+  A note for an unknown order stops the run.
+  Use notes for what players need beyond the help text, such as where the engine and the help disagree.
 - Generated text follows the same one-sentence-per-line rule.
 
 Run it with `go -C tools/genref run .` and test it with `go -C tools/genref test ./...`.

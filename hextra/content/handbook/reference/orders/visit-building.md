@@ -21,6 +21,14 @@ This is mainly for publicly accessible buildings such libraries, arenas, public 
 
 note: there is no need to issue an Exit_Building order after this one; exiting the building is automatically included when the visit is over
 
+## Notes
+
+`<demand magic service?>` set to `$YES` asks the building for the spell or miracle it offers its visitors, such as healing.
+Only temples, basilicas, cathedrals and cloisters offer one, as miracles, and only if the building has a miracle of its own.
+In the 2008 game no building had one, so asking brought nothing.
+If you leave `<money amount>` empty, the visitors spend what they need.
+<!-- source: Visit_Building and Building_Demand_Effect (msim_character_actions_information, Modules_2004_11_25_00); tfix_building_type db_miracle_on_demand (types 6-9), db_spell_effect_on_demand (none); tkey_building fi_inherent_miracle and fi_inherent_spell_effect all 0 in myr_nm_2008.sqlite -->
+
 ## At a glance
 
 | | |

@@ -65,6 +65,7 @@ On the game's website the header is optional:
 - Blank lines are ignored.
 - A line that doesn't end with `)` continues on the next line, joined with a space.
 - A line ending in `_` continues on the next line with no space between the two.
+- Spaces and tabs between the parts of an order are ignored, so you can line up your orders to make a move easier to read.
 
 Reports number the non-blank lines from the header, which is line 0.
 A line continued over several lines takes the number of its last part.
@@ -92,6 +93,7 @@ A tag can be used on a line before the line that defines it.
 ## Order names
 
 - Order names ignore case: `BUY`, `Buy` and `buy` are the same order.
+  So do constants, tags and the letters of object references.
 - Every order also has a German name, and both work in any move.
 - You may write spaces instead of underscores, as in `exit building("c#123")`.
 
@@ -101,6 +103,8 @@ The [orders]({{< relref "/handbook/reference/orders/_index.md" >}}) section list
 
 Parameters go between the parentheses, separated by commas.
 An order's syntax gives their order.
+Parameters in square brackets are optional: leave them out or empty, and the order uses its default, which the order's page gives.
+To leave out a parameter in the middle, keep its comma.
 
 | Write | Means | Example |
 |---|---|---|
@@ -112,9 +116,17 @@ An order's syntax gives their order.
 | `True`, `False`, `Null` | those values | `True` |
 | `list(...)` | several values in one parameter, where the order allows it | `list("c#456","c#789")` |
 
+A move has no variables: you can't name a value in one order and use it in a later one.
+<!-- source: German FAQ.txt ("Kann man selber Variablen definieren?": not possible, not planned); neither morg_player_order_compilation nor ../game/orders has a way to define one. -->
+
 Text without quotation marks is read as text if it isn't a number, so `move(c#93011,8)` works.
 A number of ten or more digits is read as text.
 Quote names and object references anyway: it avoids surprises.
+
+Some constants share a value: `$YES` and `$TRUE` are the same, as are `$NO` and `$FALSE`, and `$NONE` and `$NOTHING`.
+`$MONEY` is the item number of the shilling, 1.
+
+<!-- source: tfix_order_constant.ds_order_constant_value (YES, TRUE = True; NO, FALSE = False; NONE, NOTHING = 0; MONEY = 1; tkey_item 1 is the shilling); the German FAQ.txt gives the same values. Tabs: ../game/orders/syntax.go lex treats tab as a space; FAQ.txt says tabs "should work". Case: Option Compare Database in morg_player_order_compilation, and fold() for names, constants, tags and object letters in ../game/orders/catalog.go and compile.go. -->
 
 Constants are listed on [order constants]({{< relref "/handbook/reference/order-constants.md" >}}).
 Most actions also take three optional [leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}}) before the executor: date, retries and repeats.

@@ -23,6 +23,8 @@ The game's terms, in alphabetical order.
 | character | A person or monster with attributes, skills and a will of their own. Nearly every order is carried out by a character or a group. See [Characters]({{< relref "/handbook/explanation/characters.md" >}}). |
 | character class | A character's profession, which decides which skills come easily. See [character classes]({{< relref "/handbook/reference/character-classes.md" >}}). |
 | class level | How far a character has advanced in their class, from novice to genius. |
+| clinch weapon | The weapon a character uses at grappling range, under 1 m, usually a dagger or knife. See [Character Combat]({{< relref "/handbook/explanation/character-combat.md#equipment" >}}). |
+| combat equipment | The weapons, armor and mount a character puts on when there is time to prepare for a fight. See [Character Combat]({{< relref "/handbook/explanation/character-combat.md#equipment" >}}). |
 | combat round | The 3 seconds in which every fighter in a character fight may act once. See [Character Combat]({{< relref "/handbook/explanation/character-combat.md#rounds" >}}). |
 | compilation report | The report on a move as it arrives, listing each line as OK or with the error found. |
 | compiler control | An order that steers how a move is read, such as `set_date` or `;`, rather than acting in the world. |
@@ -54,6 +56,7 @@ The game's terms, in alphabetical order.
 | main character | The one character in your position who always obeys you, and through whom you control everything else. |
 | map | Part of a plane, laid out as a grid of areas. |
 | module | A part of a scenario that runs almost on its own, with its own map and story, such as Perditia. See [The Game World]({{< relref "/handbook/explanation/the-game-world.md#scenarios-and-modules" >}}). |
+| morality | Where a character stands between good and evil; also an order's rating, from virtuous through somewhat exemplary (slightly good) and morally neutral to malicious. See [Characters]({{< relref "/handbook/explanation/characters.md#personality-traits-morality-and-faith" >}}). |
 | move | The orders you send in at one time, from `begin_mys` to `end_mys`. |
 | order | One instruction in a move. See [orders]({{< relref "/handbook/reference/orders/_index.md" >}}). |
 | passenger | A member of a traveling party that cannot travel by itself and is carried by the others. See [Movement and Travel]({{< relref "/handbook/explanation/movement.md#the-party-moves-at-the-speed-of-its-slowest-member" >}}). |
@@ -90,6 +93,8 @@ The game's terms, in alphabetical order.
 | tag | A name ending in a colon at the start of an order line, which `order_successful` can test later in the same move. |
 | tillage type | How an estate farms its land, such as herding or extensive crops. |
 | title | The recognized right to rule a habitation, estate, region or realm, held by a character. |
+| travel equipment | The weapons, armor and mount a character wears the rest of the time, and fights in when taken by surprise. See [Character Combat]({{< relref "/handbook/explanation/character-combat.md#equipment" >}}). |
 | travel mode | The way a traveler moves over the terrain ahead: walk, fly, sail, swim or teleport. See [Movement and Travel]({{< relref "/handbook/explanation/movement.md#each-travelers-own-speed" >}}). |
 | turn | One exchange of a move and the reports on it. See [Turns and the Calendar]({{< relref "/handbook/explanation/turns-and-the-calendar.md" >}}). |
+| urgent | Said of an order given with its urgent parameter set to `$YES`: harder for a follower to refuse, but a follower who hates it may quit. See [Characters]({{< relref "/handbook/explanation/characters.md#loyalty-and-control" >}}). |
 | warrant | A record that a character is wanted in one region, with their minor and major offences and a bounty. See [Warrants, Justice and Quests]({{< relref "/handbook/explanation/warrants-justice-and-quests.md" >}}). |

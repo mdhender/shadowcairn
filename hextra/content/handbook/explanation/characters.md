@@ -261,6 +261,8 @@ A character who outlives their race's life span, unless undead, drops to 0% heal
 
 What happens to a position when its main character dies was never settled by the engine.
 The character report has a field for an heir, and an early draft says the heir takes over, but no code for this has been found.
+The German website's FAQ told players the same: the heir becomes the main character, some followers may leave over the change, and a position is out of the game only when all its characters are dead.
+<!-- source: mysticora.de FAQ.txt, "Leben und Sterben in Mysticora" (what players were told; the engine has no code for it) -->
 
 ## Food
 

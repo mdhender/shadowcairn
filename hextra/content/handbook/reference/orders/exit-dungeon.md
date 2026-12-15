@@ -22,6 +22,12 @@ Interrupt any adventuring and try to get out of that wicked dungeon!
 
 The executor is of type character or group (given as text or id, limited to characters and groups) and is the one wishing to exit a dungeon.
 
+## Notes
+
+A character whose group is inside a dungeon can't leave alone: give the order to the group.
+The party walks back to an exit it knows, room by room, so leaving can take some time, and the party can still meet things on the way.
+<!-- source: myr_EXIt_Dungeon (cl_TEXT_EXIT_DUNGEON_CANNOT_SEPARATE_CHARACTER); Exit_Dungeon calls Dungeon_Main with the exit flag set (msim_dungeon_adventure) -->
+
 ## At a glance
 
 | | |

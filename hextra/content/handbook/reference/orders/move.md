@@ -71,6 +71,15 @@ These [order constants]({{< relref "/handbook/reference/order-constants.md" >}})
 
 - `<travel mode>`: `$FLY`, `$SAIL`, `$SWIM`, `$TELEPORT`, `$WALK`
 
+## Notes
+
+A character or group that is already traveling can't start another `move`.
+If you leave out `<prefer downstream?>` or `<prefer left stream?>`, the travelers have no preference, and an unclear fork in a river is taken at random.
+`<pay tolls?>` is stored but never used.
+`<night travel?>` set to `$NO` is broken in the 2008 engine: the party travels at speed category 0, 20 km a day.
+[Movement and Travel]({{< relref "/handbook/explanation/movement.md" >}}) explains speeds, roads and rivers.
+<!-- source: tfix_order MOV db_do_while_traveling = 0; myr_MOVe and Movement_Main (msim_movement): the stream options default to Null; ttc.paying_tolls is set and never read; Speed_Calculation exits its day/night loop at the night pass when night travel is refused -->
+
 ## At a glance
 
 | | |

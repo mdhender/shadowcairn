@@ -45,6 +45,12 @@ For groups, the leading character and any of its guides are consulted.
 If you are unsure if your characters knows the target's location simply give the target coordinates directly into the order instead.
 This always works then.
 
+## Notes
+
+The help gives about 400 km on land and 1,000 km at sea; the engine's limits are 200 km over land and 500 km by sea or air, doubled for a habitation.
+[Movement and Travel]({{< relref "/handbook/explanation/movement.md#knowing-the-way-move_to" >}}) explains when a traveler knows the way.
+<!-- source: Knows_How_To_Move_To_Target (msim_character_actions): cn_KNOWS_MOVE_TARGET_MAX_DISTANCE_LAND = 200, _FLEET = 500, _FLYERS = 500, _HABITATION_FACTOR = 2 -->
+
 ## At a glance
 
 | | |

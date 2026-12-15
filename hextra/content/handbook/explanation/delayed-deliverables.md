@@ -16,7 +16,7 @@ These are planned, and each is tracked in the project's [issue tracker](https://
 | Deliverable | Sources | Issue |
 |---|---|---|
 | Lesson 1's setup steps on the new server | the new server's registration and setup pages (Phase 6) | [#13](https://github.com/mdhender/shadowcairn/issues/13) |
-| The FAQ's answers, worked into the guide and handbook | `FAQ.txt` and the FAQ app's questions | [#22](https://github.com/mdhender/shadowcairn/issues/22) |
+| The FAQ questions whose answers still need checking against the engine | `FAQ.txt`, English and German | [#58](https://github.com/mdhender/shadowcairn/issues/58) |
 
 ## Left out
 

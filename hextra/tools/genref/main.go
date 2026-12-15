@@ -9,7 +9,8 @@
 //	go -C tools/genref run .
 //
 // It finds the repository root by looking upward for hugo.yaml. It opens the
-// database read-only, applies tools/genref/corrections.yaml, writes only the
+// database read-only, applies tools/genref/corrections.yaml, adds the
+// hand-written order notes in tools/genref/notes.yaml, writes only the
 // pages whose content changed, removes order pages it no longer generates,
 // and prints a JSON summary.
 package main
@@ -43,9 +44,10 @@ func main() {
 	dbPath := flag.String("db", filepath.Join(root, "..", "data", "myr_nm_2008.sqlite"), "game database `file` to read")
 	out := flag.String("out", filepath.Join(root, "content", "handbook", "reference"), "reference `directory` to write")
 	corr := flag.String("corrections", filepath.Join(root, "tools", "genref", "corrections.yaml"), "corrections `file`")
+	notes := flag.String("notes", filepath.Join(root, "tools", "genref", "notes.yaml"), "order notes `file`")
 	flag.Parse()
 
-	s, err := run(*dbPath, *out, *corr)
+	s, err := run(*dbPath, *out, *corr, *notes)
 	if err != nil {
 		fail(err)
 	}
@@ -83,7 +85,7 @@ func openReadOnly(path string) (*sql.DB, error) {
 	return sql.Open("sqlite", "file:"+path+"?mode=ro&_pragma=query_only(1)")
 }
 
-func run(dbPath, out, corrPath string) (summary, error) {
+func run(dbPath, out, corrPath, notesPath string) (summary, error) {
 	var s summary
 	db, err := openReadOnly(dbPath)
 	if err != nil {
@@ -100,6 +102,13 @@ func run(dbPath, out, corrPath string) (summary, error) {
 		return s, fmt.Errorf("orders: %w", err)
 	}
 	if err := applyOrderCorrections(orders, corrections); err != nil {
+		return s, err
+	}
+	notes, err := loadNotes(notesPath)
+	if err != nil {
+		return s, err
+	}
+	if err := attachNotes(orders, notes); err != nil {
 		return s, err
 	}
 	dropDamaged(orders, src)

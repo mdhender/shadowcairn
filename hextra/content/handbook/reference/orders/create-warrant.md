@@ -22,6 +22,12 @@ In German, the order is `erstelle_Steckbrief`.
 
 Puts out a warrant on this character.
 
+## Notes
+
+The code lets only the character who rules a region put out a warrant there, and never on themselves.
+Since the order has no routine, every warrant in the game came from the automatic causes in [Warrants, Justice and Quests]({{< relref "/handbook/explanation/warrants-justice-and-quests.md#where-warrants-come-from" >}}).
+<!-- source: Create_Warrant, player-order branch (mstd_warrant_and_justice, Modules_2004_11_25_00); tfix_order CWAR has no ds_basic_routine -->
+
 ## At a glance
 
 | | |

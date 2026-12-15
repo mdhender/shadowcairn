@@ -22,7 +22,7 @@ No source found so far settles these.
   Game 10 used 5 game days.
   ([Turns and the Calendar](../turns-and-the-calendar/))
 - What happens to a position when its main character dies.
-  The engine never handled death, though a 1990s draft has an heir take over.
+  The engine never handled death, though a 1990s draft and the German website's FAQ have an heir take over.
   ([Characters](../characters/#condition-health-freshness-ailments-and-age))
 - Which words the group report used for its members' health; the example shows only "healthy".
   ([Attributes and Levels]({{< relref "/handbook/reference/attributes-and-levels.md#health-and-freshness" >}}))
@@ -85,6 +85,8 @@ Revisit them if better evidence turns up.
 | River and night options for `move` | Order help: the stream options default to `$NO`; night travel can be refused. Engine: no preference means a random arm, and refusing night travel breaks the speed. | the engine | [Movement and Travel](../movement/) |
 | Rumors in taverns | Order help: `$LOCAL` by default. Engine: 0, so no rumors at all. | the engine | [Rumors and Stories](../rumors-and-stories/) |
 | Dungeon settings | Order help: a max danger level, and leaving when time runs out. Engine: neither is read, so a party stays inside until `exit_dungeon`. | the engine | [Dungeons and Lairs](../dungeons-and-lairs/) |
+| Kidnapping by groups | Website FAQ: a single character only. Engine: a character or a group. | the engine | [Warrants, Justice and Quests](../warrants-justice-and-quests/#kidnap-or-capture) |
+| Pure training time | Website FAQ: `$YES` counts only real training, `$NO` stops when the calendar days have passed. Engine: neither setting counts calendar days. | the engine | [train]({{< relref "/handbook/reference/orders/train.md#notes" >}}) |
 | Second "Willpower" in the character report | Report: a second willpower, always 0. German report and character table: probably power. | power, with a note | [Characters report]({{< relref "/handbook/reference/reports/characters.md" >}}) |
 
 ## Errors in the old data
@@ -99,9 +101,12 @@ Bugs in Channing's code are tracked in the issue tracker, so the port can decide
 - Movement and town gates: [#53](https://github.com/mdhender/shadowcairn/issues/53).
 - Quests, deeds, rumors and justice: [#54](https://github.com/mdhender/shadowcairn/issues/54).
 - Divine magic, hospital visits, ailments, event-letter signatures and markets: [#55](https://github.com/mdhender/shadowcairn/issues/55).
+- Training with a building as teacher, kidnapping and building magic services: [#57](https://github.com/mdhender/shadowcairn/issues/57).
 
 Other errors:
 
+- When the teacher of `train` is a building, the order hands its parameters to the training routine one place out, so the maximum salary is compared with the number of training days; see [train]({{< relref "/handbook/reference/orders/train.md#notes" >}}).
+- The 2004 `Kidnap` routine, the newest copy, starts with a debugging `Stop` from 2001, like `Query_Quest`; whether kidnapping ran in the live game is not known.
 - `Has_Advancement_by_People` compares a people's civilization with the people's own id, so it checks the wrong civilization.
 - Some soldier types carry weapon type numbers where item numbers belong, and the Schreckenskaarst skeletons carry test data; the [Soldier Types]({{< relref "/handbook/reference/soldier-types.md" >}}) page shows the intended items.
 - The Gampelian crossbowmen are in the warband category rather than bows.

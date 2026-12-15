@@ -37,6 +37,13 @@ The character will not be part of the group then of course.
 Note that a character *can* be the leader of a group without actually being present in that group, although the leadership will not be as effective then.
 If you leave this parameter empty the group will be created at the character's current location.
 
+## Notes
+
+A leader who is not in a group, and whose new group is created where they are, joins it at once.
+A leader who is already in a group, or who creates the group somewhere else, leads it from outside.
+[Form a group]({{< relref "/guide/how-to/form-a-group.md" >}}) shows the orders that go with this one.
+<!-- source: Create_Group (mstd_group, Modules_2004_11_25_00) calls Join_Group when the leader's location is the new group's location -->
+
 ## At a glance
 
 | | |

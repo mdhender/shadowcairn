@@ -32,6 +32,12 @@ This is the character or building that possibly has a quest to offer.
 This parameter is of type whole number.
 You need only give this if you have a specific quest in mind.
 
+## Notes
+
+The `<quest>` parameter, a quest's number (also called a deed), does not pick out one quest in the code.
+Without it, the report lists all of the giver's quests; with it, only those nobody has done yet.
+<!-- source: Query_Quest (msim_quest, Modules_2004_11_25_00); see warrants-justice-and-quests.md -->
+
 ## At a glance
 
 | | |

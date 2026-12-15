@@ -32,6 +32,34 @@ flowchart TD
 The dotted steps were written but never called by the turn, so they did not happen in the 2008 game.
 The sections below explain each step.
 
+### Kidnap or capture
+
+[`kidnap`]({{< relref "/handbook/reference/orders/kidnap.md" >}}) and [`capture`]({{< relref "/handbook/reference/orders/capture.md" >}}) both carry off a character as a prisoner, and both can be done by a single character or by a group.
+They differ in how they go about it.
+
+A kidnapping is covert.
+The kidnappers first have to sneak up on the victim, and if they are noticed on the way, the attempt is over.
+If they reach the victim but fail to overpower them, the victim may attack them, unless too afraid to.
+
+A capture is open.
+The captors go up to the victim whether or not they were noticed, and the victim tries to run away.
+If the victim can't get away, the captors fight to take them, and take them prisoner if they win.
+
+| | `kidnap` | `capture` |
+|---|---|---|
+| Noticed on the way in | the attempt fails | the captors go ahead openly |
+| Time for the deed itself | 30 minutes | 15 minutes |
+| Chance of a rumor about it | 0.9 | 0.6 |
+| Warrant if noticed | 1 major offence | 3 minor offences, standard bounty 3 |
+
+The rumor chance is divided by the skill level used, if it is above 1.
+After either, the prisoner joins the captors' group, or a new group is formed for them.
+In early years the website told players that only a single character could kidnap; the 2008 order accepts a group.
+
+<!-- source: Kidnap, Capture and Villain_Gets_Another_Person (msim_character_actions_criminal, Modules_2004_11_25_00): Villain_Sneak first, then "If (l_deed = gcl_STANDARD_DEED_CAPTURE) Or (b_success)"; on a failed check the kidnap victim attacks if Fear_Felt < cd_MAXIMUM_FEAR_FELT_TO_ATTACK, while the capture victim tries Villain_Runs_Away and otherwise Combat_Main; gcd_TIME_USED_TO_KIDNAP_SOMEONE = 30 min, gcd_TIME_USED_TO_CAPTURE_SOMEONE = 15 min; cd_KIDNAPPING_RUMOR_PROBABILITY = 0.9, cd_CAPTURE_RUMOR_PROBABILITY = 0.6, both divided by Maximum(skill level, 1); Captured_Character. myr_KIDNap and myr_CAPTure (morg_player_order_code, Modules_2008_02_04_00) accept a group or a character. -->
+<!-- TODO: Kidnap (Modules_2004_11_25_00, the newest copy) has a debugging "Stop" right after its declarations ("inserted for debugging by Alexis at 06.10.2001"); in an interactive run this halts the engine. Find out whether kidnap worked in the live game. -->
+<!-- conflict: FAQ.txt (website, from 2001) says kidnap "can only be done by a single character"; the engine accepts groups. Followed the engine. -->
+
 ## Warrants
 
 A **warrant** (a wanted poster in the game's reports) is held against one character in one region.

@@ -55,8 +55,9 @@ train("c#124","trading","c#123",30,$YES,5)
 ```
 
 Character 124 trains in trading with character 123 as the teacher, for 30 days.
-`$YES` counts only the time actually spent training, so interruptions don't shorten it.
-The last value is the most the pupil will pay the teacher.
+The `$YES` asks for 30 days of pure training time; in the 2008 engine both settings count only the time actually spent training, so interruptions don't shorten it.
+The [train]({{< relref "/handbook/reference/orders/train.md#notes" >}}) notes give the details.
+The last value is the most the pupil will pay the teacher a day.
 
 The teacher has to make themselves available with `teach`:
 
@@ -69,6 +70,7 @@ The empty place limits the number of pupils, 10 by default.
 
 To train alone, leave out the teacher.
 To learn at a building, such as a school, give the building as the teacher; a teacher is assigned to you there.
+Leave the maximum salary empty when you do: the building charges its own daily fee, and the 2008 engine wrongly compares a maximum salary with the number of training days.
 
 To learn a language, give the language instead of a skill.
 Use the prefixes `sk#` and `la#` if a name could be either.

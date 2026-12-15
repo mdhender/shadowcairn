@@ -49,6 +49,12 @@ orders:
         with: "<bribe amount>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value $ALL."
         reason: The default for bribe amount is not True. tfix_order_additional_parameter gives gcd_USE_AS_MUCH_MONEY_AS_NEEDED, and every other order with a bribe amount describes this as $ALL.
 
+  TRN:
+    replace:
+      - find: "<maximum salary>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value 0."
+        with: "<maximum salary>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value $ALL."
+        reason: The default for maximum salary is not 0. myr_TRaiN reads it with gcd_USE_AS_MUCH_MONEY_AS_NEEDED, which Train treats as no limit, the value other orders call $ALL.
+
   ORSU:
     replace:
       - find: "finishing with a semicolon, like this:"

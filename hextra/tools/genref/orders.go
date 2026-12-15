@@ -45,6 +45,7 @@ type order struct {
 	Title, Slug, SyntaxOverride string
 	Summary                     string // for the index; by default the description's first sentence
 	Corrections                 []string
+	Notes                       string // hand-written Markdown from notes.yaml
 
 	// Constants lists, per parameter, the order-specific constants meant for it.
 	Constants []paramConstants
@@ -292,6 +293,10 @@ func orderPage(o *order, weight int) string {
 			}
 			fmt.Fprintf(&b, "- %s: %s\n", label, strings.Join(names, ", "))
 		}
+	}
+
+	if o.Notes != "" {
+		b.WriteString("\n## Notes\n\n" + o.Notes + "\n")
 	}
 
 	rows := [][2]string{

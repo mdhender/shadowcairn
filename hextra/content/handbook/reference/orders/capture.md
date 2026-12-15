@@ -22,6 +22,13 @@ If successful, there may be no need to sneak to away.
 
 `<preparation days>` the number of days spent doing this, default is 1 day
 
+## Notes
+
+A group can capture as well as a single character.
+Unlike `kidnap`, a capture goes ahead openly even if the captors are noticed on the way in.
+[Kidnap or capture]({{< relref "/handbook/explanation/warrants-justice-and-quests.md#kidnap-or-capture" >}}) explains the difference.
+<!-- source: Capture and Villain_Gets_Another_Person (msim_character_actions_criminal, Modules_2004_11_25_00) -->
+
 ## At a glance
 
 | | |

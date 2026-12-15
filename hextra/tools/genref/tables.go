@@ -346,7 +346,7 @@ A character's class level is how advanced the character is in their profession.
 
 func (src *sources) terrainPage() (string, error) {
 	rows, err := src.db.Query(`SELECT t.ds_terrain_type_name, COALESCE(t.ds_terrain_type_name_german, ''),
-			COALESCE(c.ds_terrain_type_category, ''), t.fi_terrain_type_category
+			COALESCE(c.ds_terrain_type_category, ''), t.fi_terrain_type_category, COALESCE(t.di_movement_cost, 0)
 		FROM tfix_terrain_type t
 		LEFT JOIN tfix_terrain_type_category c ON c.id_terrain_type_category = t.fi_terrain_type_category
 		WHERE t.id_terrain_type > 0
@@ -358,23 +358,33 @@ func (src *sources) terrainPage() (string, error) {
 	var b strings.Builder
 	frontMatter(&b, "Terrain", 80)
 	b.WriteString("\nThis page lists the terrain types, grouped by category.\n")
+	b.WriteString("The movement cost is added to the speed category of every traveler who pays terrain costs; [Movement and Travel](" +
+		relref("/handbook/explanation/movement.md#terrain") + ") explains how.\n")
 	category := -1
 	for rows.Next() {
 		var name, german, catName string
-		var cat int
-		if err := rows.Scan(&name, &german, &catName, &cat); err != nil {
+		var cat, cost int
+		if err := rows.Scan(&name, &german, &catName, &cat, &cost); err != nil {
 			return "", err
 		}
 		if cat != category {
 			category = cat
-			fmt.Fprintf(&b, "\n## %s\n\n| Terrain | German |\n|---|---|\n", capitalize(catName))
+			fmt.Fprintf(&b, "\n## %s\n\n| Terrain | German | Movement cost |\n|---|---|---|\n", capitalize(catName))
 		}
-		fmt.Fprintf(&b, "| %s | %s |\n", cell(name), cell(german))
+		fmt.Fprintf(&b, "| %s | %s | %s |\n", cell(name), cell(german), signed(cost))
 	}
 	return b.String(), rows.Err()
 }
 
 // sortedKeys is used to keep output deterministic.
+// signed writes a whole number with a true minus sign, as the explanation pages do.
+func signed(n int) string {
+	if n < 0 {
+		return "−" + strconv.Itoa(-n)
+	}
+	return strconv.Itoa(n)
+}
+
 func sortedKeys[V any](m map[string]V) []string {
 	keys := make([]string, 0, len(m))
 	for k := range m {

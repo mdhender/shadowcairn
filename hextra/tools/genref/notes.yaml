@@ -1,0 +1,114 @@
+# Hand-written notes for the order pages, added by tools/genref on every run.
+#
+# Keys are order names as players write them (tfix_order.ds_order_name), such
+# as visit_taverns; an unknown name stops the run. Each value is Markdown,
+# rendered under a "Notes" heading after the order's description and constants.
+# Write one sentence per line, link with relref, and give the source of
+# anything that is not obvious in an HTML comment.
+#
+# Notes add what the help text in tfix_order leaves out or gets wrong. Where the
+# engine and the help disagree, the note follows the engine; fixes to the help
+# text itself belong in corrections.yaml.
+
+capture:
+  |
+  A group can capture as well as a single character.
+  Unlike `kidnap`, a capture goes ahead openly even if the captors are noticed on the way in.
+  [Kidnap or capture]({{< relref "/handbook/explanation/warrants-justice-and-quests.md#kidnap-or-capture" >}}) explains the difference.
+  <!-- source: Capture and Villain_Gets_Another_Person (msim_character_actions_criminal, Modules_2004_11_25_00) -->
+
+create_group:
+  |
+  A leader who is not in a group, and whose new group is created where they are, joins it at once.
+  A leader who is already in a group, or who creates the group somewhere else, leads it from outside.
+  [Form a group]({{< relref "/guide/how-to/form-a-group.md" >}}) shows the orders that go with this one.
+  <!-- source: Create_Group (mstd_group, Modules_2004_11_25_00) calls Join_Group when the leader's location is the new group's location -->
+
+create_warrant:
+  |
+  The code lets only the character who rules a region put out a warrant there, and never on themselves.
+  Since the order has no routine, every warrant in the game came from the automatic causes in [Warrants, Justice and Quests]({{< relref "/handbook/explanation/warrants-justice-and-quests.md#where-warrants-come-from" >}}).
+  <!-- source: Create_Warrant, player-order branch (mstd_warrant_and_justice, Modules_2004_11_25_00); tfix_order CWAR has no ds_basic_routine -->
+
+exit_dungeon:
+  |
+  A character whose group is inside a dungeon can't leave alone: give the order to the group.
+  The party walks back to an exit it knows, room by room, so leaving can take some time, and the party can still meet things on the way.
+  <!-- source: myr_EXIt_Dungeon (cl_TEXT_EXIT_DUNGEON_CANNOT_SEPARATE_CHARACTER); Exit_Dungeon calls Dungeon_Main with the exit flag set (msim_dungeon_adventure) -->
+
+explore_dungeon:
+  |
+  The 2008 engine ignores `<max danger level>` and `<exit if time expires?>`: a party does not turn back when things get too dangerous, and stays inside when its time runs out.
+  If you leave them out, `<parley possible?>` and `<steal treasures?>` are `$YES`, and `<assassinate?>` is `$NO`.
+  The first `explore_dungeon` order stores the settings for the adventure, and later orders for the same party reuse them.
+  If you revoke the order, the party heads for the exit.
+  [Dungeons and Lairs]({{< relref "/handbook/explanation/dungeons-and-lairs.md" >}}) explains who goes in and how the adventure ends.
+  <!-- source: myr_EXplore_Dungeon (morg_player_order_code, Modules_2008_02_04_00) defaults; Dungeon_Main (msim_dungeon_adventure) never reads d_max_danger_level, and b_exit never takes the party out -->
+
+hire:
+  |
+  The hirer uses the best of their persuasion, negotiation and leadership/oratory skills; the help names only the first two.
+  Always give `<money amount>`, the monthly wage you offer: if you leave it empty, the offer is rejected.
+  You can hire an existing character, or give a character class to hire a new character of that class; see [Hiring and New Characters]({{< relref "/handbook/explanation/hiring.md" >}}).
+  <!-- source: Hire (msim_character_actions_diplomatic, Modules_2004_11_25_00): Multiple_Eff_Skill_Level(persuasion, negotiation, leadership/oratory); "do not allow a sum in d_offer_amount of gcd_USE_AS_MUCH_MONEY_AS_NEEDED" -->
+
+join_group:
+  |
+  A character who is already in a group must `leave_group` first.
+  Nobody can join a group that is inside a dungeon.
+  A character from another position, outside a military alliance with the group's leader, can't join a group whose `$ALLOW_CHARACTER_TRANSFER` setting is `$NO`; see `set_group_parameter`.
+  [Form a group]({{< relref "/guide/how-to/form-a-group.md" >}}) shows how to start a group.
+  <!-- source: Join_Group (msim_organizational_actions, Modules_2004_11_25_00): already in a group, group inside a dungeon, tkey_group.db_allow_character_transfer (1 for all but 2 of 19,819 groups in myr_nm_2008.sqlite) -->
+
+kidnap:
+  |
+  A group can kidnap as well as a single character.
+  A kidnapping fails at once if the kidnappers are noticed on the way in.
+  [Kidnap or capture]({{< relref "/handbook/explanation/warrants-justice-and-quests.md#kidnap-or-capture" >}}) explains the difference from `capture`.
+  <!-- source: myr_KIDNap accepts a group or a character as executor (morg_player_order_code, Modules_2008_02_04_00); Kidnap and Villain_Gets_Another_Person (msim_character_actions_criminal, Modules_2004_11_25_00) -->
+
+move:
+  |
+  A character or group that is already traveling can't start another `move`.
+  If you leave out `<prefer downstream?>` or `<prefer left stream?>`, the travelers have no preference, and an unclear fork in a river is taken at random.
+  `<pay tolls?>` is stored but never used.
+  `<night travel?>` set to `$NO` is broken in the 2008 engine: the party travels at speed category 0, 20 km a day.
+  [Movement and Travel]({{< relref "/handbook/explanation/movement.md" >}}) explains speeds, roads and rivers.
+  <!-- source: tfix_order MOV db_do_while_traveling = 0; myr_MOVe and Movement_Main (msim_movement): the stream options default to Null; ttc.paying_tolls is set and never read; Speed_Calculation exits its day/night loop at the night pass when night travel is refused -->
+
+move_to:
+  |
+  The help gives about 400 km on land and 1,000 km at sea; the engine's limits are 200 km over land and 500 km by sea or air, doubled for a habitation.
+  [Movement and Travel]({{< relref "/handbook/explanation/movement.md#knowing-the-way-move_to" >}}) explains when a traveler knows the way.
+  <!-- source: Knows_How_To_Move_To_Target (msim_character_actions): cn_KNOWS_MOVE_TARGET_MAX_DISTANCE_LAND = 200, _FLEET = 500, _FLYERS = 500, _HABITATION_FACTOR = 2 -->
+
+query_quest:
+  |
+  The `<quest>` parameter, a quest's number (also called a deed), does not pick out one quest in the code.
+  Without it, the report lists all of the giver's quests; with it, only those nobody has done yet.
+  <!-- source: Query_Quest (msim_quest, Modules_2004_11_25_00); see warrants-justice-and-quests.md -->
+
+train:
+  |
+  If you name no teacher, the characters train alone and pay nothing, so `<maximum salary>` matters only with a teacher.
+  The teacher can be a character, who must give a matching `teach` order, or a building such as a guild, which charges its own daily fee.
+  When the teacher is a building, leave `<maximum salary>` empty: the 2008 engine compares it with the number of training days, and stops the order if it is higher.
+  In the 2008 engine neither setting of `<as pure training time?>` counts calendar days, so days spent waiting or doing something else never use up the training.
+  `$NO` ends the training once the characters have spent the given number of days actually learning.
+  `$YES` ends it once the order has used that many days, or earlier once a pupil has gained as many experience points from it as the number of days.
+  <!-- source: myr_TRaiN (morg_player_order_code, Modules_2008_02_04_00): with no teacher it calls Train with gci_NO_GAME_OBJECT and Check_Further_Conditions sets the salary to 0; for a building it passes (d_maximum_salary, d_train_days) where Train expects (d_salary, d_maximum_salary), so "salary too high" fires when the maximum salary exceeds the days; the end test is d_training_time <= 0 Or (d_train_days <= 0 And b_pure_training_time), with d_training_time = total - IIf(pure, dn_exp_points, dn_time_spent) (changed 20.01.08) -->
+
+visit_building:
+  |
+  `<demand magic service?>` set to `$YES` asks the building for the spell or miracle it offers its visitors, such as healing.
+  Only temples, basilicas, cathedrals and cloisters offer one, as miracles, and only if the building has a miracle of its own.
+  In the 2008 game no building had one, so asking brought nothing.
+  If you leave `<money amount>` empty, the visitors spend what they need.
+  <!-- source: Visit_Building and Building_Demand_Effect (msim_character_actions_information, Modules_2004_11_25_00); tfix_building_type db_miracle_on_demand (types 6-9), db_spell_effect_on_demand (none); tkey_building fi_inherent_miracle and fi_inherent_spell_effect all 0 in myr_nm_2008.sqlite -->
+
+visit_taverns:
+  |
+  If you leave `<rumor significance>` empty, your characters listen for no rumors at all, though the help says `$LOCAL`.
+  Give a constant to hear rumors up to that significance; `$COSMIC` hears them all.
+  [Rumors and Stories]({{< relref "/handbook/explanation/rumors-and-stories.md" >}}) explains significance.
+  <!-- source: myr_Visit_TAVerns (morg_player_order_code, Modules_2008_02_04_00) reads the parameter with default 0; Visit_Taverns filters rumors only when l_rumor_significance > 0 -->

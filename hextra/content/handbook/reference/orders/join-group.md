@@ -40,6 +40,14 @@ This parameter is of type True/False ($YES/$NO).
 If you leave it empty it will take the default value False.
 If $YES the new group member can be appointed as leader (equivalent to appoint_leader order).
 
+## Notes
+
+A character who is already in a group must `leave_group` first.
+Nobody can join a group that is inside a dungeon.
+A character from another position, outside a military alliance with the group's leader, can't join a group whose `$ALLOW_CHARACTER_TRANSFER` setting is `$NO`; see `set_group_parameter`.
+[Form a group]({{< relref "/guide/how-to/form-a-group.md" >}}) shows how to start a group.
+<!-- source: Join_Group (msim_organizational_actions, Modules_2004_11_25_00): already in a group, group inside a dungeon, tkey_group.db_allow_character_transfer (1 for all but 2 of 19,819 groups in myr_nm_2008.sqlite) -->
+
 ## At a glance
 
 | | |

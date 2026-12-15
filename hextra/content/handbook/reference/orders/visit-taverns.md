@@ -60,6 +60,13 @@ These [order constants]({{< relref "/handbook/reference/order-constants.md" >}})
 
 - `<rumor significance>`: `$COSMIC`, `$GLOBAL`, `$LOCAL`, `$NATIONAL`, `$REGIONAL`
 
+## Notes
+
+If you leave `<rumor significance>` empty, your characters listen for no rumors at all, though the help says `$LOCAL`.
+Give a constant to hear rumors up to that significance; `$COSMIC` hears them all.
+[Rumors and Stories]({{< relref "/handbook/explanation/rumors-and-stories.md" >}}) explains significance.
+<!-- source: myr_Visit_TAVerns (morg_player_order_code, Modules_2008_02_04_00) reads the parameter with default 0; Visit_Taverns filters rumors only when l_rumor_significance > 0 -->
+
 ## At a glance
 
 | | |
