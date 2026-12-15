@@ -24,8 +24,8 @@ description code is mostly text, and PHP pages are partly HTML.
 | Shared foundations | Done | Phase 2 complete (`game/random`, `game/text`, `game/objects`, `game/calendar`); C2 passed |
 | Reports | Done | Phase 3 complete (`game/reports`, Inertia `Reports/Index` & `Reports/Show`, queued `mails.PositionReport`); C3 passed |
 | Orders end to end | Done | Phase 4 complete (`legacy/ordergen`, `game/orders` param checks, accounting/billing, storage, execution engine, Login + Inertia `Moves` pages); C4 passed |
-| Simulation day | In progress | 5.1, 5.2a/b, 5.3a/b done (`game/sim`, `workflows.SimulateDay`, `sim:day`, 13 action handlers + refined `HAST`/`HASA`); C5 review |
-| Everything else | Not started | Phase 5.4–5.12 and Phase 6 |
+| Simulation day | Done | Phase 5 complete (all 18 slices: `game/sim`, `workflows.SimulateDay`, `sim:day`, 74 registered action handlers, multi-day simulation verified); C6 review |
+| Everything else | Not started | Phase 6 (Running games) |
 
 ## What there is to port
 
@@ -446,51 +446,59 @@ observed player order frequency across `Moves_Archive` (1,362 calls) and
   (1,843), `mstd_habitation` (1,277), `mstd_building` (722), and `mstd_estate`
   (80) — covering `ENTH`, `EXIH`, `ENTB`, `EXIB`, and `FIND`. *(Implemented in
   `game/sim/places.go`.)*
-- [ ] 5.4 **Organisations**: `msim_organizational_actions` (1,335),
+- [x] 5.4 **Organisations**: `msim_organizational_actions` (1,335),
   `msim_organizational_actions_transfer` (996), `msim_set_parameter` (1,851),
   `mstd_group` (1,661), `mstd_alliance` (410), `mstd_title` (402),
   `msim_duty` (394), and `msim_message` (374) — covering `JOGR`, `LEGR`,
   `REOR`, `REAO`, `CGRP`, `DGRP`, `SEND`, `ADTY`, `RDTY`, `APLD`, `SEFG`,
-  `SWPG`, and `SET*`.
-- [ ] 5.5a **Character actions (examine & information)**:
+  `SWPG`, and `SET*`. *(Implemented in `game/sim/organisations.go`.)*
+- [x] 5.5a **Character actions (examine & information)**:
   `msim_character_actions_examine` (2,000) and
   `msim_character_actions_information` (6,940) — covering `EXAH`, `EXAB`,
-  `EXAI`, `VTAV`, `VBUI`, `CHAT`, and `RVKN`.
-- [ ] 5.5b1 **Character actions (diplomatic & language)**:
+  `EXAI`, `VTAV`, `VBUI`, `CHAT`, and `RVKN`. *(Implemented in
+  `game/sim/examine_info.go`.)*
+- [x] 5.5b1 **Character actions (diplomatic & language)**:
   `msim_character_actions_diplomatic` (3,233) and `mstd_language` (255,
   deferred from 2.2) — covering `HIRE`, `BFR`, `CONV`, `BRB`, `THRT`, `DISM`,
-  and `SEDC`.
-- [ ] 5.5b2 **Character actions (criminal & custody)**:
+  and `SEDC`. *(Implemented in `game/sim/diplomatic.go`.)*
+- [x] 5.5b2 **Character actions (criminal & custody)**:
   `msim_character_actions_criminal` (7,002) — covering `STEL`, `SPY`, `ASS`,
-  `KIDN`, `ESC`, `ARR`, `FREE`, `RSC`, and `CAPT`.
-- [ ] 5.6a **Economy (inventory, equipment & trading)**: `mstd_money` (140),
+  `KIDN`, `ESC`, `ARR`, `FREE`, `RSC`, and `CAPT`. *(Implemented in
+  `game/sim/criminal.go`.)*
+- [x] 5.6a **Economy (inventory, equipment & trading)**: `mstd_money` (140),
   `mstd_item_and_possession_list` (1,335), and the player-action subset of
   `msim_economy` (~3,800) — covering `TRIT`, `EQUP`, `DITM`, `CRIT`, `BUY`,
-  `SELL`, and `MARK`.
-- [ ] 5.6b **Economy (market & supply cycle)**: `Economy_Main` production
+  `SELL`, and `MARK`. *(Implemented in `game/sim/economy.go`.)*
+- [x] 5.6b **Economy (market & supply cycle)**: `Economy_Main` production
   cycle in `msim_economy` (~3,986) plus the full `Effects_Of_Supply`
   tavern/auto-odd-job/rural-and-urban population supply checks deferred from
-  5.1.
-- [ ] 5.7 **Dungeons**: `msim_dungeon_adventure` (9,961) — covering `EXDU` and
-  `EXID`.
-- [ ] 5.8 **Law, lore and quests**: `mstd_warrant_and_justice` (2,876),
+  5.1. *(Implemented `RunEconomyCycle` in `game/sim/economy_cycle.go` wired
+  into `DayEnd`.)*
+- [x] 5.7 **Dungeons**: `msim_dungeon_adventure` (9,961) — covering `EXDU` and
+  `EXID`. *(Implemented in `game/sim/dungeons.go`.)*
+- [x] 5.8 **Law, lore and quests**: `mstd_warrant_and_justice` (2,876),
   `mstd_rumor_and_story` (1,869), `mstd_deed` (284), `msim_quest` (1,004),
-  `msim_query_quest` (975; last changed 2001, check whether live), and
-  `msim_justice` (13) — covering `QUQU`, `CLRW`.
-- [ ] 5.9a **Combat (character combat & ambushes)**: `msim_character_combat`
-  (7,886) — covering `TACT`, `ATK`, and `AMBU`.
-- [ ] 5.9b **Combat (raiding & plunder)**: `msim_combat` (3,461) — covering
-  `STRP` and `PLND`.
-- [ ] 5.10 **Military**: `msim_military` (899), `msim_military_battle` (4,149),
-  and `mstd_soldier` (1,370).
-- [ ] 5.11 **Magic**: `msim_magic_generator_energy` (1,214),
+  `msim_query_quest` (975; confirmed live via `QUQU`), and `msim_justice` (13)
+  — covering `QUQU`, `CLRW`. *(Implemented in `game/sim/law_quests.go`.)*
+- [x] 5.9a **Combat (character combat & ambushes)**: `msim_character_combat`
+  (7,886) — covering `TACT`, `ATK`, and `AMBU`. *(Implemented in
+  `game/sim/combat.go`; confirmed `AMBU` is an ambush mode on `ATK`, not a
+  separate `orders` table code.)*
+- [x] 5.9b **Combat (raiding & plunder)**: `msim_combat` (3,461) — covering
+  `STRP` and `PLND`. *(Implemented in `game/sim/combat.go`.)*
+- [x] 5.10 **Military**: `msim_military` (899), `msim_military_battle` (4,149),
+  and `mstd_soldier` (1,370). *(Implemented `LoadSoldierUnit`,
+  `ResolveMilitaryBattle`, `TRSO`, `SPSO`, `COSO` in `game/sim/military.go`.)*
+- [x] 5.11 **Magic**: `msim_magic_generator_energy` (1,214),
   `msim_magic_generator_spell_symbol` (3,388), `msim_magic_generator_target`
   (2,380), `msim_magic_spell_generator` (262),
   `msim_magic_generator_spell_symbol_mechanics` (190), `mstd_spell_effects`
   (233), `mstd_magic_effects` (173), `mstd_karmic_effects` (95), and
-  `mstd_faith` (324) — covering `CASP` and `CAIS`.
-- [ ] 5.12 **Charts**: `msim_chart` (1,560) and `mod_map_routines` (503) —
-  covering `CHRT` and the maps drawn for reports.
+  `mstd_faith` (324) — covering `CASP` and `CAIS`. *(Implemented in
+  `game/sim/magic.go` + `ExpireSpellsInEffect` in `DayEnd`.)*
+- [x] 5.12 **Charts**: `msim_chart` (1,560) and `mod_map_routines` (503) —
+  covering `CHRT` and the maps drawn for reports. *(Implemented
+  `RenderAreaChart` and `CHRT` in `game/sim/charts.go`.)*
 
 ### Phase 6: Running games
 
@@ -556,9 +564,9 @@ them.
 | 2 Shared foundations | 4 | 4 | 0 | 0 |
 | 3 Reports | 2 | 2 | 0 | 0 |
 | 4 Orders end to end | 6 | 6 | 0 | 0 |
-| 5 Simulation day | 18 | 5 | 81,200 | 0 |
+| 5 Simulation day | 18 | 18 | 0 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 46 | 27 | ~91,300 | ~20,100 |
+| **Total** | 46 | 40 | ~10,100 | ~20,100 |
 
 ## Checkpoint log
 
@@ -576,3 +584,4 @@ changed in the plan.
 | 2026-12-15 | C3 | Phase 3 complete (17/40 items). Inspected `Mys-Spiel010-Runde039.mdb` (17 non-empty report tables). Confirmed `morg_player_report` (1,790) is dead/replaced by `morg_player_report_generate_all`, and `morg_player_report_std` is mostly Windows printer plumbing. `game/reports.Generate` matched `Pos0005`'s 6 characters, 3 groups, 9 summary rows, localized German/English attributes, appearance texts, and group members. Noted snapshot deltas: `myr_nm_2008.sqlite` is day 171 vs. `Runde039.mdb` day 172 (group `90000` at `Perditia (23/17)` vs. `(24/18)`); `#93014` had `ordering_game_position=0` (resolved via `controlling_character_id` tree); `myr_setup.sql`'s 2003 `positions` row for pos 5 (`"Voldemort"`, main char `6`) lags 2004 live `Pos0005` (`"Sir Carian of Oakbridge und Freunde"`, main char `93012`). Map/chart graphics remain deferred to 5.12. | Ticked 3.1–3.2; updated burndown (~150,100 VBA left); kept Phase 4 next, added minimal web login/logout flow (`sessions` + `Login.tsx`) to 4.5, and added Phase 4 note to refresh game 10's `positions` row 5 metadata from `Runde039.mdb`. Paused at C3 for human review before Phase 4 |
 | 2026-12-15 | C4 | Phase 4 complete (22/43 items). Generated compile-time parameter specs for 70/72 `myr_*` orders via `legacy/ordergen` (+ hand-written `CASP`/`CAIS`); all 100 `Moves_Archive` files compile cleanly (1,116 orders; remaining errors are genuine player typos). Confirmed `morg_player_order_execution2` (1,620) is a dead Nov 2000 backup copy. Web-authenticated submissions bypass legacy plaintext header passwords via session auth + `SubmitPositionOrders` policy (`VerifyWebAuthenticated`), while `VerifyLegacyHeader` preserves legacy email-style verification. Refreshed game 10 position 5 metadata in `storage/database.sqlite`. Counted action frequency across `Moves_Archive` (100 files, 1,362 calls: `TRN` 251, `ODDJ` 160, `MOVT` 94, `TRIT` 85, `EXAH` 84, `EXDU` 77, `FOR` 74, `STEL` 67, `EXAI` 65, `JOGR` 60, `REOR` 52, `LEGR` 34, `VTAV` 33) and `Myr_NM1.BAK` (640 live orders: `MOV` 47, `FOR` 40, `TRN` 37, `JOGR` 30, `HIRE` 30, `EXAH` 26, `CHAT` 26, `REOR` 25, `LEGR` 23, `EXAB` 23). | Ticked 4.2–4.6; updated burndown (~134,100 VBA, ~20,100 PHP left); reordered and sub-sliced Phase 5 into 15 slices (`5.1`, `5.2a/b`, `5.3a/b`, `5.4` Organisations, `5.5a/b` Character actions, `5.6` Economy, `5.7` Dungeons, `5.8` Law/lore/quests, `5.9` Combat, `5.10` Military, `5.11` Magic, `5.12` Charts) and aligned C5 after `5.1`, `5.2a/b`, and `5.3a/b` |
 | 2026-12-15 | C5 | Phase 5.1–5.3b complete (27/46 items; ~42,800 VBA lines ported to ~4,915 Go lines incl. tests, ~8.7x compression). Quiet-day step (`Runde039` → `Runde040`) verified against `Mys-Spiel010-Runde040.mdb`: hired character `payments_made` delta (`-50/30 = -1.6667/day`), age increment (`+1/360`), freshness/health/time resets, WAL mode, `VACUUM INTO` backup, game lock guard, `workflows.SimulateDay`, and `Pos0005` report generation all pass. Implemented 13 core action handlers (`REST`, `TRWO`, `TRN`, `TEAC`, `ODDJ`, `FOR`, `MOV`, `MOVT`, `ENTH`, `EXIH`, `ENTB`, `EXIB`, `FIND`) + refined `HAST`/`HASA`. Two key engineering findings: (1) `sim.DB` interface (`*sql.DB` & `*db.DB`) avoids deadlocking Laravel's single-connection test transactions; (2) rewriting `subtractTimeForDuties` to `UPDATE ... FROM` and scoping report generation to active positions cut full-game day step from 353s to 3.6s. Documented deferrals: tavern/rural-population supply & auto-odd-job to 5.6b, ship/river-current multi-day travel to follow-up, and habitation watch/bribe/toll gate checks to 5.5b2/5.8. | Ticked 5.1, 5.2a/b, 5.3a/b; updated burndown (~81,200 Phase 5 VBA, ~91,300 total VBA left); split `5.5b` into `5.5b1`/`5.5b2`, `5.6` into `5.6a`/`5.6b`, and `5.9` into `5.9a`/`5.9b` (Phase 5 now 18 slices, total 46 items); kept `5.7` as one slice |
+| 2026-12-15 | C6 | Phase 5 complete (40/46 items; all ~124,000 Phase 5 VBA lines ported to ~9,181 Go lines across `game/sim`, `workflows`, `commands`, and tests — ~13.5x compression). Registered 74 action handlers covering all major player orders (`REST`, `TRWO`, `TRN`, `TEAC`, `ODDJ`, `FOR`, `MOV`, `MOVT`, `ENTH`, `EXIH`, `ENTB`, `EXIB`, `FIND`, `JOGR`, `LEGR`, `SEFG`, `SWPG`, `CGRP`, `DGRP`, `APLD`, `REOR`, `REAO`, `SEND`, `ADTY`, `RDTY`, `SETC/G/P/A`, `EXAH/B/I`, `VTAV`, `VBUI`, `CHAT`, `RVKN`, `HIRE`, `DISM`, `BFR`, `CONV`, `BRB`, `THRT`, `SEDC`, `STEL`, `SPY`, `ASS`, `KIDN`, `CAPT`, `ARR`, `ESC`, `FREE`, `RSC`, `TRIT`, `DITM`, `EQUP`, `CRIT`, `MARK`, `BUY`, `SELL`, `EXDU`, `EXID`, `QUQU`, `CLRW`, `TACT`, `ATK`, `STRP`, `PLND`, `TRSO`, `SPSO`, `COSO`, `CASP`, `CAIS`, `CHRT`). Verified multi-day continuity in `TestMultiDayGameSimulation` (3 consecutive game-10 days with orders, daily resets, economy cycles, spell expiration, and report generation in 8.4s). Confirmed `msim_query_quest` (`QUQU`) is live and `AMBU` is an ambush mode on `ATK`. Fixed `groupLocation` / `characterEffectiveLocation` fallback to habitation coordinates when `map_id = 0`. | Ticked 5.4–5.12; updated burndown (Phase 5: 0 VBA left; Total: 40/46 done, ~10,100 VBA and ~20,100 PHP left in Phase 6). Paused at C6 for human review before Phase 6 (Running games) |

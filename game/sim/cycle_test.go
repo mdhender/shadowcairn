@@ -219,3 +219,49 @@ func TestQuietDayStepMatchesRunde040Oracle(t *testing.T) {
 		t.Errorf("unexpected Pos0005 report counts: chars=%d groups=%d", len(rpt.Characters), len(rpt.Groups))
 	}
 }
+
+func TestMultiDayGameSimulation(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+	now := time.Date(2004, 11, 22, 0, 5, 0, 0, time.UTC)
+
+	// Schedule orders across 3 consecutive days (172, 173, 174).
+	_, err := db.ExecContext(ctx, `
+		INSERT INTO scheduled_orders (
+			game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+			module_day, retries_left, repeats_left, default_urgency,
+			condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+			failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+		) VALUES
+		(10, 99991, 5, 'FOR',  0, 0, 172, 0, 0, 0, '', 'FOR(172,0,0,"c#93015",0.5)', 0, 3, 0, 0, 0, 0),
+		(10, 99992, 5, 'ODDJ', 0, 0, 173, 0, 0, 0, '', 'ODDJ(173,0,0,"c#93013",0.5)', 0, 3, 0, 0, 0, 0),
+		(10, 99993, 5, 'REST', 0, 0, 174, 0, 0, 0, '', 'REST(174,0,0,"c#93012",0.5)', 0, 3, 0, 0, 0, 0)
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for day := 172; day <= 174; day++ {
+		res, err := RunDay(ctx, db, CycleOptions{
+			GameID:            10,
+			SeedOverride:      int64(day * 100),
+			SkipBackup:        true,
+			ReportPositionIDs: []int64{5},
+			Now:               now.Add(time.Duration(day-172) * 24 * time.Hour),
+		})
+		if err != nil {
+			t.Fatalf("RunDay(%d): %v", day, err)
+		}
+		if res.ModuleDate != day {
+			t.Errorf("RunDay(%d) ModuleDate = %d", day, res.ModuleDate)
+		}
+		if res.Orders.Executed != 1 {
+			t.Errorf("RunDay(%d) Orders.Executed = %d, want 1", day, res.Orders.Executed)
+		}
+	}
+
+	st, err := LoadGameStatus(ctx, db, 10)
+	if err != nil || st.CurrentModuleDate != 174 || st.SimulationStatusID != StatusIdle {
+		t.Errorf("final game status = (%+v, %v), want day=174 idle", st, err)
+	}
+}
