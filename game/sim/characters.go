@@ -403,6 +403,13 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("ESC", makeEscapeAction(rng))
 	exec.Register("FREE", ActionFree)
 	exec.Register("RSC", makeRescueAction(rng))
+	exec.Register("TRIT", ActionTransferItem)
+	exec.Register("DITM", ActionDestroyItem)
+	exec.Register("EQUP", ActionEquip)
+	exec.Register("CRIT", ActionCraftItem)
+	exec.Register("MARK", ActionMarketPrices)
+	exec.Register("BUY", ActionBuy)
+	exec.Register("SELL", ActionSell)
 }
 
 // ActionRest implements myr_REST / msim_character_actions_healing.Rest.
