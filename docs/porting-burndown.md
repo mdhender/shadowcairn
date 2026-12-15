@@ -258,7 +258,7 @@ the test that says it is done.
   `trel_setup_*` tables, loaded from the export. *Done when:* `game/orders`
   builds its catalog from the application database instead of from the
   export.
-- [ ] 1.3 **World import** (`legacy/importgame`). Loads one game's `tkey_`,
+- [x] 1.3 **World import** (`legacy/importgame`). Loads one game's `tkey_`,
   `trel_` and `tdta_` rows from the export into the application database.
   *Done when:* game 10 imports, and the row counts match the export.
 - [ ] 1.4 **Setup data import** (`legacy/setupdump`). Reads the MySQL dump
@@ -485,13 +485,13 @@ them.
 | Phase | Items | Done | VBA left | PHP left |
 |---|---:|---:|---:|---:|
 | 0 Recover the data | 3 | 3 | 0 | 0 |
-| 1 Data foundation | 7 | 2 | (schema and data) | (schema and data) |
+| 1 Data foundation | 7 | 3 | (schema and data) | (schema and data) |
 | 2 Shared foundations | 4 | 0 | 18,600 | 0 |
 | 3 Reports | 2 | 0 | 9,000 | 0 |
 | 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
 | 5 Simulation day | 12 | 0 | 123,700 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 6 | ~177,000 | ~21,200 |
+| **Total** | 40 | 7 | ~177,000 | ~21,200 |
 
 ## Checkpoint log
 
