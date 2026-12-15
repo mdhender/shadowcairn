@@ -97,6 +97,13 @@ If the leader refuses, the whole group stays out; otherwise refusers are taken b
 On later levels each new level asks for a routine loyalty check, and a level that has been explored before needs none.
 
 A member who is larger than 1.2 times the level size can't enter that level.
+Otherwise there is no limit on how many characters go in.
+
+Soldiers take no part in a dungeon adventure.
+A group's soldier units stay in the group and aren't left at the entrance, but the adventure counts only its characters.
+Soldiers don't fight, search or carry anything, and they don't count toward the leave-behind limit.
+
+<!-- source: msim_dungeon_adventure (newest snapshot) never mentions soldiers. Read_Group_Data reads members only from tkey_character; Group_Enters_Dungeon checks and relocates only characters, and divides by the number of characters for dn_max_leave_behind; Leave_Group_Possesions_Behind moves items, not soldier units, to the cache group. No member limit exists; the 1.2 rule is the only size check. The FAQ.txt answer ("we will also soon enable this for soldiers too", "only about groups of 15-20 people or so can enter dungeons") was never implemented. -->
 
 {{< callout type="info" >}}
 A lone character has no cache group, so it can't leave anything or anyone at the entrance.
