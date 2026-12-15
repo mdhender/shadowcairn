@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -131,11 +133,16 @@ func ActionJoinGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 			grp.MapID, grp.X, grp.Y, grp.MapID, grp.X, grp.Y, gameID, joinID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		c, _ := LoadCharacterState(ctx, db, gameID, joinID)
-		_ = insertCharacterEventReport(ctx, db, gameID, joinID, env.Executor.Day,
+		c, err := LoadCharacterState(ctx, db, gameID, joinID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := insertCharacterEventReport(ctx, db, gameID, joinID, env.Executor.Day,
 			fmt.Sprintf("%s joined group %s (#%d).", c.NameEN, grp.NameEN, grp.ID),
 			fmt.Sprintf("%s schloss sich der Gruppe %s (Nr. %d) an.", c.NameDE, grp.NameDE, grp.ID),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	case int(objects.Group):
 		if joinID == groupID {
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "group cannot join itself"}
@@ -173,7 +180,10 @@ func ActionLeaveGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 		if err != nil || c.GroupID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "character is not in a group"}
 		}
-		gm, gx, gy, gh, gb, _ := groupLocation(ctx, db, gameID, c.GroupID)
+		gm, gx, gy, gh, gb, err := groupLocation(ctx, db, gameID, c.GroupID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if gm <= 0 {
 			gm, gx, gy, gh, gb = c.MapID, c.XCoord, c.YCoord, c.HabitationID, c.BuildingID
 		}
@@ -188,10 +198,12 @@ func ActionLeaveGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 		`, gm, gx, gy, gm, gx, gy, gh, gh, gb, gb, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s left group #%d.", c.NameEN, c.GroupID),
 			fmt.Sprintf("%s verließ Gruppe Nr. %d.", c.NameDE, c.GroupID),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	case int(objects.Group):
 		if _, err := db.ExecContext(ctx, `UPDATE groups SET parent_group_id = 0 WHERE game_id = ? AND id = ?`, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -223,7 +235,10 @@ func ActionSeparateFromGroup(ctx context.Context, env *orders.ExecEnv, args []or
 
 	switch memberType {
 	case int(objects.Character):
-		gm, gx, gy, gh, gb, _ := groupLocation(ctx, db, gameID, groupID)
+		gm, gx, gy, gh, gb, err := groupLocation(ctx, db, gameID, groupID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		res, err := db.ExecContext(ctx, `
 			UPDATE characters
 			SET group_id = 0, soul_in_group_id = 0,
@@ -322,12 +337,16 @@ func ActionCreateGroup(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	`, gameID, nextID, founderID, parentID, habID, bldID, mapID, x, y, name, name, env.PositionID, gameID, gameID); err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
-	_, _ = db.ExecContext(ctx, `UPDATE characters SET group_id = ?, soul_in_group_id = ? WHERE game_id = ? AND id = ?`, nextID, nextID, gameID, founderID)
+	if _, err := db.ExecContext(ctx, `UPDATE characters SET group_id = ?, soul_in_group_id = ? WHERE game_id = ? AND id = ?`, nextID, nextID, gameID, founderID); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 
-	_ = insertCharacterEventReport(ctx, db, gameID, founderID, env.Executor.Day,
+	if err := insertCharacterEventReport(ctx, db, gameID, founderID, env.Executor.Day,
 		fmt.Sprintf("%s founded group %s (#%d).", founder.NameEN, name, nextID),
 		fmt.Sprintf("%s gründete die Gruppe %s (Nr. %d).", founder.NameDE, name, nextID),
-	)
+	); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: founderID}
 }
 
@@ -352,7 +371,7 @@ func ActionDissolveGroup(ctx context.Context, env *orders.ExecEnv, args []orders
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "group not found"}
 	}
 
-	_, _ = db.ExecContext(ctx, `
+	if _, err := db.ExecContext(ctx, `
 		UPDATE characters
 		SET group_id = 0, soul_in_group_id = 0,
 		    body_map_id = ?, body_x_coord_id = ?, body_y_coord_id = ?,
@@ -360,8 +379,12 @@ func ActionDissolveGroup(ctx context.Context, env *orders.ExecEnv, args []orders
 		    habitation_id = ?, soul_in_habitation_id = ?,
 		    building_id = ?, soul_in_building_id = ?
 		WHERE game_id = ? AND group_id = ?
-	`, grp.MapID, grp.X, grp.Y, grp.MapID, grp.X, grp.Y, grp.HabitationID, grp.HabitationID, grp.BuildingID, grp.BuildingID, gameID, groupID)
-	_, _ = db.ExecContext(ctx, `UPDATE groups SET parent_group_id = 0 WHERE game_id = ? AND parent_group_id = ?`, gameID, groupID)
+	`, grp.MapID, grp.X, grp.Y, grp.MapID, grp.X, grp.Y, grp.HabitationID, grp.HabitationID, grp.BuildingID, grp.BuildingID, gameID, groupID); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if _, err := db.ExecContext(ctx, `UPDATE groups SET parent_group_id = 0 WHERE game_id = ? AND parent_group_id = ?`, gameID, groupID); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if _, err := db.ExecContext(ctx, `DELETE FROM groups WHERE game_id = ? AND id = ?`, gameID, groupID); err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
@@ -486,10 +509,12 @@ func ActionSendMessage(ctx context.Context, env *orders.ExecEnv, args []orders.V
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "recipient not found"}
 	}
 
-	_ = insertCharacterEventReport(ctx, db, gameID, recipientID, env.Executor.Day,
+	if err := insertCharacterEventReport(ctx, db, gameID, recipientID, env.Executor.Day,
 		fmt.Sprintf("Message from %s to %s: %s", sender.NameEN, recip.NameEN, msgText),
 		fmt.Sprintf("Nachricht von %s an %s: %s", sender.NameDE, recip.NameDE, msgText),
-	)
+	); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: senderID}
 }
 
@@ -585,11 +610,15 @@ func ActionRelieveDuty(ctx context.Context, env *orders.ExecEnv, args []orders.V
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "assignee does not belong to position"}
 	}
 
+	var err error
 	switch objType {
 	case int(objects.Character):
-		_, _ = db.ExecContext(ctx, `DELETE FROM character_duties WHERE game_id = ? AND character_id = ?`, gameID, objID)
+		_, err = db.ExecContext(ctx, `DELETE FROM character_duties WHERE game_id = ? AND character_id = ?`, gameID, objID)
 	case int(objects.Group):
-		_, _ = db.ExecContext(ctx, `DELETE FROM group_duties WHERE game_id = ? AND group_id = ?`, gameID, objID)
+		_, err = db.ExecContext(ctx, `DELETE FROM group_duties WHERE game_id = ? AND group_id = ?`, gameID, objID)
+	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: objType, ExecutorID: objID}
 }
@@ -612,23 +641,25 @@ func ActionSetCharacterParam(ctx context.Context, env *orders.ExecEnv, args []or
 	for i := idx + 1; i+1 < len(args); i += 2 {
 		paramID := args[i].Int64()
 		val := args[i+1]
+		var err error
 		switch paramID {
 		case 1: // allow_item_transfer
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET allow_item_transfer = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, charID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE characters SET allow_item_transfer = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, charID)
 		case 2: // traveling_incognito
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET traveling_incognito = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, charID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE characters SET traveling_incognito = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, charID)
 		case 3: // detailed_report
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET detailed_report = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, charID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE characters SET detailed_report = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, charID)
 		case 4: // applying_stealth
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET applying_stealth = ? WHERE game_id = ? AND id = ?`, val.Float64(), gameID, charID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE characters SET applying_stealth = ? WHERE game_id = ? AND id = ?`, val.Float64(), gameID, charID)
 		case 5: // combat_tactic_id
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET combat_tactic_id = ? WHERE game_id = ? AND id = ?`, val.Int64(), gameID, charID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE characters SET combat_tactic_id = ? WHERE game_id = ? AND id = ?`, val.Int64(), gameID, charID)
+		default:
+			continue
 		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		applied++
 	}
 	if applied == 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID}
@@ -654,23 +685,25 @@ func ActionSetGroupParam(ctx context.Context, env *orders.ExecEnv, args []orders
 	for i := idx + 1; i+1 < len(args); i += 2 {
 		paramID := args[i].Int64()
 		val := args[i+1]
+		var err error
 		switch paramID {
 		case 1: // allow_character_transfer
-			_, _ = db.ExecContext(ctx, `UPDATE groups SET allow_character_transfer = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, groupID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE groups SET allow_character_transfer = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, groupID)
 		case 2: // allow_item_transfer
-			_, _ = db.ExecContext(ctx, `UPDATE groups SET allow_item_transfer = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, groupID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE groups SET allow_item_transfer = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, groupID)
 		case 3: // allow_soldier_transfer
-			_, _ = db.ExecContext(ctx, `UPDATE groups SET allow_soldier_transfer = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, groupID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE groups SET allow_soldier_transfer = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, groupID)
 		case 4: // applying_stealth
-			_, _ = db.ExecContext(ctx, `UPDATE groups SET applying_stealth = ? WHERE game_id = ? AND id = ?`, val.Float64(), gameID, groupID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE groups SET applying_stealth = ? WHERE game_id = ? AND id = ?`, val.Float64(), gameID, groupID)
 		case 5: // group_name
-			_, _ = db.ExecContext(ctx, `UPDATE groups SET group_name = ?, group_name_german = ? WHERE game_id = ? AND id = ?`, val.String(), val.String(), gameID, groupID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE groups SET group_name = ?, group_name_german = ? WHERE game_id = ? AND id = ?`, val.String(), val.String(), gameID, groupID)
+		default:
+			continue
 		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		applied++
 	}
 	if applied == 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Group), ExecutorID: groupID}
@@ -691,17 +724,21 @@ func ActionSetPositionParam(ctx context.Context, env *orders.ExecEnv, args []ord
 	for i := idx; i+1 < len(args); i += 2 {
 		paramID := args[i].Int64()
 		val := args[i+1]
+		var err error
 		switch paramID {
 		case 1:
-			_, _ = db.ExecContext(ctx, `UPDATE positions SET default_retries = ? WHERE game_id = ? AND id = ?`, val.Int64(), gameID, env.PositionID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE positions SET default_retries = ? WHERE game_id = ? AND id = ?`, val.Int64(), gameID, env.PositionID)
 		case 2:
-			_, _ = db.ExecContext(ctx, `UPDATE positions SET default_order_urgency = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, env.PositionID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE positions SET default_order_urgency = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, env.PositionID)
 		case 3:
-			_, _ = db.ExecContext(ctx, `UPDATE positions SET alternative_language = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, env.PositionID)
-			applied++
+			_, err = db.ExecContext(ctx, `UPDATE positions SET alternative_language = ? WHERE game_id = ? AND id = ?`, boolToInt(val.Bool()), gameID, env.PositionID)
+		default:
+			continue
 		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		applied++
 	}
 	if applied == 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful}
@@ -723,7 +760,9 @@ func ActionSetAccountParam(ctx context.Context, env *orders.ExecEnv, args []orde
 	applied := 0
 	for i := idx; i+1 < len(args); i += 2 {
 		if args[i].Int64() == 1 {
-			_, _ = db.ExecContext(ctx, `UPDATE accounts SET allow_holiday_substitute = ? WHERE id = ?`, boolToInt(args[i+1].Bool()), acctID)
+			if _, err := db.ExecContext(ctx, `UPDATE accounts SET allow_holiday_substitute = ? WHERE id = ?`, boolToInt(args[i+1].Bool()), acctID); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			applied++
 		}
 	}

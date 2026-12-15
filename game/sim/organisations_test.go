@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"app/game/orders"
@@ -67,5 +68,46 @@ func TestOrganisationOrders(t *testing.T) {
 	var status int
 	if err := db.QueryRowContext(ctx, `SELECT order_execution_status_id FROM scheduled_orders WHERE game_id=10 AND id=99410`).Scan(&status); err != nil || status != orders.StatusRevoked {
 		t.Errorf("order 99410 status = %d (err=%v), want StatusRevoked", status, err)
+	}
+}
+
+func TestOrganisationOrdersReportDatabaseErrors(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+
+	_, err := db.ExecContext(ctx, `
+		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
+		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
+		CREATE TRIGGER fail_character_updates BEFORE UPDATE ON characters
+		BEGIN SELECT RAISE(ABORT, 'characters are read-only'); END;
+		INSERT INTO scheduled_orders (
+			game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+			module_day, retries_left, repeats_left, default_urgency,
+			condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+			failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+		) VALUES
+		(10, 99501, 5, 'SEND', 0, 0, 172, 0, 0, 0, '', 'SEND(172,0,0,"c#93012","c#93015","Meet at dawn")', 0, 3, 0, 0, 0, 0),
+		(10, 99502, 5, 'SETC', 0, 0, 172, 0, 0, 0, '', 'SETC(172,0,0,"c#93012",1,1)', 0, 3, 0, 0, 0, 0)
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cat, err := orders.LoadCatalog(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := orders.NewExecutor(cat, db, 10, 172)
+	RegisterAllActions(exec, random.NewSeeded(505))
+
+	summary, err := exec.ExecuteDay(ctx)
+	if err != nil {
+		t.Fatalf("ExecuteDay: %v", err)
+	}
+	for oid, want := range map[int64]string{99501: "reports are read-only", 99502: "characters are read-only"} {
+		res := summary.Results[oid]
+		if res.Status != orders.StatusSystemError || !strings.Contains(res.Message, want) {
+			t.Errorf("order %d result = %+v, want StatusSystemError mentioning %q", oid, res, want)
+		}
 	}
 }
