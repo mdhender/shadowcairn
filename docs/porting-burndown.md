@@ -1,4 +1,22 @@
-# Porting burndown
+# Porting burndown (RETIRED)
+
+> **Status: Retired on 2026-12-15 at Checkpoint C7.** All 46 planned items were
+> ticked as an end-to-end vertical-slice port of Mysticora's architecture,
+> database schema, order compiler, reports, simulation framework, setup system,
+> GM tools, and web endpoints. However, C7 review identified two major gaps
+> that belong in a dedicated follow-up plan:
+>
+> 1. **Public website / home page:** `/` still renders the default Laravel
+>    starter `Welcome.tsx` instead of the Mysticora site, and legacy content
+>    from `myr_website.sql.zip` / static HTML pages was not imported.
+> 2. **Simulation mechanics parity:** Phase 5 (`game/sim`, ~9,028 Go lines vs.
+>    ~124,000 VBA lines) implemented simplified approximations for many complex
+>    subsystems (dungeons, combat, military, magic, training/teachers, loyalty,
+>    class-level recalculation, and seasonal effects) rather than full
+>    rule-for-rule ports of the legacy VBA.
+>
+> Do not add new work to this file; track parity and website completion in a
+> new plan.
 
 This is the plan for porting Mysticora from Channing's Access/VBA and SQL
 Server 2000 system to this Laravel for Go application. It also tracks
