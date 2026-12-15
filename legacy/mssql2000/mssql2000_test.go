@@ -116,6 +116,42 @@ func TestDecodeKeys(t *testing.T) {
 	}
 }
 
+func TestReadLOBSmallRoot(t *testing.T) {
+	// Build a minimal TextMix page containing an 84-byte SMALL_ROOT record
+	// (20-byte header + 28-byte payload, matching SQL Server 2000 layout).
+	payload := []byte("used for Set_Group_Parameter")
+	rec := make([]byte, 84)
+	rec[0] = byte(RecordBlobFragment) << 1
+	binary.LittleEndian.PutUint16(rec[2:], 84) // record length
+	binary.LittleEndian.PutUint16(rec[12:], blobSmallRoot)
+	binary.LittleEndian.PutUint16(rec[14:], uint16(len(payload)))
+	// rec[16:20] are 4 zero bytes of small-root header padding.
+	copy(rec[20:], payload)
+
+	page := make([]byte, PageSize)
+	const off = 96
+	copy(page[off:], rec)
+	// Slot 0 offset is stored in the last 2 bytes of the page.
+	binary.LittleEndian.PutUint16(page[PageSize-2:], off)
+
+	b := &Backup{
+		pages: map[uint32]*Page{
+			42: {
+				Header: Header{PageID: 42, Type: PageTextMix, SlotCount: 1},
+				Data:   page,
+			},
+		},
+	}
+
+	got, err := b.ReadLOB(TextPointer{Page: 42, Slot: 0})
+	if err != nil {
+		t.Fatalf("ReadLOB: %v", err)
+	}
+	if string(got) != string(payload) {
+		t.Fatalf("ReadLOB = %q, want %q", got, payload)
+	}
+}
+
 // TestBackup reads a real backup when MSSQL2000_BAK names one.
 func TestBackup(t *testing.T) {
 	path := os.Getenv("MSSQL2000_BAK")

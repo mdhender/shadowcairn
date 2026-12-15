@@ -8,11 +8,12 @@ import (
 // Text/image fragment types, from the 2-byte type at offset 12 of a blob
 // fragment record (after status, length and the 8-byte blob ID).
 const (
-	blobSmallRoot = 0
-	blobData      = 3
-	blobLargeRoot = 4
-	blobNull      = 8
-	blobHeaderLen = 14
+	blobSmallRoot          = 0
+	blobData               = 3
+	blobLargeRoot          = 4
+	blobNull               = 8
+	blobHeaderLen          = 14
+	blobSmallRootHeaderLen = 20 // 14-byte common header + 2-byte size + 4-byte reserved
 )
 
 // ReadLOB returns the bytes of the text, ntext or image value that ptr
@@ -48,10 +49,10 @@ func (b *Backup) readFragment(pageID uint32, slot uint16, depth int) ([]byte, er
 	switch kind := le.Uint16(rec[12:]); kind {
 	case blobSmallRoot:
 		n := int(le.Uint16(rec[14:]))
-		if 18+n > length {
+		if blobSmallRootHeaderLen+n > length {
 			return nil, fmt.Errorf("small text root at page %d slot %d: size %d exceeds record", pageID, slot, n)
 		}
-		return append([]byte(nil), rec[18:18+n]...), nil
+		return append([]byte(nil), rec[blobSmallRootHeaderLen:blobSmallRootHeaderLen+n]...), nil
 	case blobData:
 		return append([]byte(nil), rec[blobHeaderLen:length]...), nil
 	case blobLargeRoot:
