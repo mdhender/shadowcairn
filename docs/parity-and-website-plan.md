@@ -1,10 +1,10 @@
 # Parity & Website Follow-Up Plan
 
 This plan succeeds the retired [porting-burndown.md](porting-burndown.md) after
-Checkpoint C7. It integrates every open finding in [bugs.md](bugs.md) (#2–#7)
+Checkpoint C7. It integrates every open bug in the [GitHub issues](https://github.com/mdhender/shadowcairn/issues) ([#2](https://github.com/mdhender/shadowcairn/issues/2)–[#7](https://github.com/mdhender/shadowcairn/issues/7))
 and the public website gap identified at C7.
 
-## Decisions to Confirm Before Starting (Bug #7)
+## Decisions to Confirm Before Starting (Bug [#7](https://github.com/mdhender/shadowcairn/issues/7))
 
 1. **Faithfulness target:** `game/sim` and `game/reports` are intended to be
    **faithful ports of the legacy VBA rules** (matching Decision 4 of the
@@ -43,11 +43,11 @@ and the public website gap identified at C7.
 
 ## Phases
 
-### Phase A: Immediate Bug Fixes & Query Hygiene (Bugs #3–#6)
+### Phase A: Immediate Bug Fixes & Query Hygiene (Bugs [#3](https://github.com/mdhender/shadowcairn/issues/3)–[#6](https://github.com/mdhender/shadowcairn/issues/6))
 
 High-signal, self-contained fixes for confirmed bugs in existing code.
 
-- [ ] **A.1 Fix ambitious trait & audit silent SQL errors (Bug #3).**
+- [ ] **A.1 Fix ambitious trait & audit silent SQL errors (Bug [#3](https://github.com/mdhender/shadowcairn/issues/3)).**
   - In `game/sim/day_begin.go`, change `traitAmbitiousID` from `3` (compassionate)
     to `13` (ambitious), and query the actual migrated table
     `character_x_character_traits` with its real column names instead of the
@@ -59,7 +59,7 @@ High-signal, self-contained fixes for confirmed bugs in existing code.
     a test against the migrated schema, and zero `game/sim` queries reference
     nonexistent tables or columns.
 
-- [ ] **A.2 Fix `SETG` / `SETC` parameter constant IDs (Bug #4).**
+- [ ] **A.2 Fix `SETG` / `SETC` parameter constant IDs (Bug [#4](https://github.com/mdhender/shadowcairn/issues/4)).**
   - In `game/sim/organisations.go`, replace the hardcoded `1..5` switch cases in
     `ActionSetGroupParam` and `ActionSetCharacterParam` with the real
     `order_constants` IDs from `tfix_order_constant` (e.g., `TACTIC=3`,
@@ -70,7 +70,7 @@ High-signal, self-contained fixes for confirmed bugs in existing code.
     `$COMBAT_TACTIC` through `game/orders` → `game/sim` and verify the exact
     target columns update.
 
-- [ ] **A.3 Fix `CASP` argument parsing (Bug #5).**
+- [ ] **A.3 Fix `CASP` argument parsing (Bug [#5](https://github.com/mdhender/shadowcairn/issues/5)).**
   - In `game/sim/magic.go`, fix `ActionCastSpell` so argument 2 is parsed as the
     spell formula (split on `+`, `cs_SPELL_SYMBOL_DIVIDER1`) rather than as the
     target object, and subsequent arguments map to target/parameters matching
@@ -79,7 +79,7 @@ High-signal, self-contained fixes for confirmed bugs in existing code.
     parses the caster, `+`-delimited spell symbol formula, and target(s)
     accurately.
 
-- [ ] **A.4 Fix character report formatting & fields (Bug #6).**
+- [ ] **A.4 Fix character report formatting & fields (Bug [#6](https://github.com/mdhender/shadowcairn/issues/6)).**
   - In `game/reports/describe.go` and `game/reports/generate.go`, format health
     and freshness as percentages (matching `examrpts/character.pdf` `"Current
     Health 100,00%"`) rather than invented qualitative bands.
@@ -90,11 +90,11 @@ High-signal, self-contained fixes for confirmed bugs in existing code.
   - *Done when:* `game/reports` tests verify percentage formatting, rounded
     attributes/skills, and parity with `Runde039.mdb` and `examrpts/character.pdf`.
 
-- [ ] **A.5 Spot-check `bakdump` binary `image` columns (Bug #1 follow-up).**
+- [ ] **A.5 Spot-check `bakdump` binary `image` columns (Bug [#1](https://github.com/mdhender/shadowcairn/issues/1) follow-up).**
   - Confirm whether `tfix_coastal_form.do_shape_picture` and
-    `tfix_terrain_type.do_editor_picture` (noted in Bug #1) have clean image
+    `tfix_terrain_type.do_editor_picture` (noted in Bug [#1](https://github.com/mdhender/shadowcairn/issues/1)) have clean image
     headers after the `blobSmallRoot` offset-20 fix.
-  - *Done when:* verified and documented in `docs/bugs.md`.
+  - *Done when:* verified and documented in issue [#1](https://github.com/mdhender/shadowcairn/issues/1).
 
 ---
 
@@ -137,7 +137,7 @@ High-signal, self-contained fixes for confirmed bugs in existing code.
 
 ---
 
-### Phase C: Core Simulation Parity — Daily Engine & Character Mechanics (Bug #2)
+### Phase C: Core Simulation Parity — Daily Engine & Character Mechanics (Bug [#2](https://github.com/mdhender/shadowcairn/issues/2))
 
 - [ ] **C.1 Order of play: `Shuffle_Positions` & serial/parallel split.**
   - Port `Shuffle_Positions` and the two-half serial/parallel execution loop from
@@ -191,7 +191,7 @@ High-signal, self-contained fixes for confirmed bugs in existing code.
 
 ---
 
-### Phase D: Economy, Diplomacy & World Actions Parity (Bug #2)
+### Phase D: Economy, Diplomacy & World Actions Parity (Bug [#2](https://github.com/mdhender/shadowcairn/issues/2))
 
 - [ ] **D.1 Fix `STRP` (`strip_prisoner`) and `HIRE` NPC generation.**
   - Fix `STRP` in `game/sim/combat.go` / `criminal.go`: `STRP` strips a
@@ -218,7 +218,7 @@ High-signal, self-contained fixes for confirmed bugs in existing code.
 
 ---
 
-### Phase E: Combat, Military, Magic & Dungeons Parity (Bug #2)
+### Phase E: Combat, Military, Magic & Dungeons Parity (Bug [#2](https://github.com/mdhender/shadowcairn/issues/2))
 
 - [ ] **E.1 Character combat, military battles, and `Transfer_Habitation`.**
   - Port multi-round character combat from `msim_character_combat.txt` (weapons,

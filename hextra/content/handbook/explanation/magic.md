@@ -4,7 +4,7 @@ weight: 6
 ---
 
 <!-- source: mysticora.com magic.html (2006 English, 2006 German, 2002 English); gamecomp.html ("Spell"); tfix_magic_school, tfix_magic_skill, tfix_skill, tfix_special_ability, tfix_spell_symbol_memorization_level in myr_nm_2008.sqlite -->
-<!-- The new server's magic code (../game/sim/magic.go) is a short rewrite that leaves most of the rules out (bugs.md #2, #5), so the engine facts here come from Channing's VBA (msim_magic_*, Modules_2004_11_25_00) and the 2008 tables. -->
+<!-- The new server's magic code (../game/sim/magic.go) is a short rewrite that leaves most of the rules out (https://github.com/mdhender/shadowcairn/issues/2, https://github.com/mdhender/shadowcairn/issues/5), so the engine facts here come from Channing's VBA (msim_magic_*, Modules_2004_11_25_00) and the 2008 tables. -->
 
 This page explains how magic works in Mysticora: what the game assumes about magic, the law of balance behind every spell, and how the three schools of magic differ.
 For the steps of casting, see [Cast a Spell]({{< relref "/guide/how-to/cast-a-spell.md" >}}).

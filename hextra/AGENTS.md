@@ -7,7 +7,7 @@ This folder is the documentation site inside the `shadowcairn` repository, whose
 In this file, paths starting with `../` are relative to `hextra/`, so `../data/` is the repository's `data/` folder.
 The docs must be as faithful a copy of the original rules as the sources allow.
 They are the standard for judging whether the port implemented a feature correctly or introduced a bug, and one goal of the port is to replay a turn from Channing's databases and get the same results.
-So the new engine's code (`game/sim`, `game/reports`) is never a source of rules: where it differs from Channing's code, record the difference in `../docs/bugs.md`.
+So the new engine's code (`game/sim`, `game/reports`) is never a source of rules: where it differs from Channing's code, record the difference in a [GitHub issue](https://github.com/mdhender/shadowcairn/issues).
 
 - **Handbook**: reference material, meaning the complete rules, the order list, skills, character classes, magic and the economy.
 - **Guide**: tutorial and how-to material for a new player, meaning setting up a position, reading reports and writing a first move.
@@ -209,10 +209,10 @@ It reads `../data/myr_nm_2008.sqlite`, read-only.
 Pass `-db FILE` to read another database.
 
 **Damaged text.**
-Exports made before the backup reader was fixed (`bugs.md` #1) shifted some text values by two bytes, so they began with NUL bytes.
+Exports made before the backup reader was fixed ([#1](https://github.com/mdhender/shadowcairn/issues/1)) shifted some text values by two bytes, so they began with NUL bytes.
 The current exports are clean.
 As a guard, the generator still treats any value containing a NUL byte as damaged: it leaves it out of the page and lists it under `lost` in the JSON summary.
-If `lost` is ever non-empty, the exports have regressed; report it in `../docs/bugs.md` rather than working around it.
+If `lost` is ever non-empty, the exports have regressed; report it in a [GitHub issue](https://github.com/mdhender/shadowcairn/issues) rather than working around it.
 
 ### Building
 
@@ -235,8 +235,8 @@ Build after changing content or config, fix any warnings, then run the check and
 
 ## Bugs in the application
 
-Record any bug found in the application in `../docs/bugs.md`, with evidence and a way to reproduce it.
-Follow the numbering and format of the entries already there.
+Record any bug found in the application as a [GitHub issue](https://github.com/mdhender/shadowcairn/issues), with evidence and a way to reproduce it.
+Create it with `gh issue create --label bug --assignee @me`, and follow the layout of the existing issues (**Found**, **Where**, then the details).
 
 ## Git
 

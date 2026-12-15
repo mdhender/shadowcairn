@@ -116,7 +116,7 @@ So don't count on your order coming before another player's on the same day.
 
 <!--
 source: orders.html (2006) and Player Orders Execution.doc (2000) describe the random round-robin, and the 2008 engine does it: morg_player_order_execution (Modules_2008_02_04_00) Execute_Orders_Main runs the first half of each position's serial orders, then the parallel orders (tfix_order.db_parallel_execution), then the second half; Execute_Single_Set_Of_Orders calls Shuffle_Positions on every pass.
-The port (game/orders/execute.go) runs one sorted sequence instead; recorded in bugs.md #2.
+The port (game/orders/execute.go) runs one sorted sequence instead; recorded in https://github.com/mdhender/shadowcairn/issues/2.
 -->
 
 ## The calendar

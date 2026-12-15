@@ -15,7 +15,7 @@ For the exact syntax of each order, follow the links to the [order reference]({{
 
 This page relies on Channing's last Access code (late 2004) and the 2008 tables.
 The new server's military code is a much shorter rewrite that leaves most of these rules out, so it is not used here.
-<!-- source: ../game/sim/military.go and combat.go (Phase 5); see bugs.md #2 -->
+<!-- source: ../game/sim/military.go and combat.go (Phase 5); see https://github.com/mdhender/shadowcairn/issues/2 -->
 
 Players could do these things:
 

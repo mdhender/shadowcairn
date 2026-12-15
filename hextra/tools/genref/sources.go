@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Before bakdump was fixed (bugs.md #1), the database exports shifted some
+// Before bakdump was fixed (https://github.com/mdhender/shadowcairn/issues/1), the database exports shifted some
 // text values by two bytes, so they began with NUL bytes. damaged reports such
 // a value; the generator never prints one, so a bad export cannot reach a page.
 func damaged(s string) bool {

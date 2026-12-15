@@ -12,7 +12,7 @@ Each issue links to the page it affects, where a comment in the source records t
 The handbook trusts its sources in this order: the engine, then what the 2003–2008 website told players, then the 1996–2000 design drafts and notes.
 The engine means Channing's last code and tables.
 The handbook records the original rules as faithfully as the sources allow, because it is the standard the new server is checked against.
-Where the new server's simulation differs, the difference is a gap in the port, not a change to the rules, and is listed in `bugs.md` at the root of this project.
+Where the new server's simulation differs, the difference is a gap in the port, not a change to the rules, and is recorded in the project's [issue tracker](https://github.com/mdhender/shadowcairn/issues).
 
 ## Rules not yet known
 
