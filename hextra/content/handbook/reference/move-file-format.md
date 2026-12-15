@@ -1,6 +1,6 @@
 ---
 title: "Move File Format"
-weight: 1
+weight: 10
 ---
 
 <!-- source: ../game/orders/move.go (ReadMove, readHeader), syntax.go (lex, parser, argument), compile.go (parseLine, label, prepare), catalog.go (lookup, lookupWords); ../docs/order-compiler.md; begin_Mys, end_Mys, ;, if, list and order_successful in tfix_order -->

@@ -1,6 +1,6 @@
 ---
 title: "Attributes and Levels"
-weight: 6
+weight: 60
 ---
 
 <!--

@@ -117,7 +117,7 @@ func run(dbPath, out, corrPath string) (summary, error) {
 		if _, dup := pages[path]; dup {
 			return s, fmt.Errorf("orders: two orders share the slug %q", o.Slug)
 		}
-		pages[path] = orderPage(o, i+1)
+		pages[path] = orderPage(o, (i+1)*10)
 	}
 	for name, gen := range map[string]func() (string, error){
 		"order-constants.md":   func() (string, error) { return src.constantsPage(orders, links) },

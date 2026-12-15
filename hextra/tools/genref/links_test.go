@@ -9,7 +9,7 @@ import (
 // plainLink matches a Markdown link whose target is not a relref shortcode.
 var plainLink = regexp.MustCompile(`\]\((?:[^{)][^)]*)?\)`)
 
-func TestOrderPageLinks(t *testing.T) {
+func TestOrderPageLinksAndWeight(t *testing.T) {
 	o := &order{
 		Code: "SDAT", Name: "set_date", Title: "set_date", Slug: "set-date",
 		Kind: kindCompilerControl, HasDate: true,
@@ -17,6 +17,9 @@ func TestOrderPageLinks(t *testing.T) {
 	}
 	page := orderPage(o, 30)
 
+	if !strings.Contains(page, "\nweight: 30\n") {
+		t.Errorf("page does not set weight 30:\n%s", page)
+	}
 	for _, want := range []string{
 		`[leading parameters]({{< relref "/handbook/reference/orders/_index.md#leading-parameters" >}})`,
 		`[order constants]({{< relref "/handbook/reference/order-constants.md" >}})`,
@@ -30,10 +33,13 @@ func TestOrderPageLinks(t *testing.T) {
 	}
 }
 
-func TestOrdersIndexLinks(t *testing.T) {
+func TestOrdersIndexLinksAndWeight(t *testing.T) {
 	orders := []*order{{Code: "SDAT", Name: "set_date", Title: "set_date", Slug: "set-date", Kind: kindCompilerControl, KindName: "compiler control"}}
 	page := ordersIndex(orders)
 
+	if !strings.Contains(page, "\nweight: 20\n") {
+		t.Errorf("index does not set weight 20")
+	}
 	want := "[`set_date`]({{< relref \"/handbook/reference/orders/set-date.md\" >}})"
 	if !strings.Contains(page, want) {
 		t.Errorf("index lacks %s", want)

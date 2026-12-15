@@ -1,6 +1,6 @@
 ---
 title: "Calendar"
-weight: 9
+weight: 90
 ---
 
 <!-- source: tfix_month, tfix_season, tfix_daytime in myr_nm_2008.sqlite; ../game/calendar/calendar.go (Parse, Format, FormatFancy, SeasonOf, OppositeHemisphereSeason), ported from mstd_date -->

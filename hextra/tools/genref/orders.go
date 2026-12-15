@@ -330,7 +330,7 @@ func orderPage(o *order, weight int) string {
 // ordersIndex renders the concise table of all orders, grouped by kind.
 func ordersIndex(orders []*order) string {
 	var b strings.Builder
-	frontMatter(&b, "Orders", 2)
+	frontMatter(&b, "Orders", 20)
 	b.WriteString(`
 This section lists every order of the player order language.
 Each order has its own page with its syntax, description and effects.

@@ -24,6 +24,7 @@ func orderRef(slug string) string {
 	return relref("/handbook/reference/orders/" + slug + ".md")
 }
 
+// frontMatter writes a page's front matter; weights go in gaps of 10.
 func frontMatter(b *strings.Builder, title string, weight int) {
 	fmt.Fprintf(b, "---\ntitle: %s\nweight: %d\n---\n\n%s\n", strconv.Quote(title), weight, generatedNotice)
 }
@@ -79,7 +80,7 @@ func (src *sources) constantsPage(orders []*order, links []constantLink) (string
 		return "", err
 	}
 	var b strings.Builder
-	frontMatter(&b, "Order Constants", 3)
+	frontMatter(&b, "Order Constants", 30)
 	b.WriteString(`
 Order constants are names for values that orders accept, written with a leading ` + "`$`" + `, such as ` + "`$YES`" + `.
 Each constant also has a German name.
@@ -206,7 +207,7 @@ func (src *sources) skillsPage() (string, error) {
 	}
 
 	var b strings.Builder
-	frontMatter(&b, "Skills", 4)
+	frontMatter(&b, "Skills", 40)
 	b.WriteString(`
 This page lists every skill, grouped by category.
 
@@ -261,7 +262,7 @@ A skill is basic or related for some character classes, and unrelated for the re
 
 func (src *sources) classesPage() (string, error) {
 	var b strings.Builder
-	frontMatter(&b, "Character Classes", 5)
+	frontMatter(&b, "Character Classes", 50)
 	b.WriteString(`
 This page lists the character class levels and every character class, grouped by profession category.
 
@@ -353,7 +354,7 @@ func (src *sources) terrainPage() (string, error) {
 	}
 	defer rows.Close()
 	var b strings.Builder
-	frontMatter(&b, "Terrain", 8)
+	frontMatter(&b, "Terrain", 80)
 	b.WriteString("\nThis page lists the terrain types, grouped by category.\n")
 	category := -1
 	for rows.Next() {

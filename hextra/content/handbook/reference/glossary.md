@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-weight: 10
+weight: 100
 ---
 
 <!-- Definitions follow the explanation and reference pages they link to; change them there first. -->

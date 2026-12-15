@@ -1,6 +1,6 @@
 ---
 title: "Setup Points"
-weight: 7
+weight: 70
 ---
 
 <!--
