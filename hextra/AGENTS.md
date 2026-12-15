@@ -25,31 +25,35 @@ Read only these parts:
 - `../docs/order-compiler.md` explains how move files are parsed.
 - `../game/orders/`, `../game/calendar/` and `../game/random/` hold ported Go code.
   They are a quick guide to how orders, dates and dice work, but check anything that matters against Channing's VBA.
-- Channing's VBA is in `../channing/mysproj/Program & Game Mechanics/Code/Modules_*` (one folder per dated snapshot, from 2004 to 2009).
-  The files hold NUL bytes, so search them with `LC_ALL=C rg -a`.
+- Channing's VBA is in `../../mysticora/vba/`, a sanitized reference repository next to `shadowcairn` (clone `https://github.com/mdhender/mysticora.git` if it is missing).
+  It holds one UTF-8 `.bas` file per module, and each dated `Modules_*` snapshot (2000 to 2008) is a commit, so `git -C ../../mysticora log -p -- vba/<module>.bas` shows a module's history.
+  Its `schema/` folder holds the DDL for the game, mail, setup and website databases, with no rows.
 - `../data/*.sqlite` holds the game databases recovered from the backups.
   `myr_nm_2008.sqlite` (May 2008, game 10) is the newest.
   Query its `tfix_*` reference tables with `sqlite3`.
   For example, `tfix_order` has 97 orders, each with its syntax, parameter help, difficulty, legality and danger, in English and German.
   Other useful tables are `tfix_skill`, `tfix_character_class`, `tfix_magic_school`, `tfix_terrain_type`, `tfix_month` and `tfix_order_constant`.
 
-## Source material: `../channing`
+## Source material: `../../mysticora` and `../channing`
 
-The tree holds about 11,700 files, many of them binary.
+Read the code and the websites from `../../mysticora`, which is clean UTF-8 text with secrets and personal data replaced by `<REDACTED>`.
+Go to `../channing` only for what mysticora leaves out: documents (`.doc`, `.rtf`, `.pdf`), zip files, backups, the FAQ app, older website copies, and move and report archives.
+The `channing` tree holds about 11,700 files, many of them binary.
 Most paths contain spaces, so quote them.
-The relevant places, newest and most authoritative first:
+The relevant places, newest and most authoritative first (paths without a prefix are under `../channing`):
 
 | Where | What | Era |
 |---|---|---|
-| `mysticora.com/mysticora.com/*.html` | The live English website rules: `thegame_rules.html` (index), `general.html`, `gamecomp.html`, `magic.html`, `orders.html`, `ordconst.html`, `skilltab.html`, `skill_info_table.html`, `tutorial_setup.html`, `tutorial_play.html`, `example.html`, `thegame_realms.html`, `hierarchy_*.html`, `FAQ.txt`, `player_orders.rtf` (detailed order list) | 2003–2008 |
-| `mysticora.com/mysticora.de/` | The German website, the same pages in German | 2003–2008 |
+| `../../mysticora/web/mysticora.com/*.html` | The live English website rules: `thegame_rules.html` (index), `general.html`, `gamecomp.html`, `magic.html`, `orders.html`, `ordconst.html`, `skilltab.html`, `skill_info_table.html`, `tutorial_setup.html`, `tutorial_play.html`, `example.html`, `thegame_realms.html`, `hierarchy_*.html`, `FAQ.txt` | 2003–2008 |
+| `mysticora.com/mysticora.com/player_orders.rtf` | The detailed order list, which mysticora leaves out | 2003–2008 |
+| `../../mysticora/web/mysticora.de/` | The German website, the same pages in German | 2003–2008 |
 | `mysticora.com/mysticora.com/faq/` | The PHP FAQ app. The questions are probably in `mysticora.com/myr_website.sql.zip` | 2000s |
 | `mysproj/Rules/Player_Guides/` | Beginner's Guide chapters 1–3 (`.doc` and `.pdf`), German `Einsteigerhilfe`, sample moves `mymove*.txt` / `meinZug*.txt` | 2003 |
 | `mysproj/Rules/*.doc` | Original rules drafts: `Intro`, `Setup`, `Hero`, `Magic`, `Economy`, `Economic Player Rules`, `MONSTER`, `ITEM`, `Circe_Magic-1_3`, `skills.htm`, `Ideas for Orders.txt`. Same contents as `mysticora/Rules_Documentation.zip` | 1996–2000 |
-| `mysproj/Program & Game Mechanics/` | Internal design notes on character actions, movement, dungeons, hiring, loyalty, rumors and the turn cycle. Many are in German. `Code/` holds the VBA | 1997–2008 |
+| `mysproj/Program & Game Mechanics/` | Internal design notes on character actions, movement, dungeons, hiring, loyalty, rumors and the turn cycle. Many are in German. `Code/` holds the raw VBA snapshots; read them from mysticora instead | 1997–2008 |
 | `mysproj/Scenario/` | World background: realms, history, languages, monsters, magic. Mostly lore, some of it German | |
 | `mysticora/Website English`, `Website German`, `PHP Website`, `mysproj/Backup/Webpage_2001` | Older copies of the website | 2001–2005 |
-| `mysticora/Setup System` | PHP setup app. It holds the setup-point costs players actually used | 2003–2006 |
+| `../../mysticora/web/setup/` | PHP setup app (2006 copy). It holds the setup-point costs players actually used. Older copies are in `mysticora/Setup System` | 2003–2006 |
 
 **Out of scope unless the user asks:** `Mysticora Battles`, `Mysticora Baron`, `Strategy Game (outdated versions)`, `Battle` (an RTS prototype), and `Roleplaying Game` (FUDGE).
 These are separate games that share the setting.
@@ -79,6 +83,7 @@ Channing's material contains personal and financial data, such as `Finanzamt & I
 The repository deliberately never commits `channing/`, `archives/` or `data/`.
 
 - Never copy raw files from `channing/` or `data/` into this project.
+  mysticora is sanitized, but treat any `<REDACTED>` value as unknown, and never try to recover it from `channing/`.
 - Never put real player names, e-mail addresses, account names or passwords into the docs.
   Sample moves and reports must use placeholders, such as `begin_mys(mygame,myposition,"myname",myaccount,"mypassword")`.
 - Write the rules in your own words, quoting where exact wording matters.

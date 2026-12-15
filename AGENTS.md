@@ -17,6 +17,16 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `resources/js/pages/` — Inertia React page components.
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
 
+## Legacy Sources
+
+Read Channing Jones's original code from the sanitized reference repository `../mysticora` (clone `https://github.com/mdhender/mysticora.git` if it is missing):
+
+- `vba/` — the Access VBA engine, one UTF-8 `.bas` file per module. Each dated `Modules_*` snapshot is a commit, so use `git -C ../mysticora log -p -- vba/<module>.bas` for a module's history.
+- `schema/` — schema-only DDL for the game, mail, setup, and website databases.
+- `web/` — the English and German websites, move forms, bug tracker, and Setup System.
+
+mysticora holds no data. Read table rows, including the `tfix_*` rules tables, from the recovered databases in `data/*.sqlite`. Use the raw, gitignored `channing/` archive only for the rest of what mysticora drops: `.BAK` backups, rules and design documents (`.doc`, `.rtf`, `.pdf`), move and report archives, and the FAQ. Never copy files from `channing/` or `data/` into this repository; they hold personal and financial data.
+
 ## Commands
 
 - Run tests: `go test ./...` (filter by name, e.g. `go test ./tests/feature -run Posts`)
