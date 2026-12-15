@@ -1,0 +1,25 @@
+# Dev services for orbs; start them with `amp orb services ensure`.
+# The browser reaches the app only through its portal, not Vite's dev server on localhost,
+# so `assets` rebuilds public/build on change instead of serving hot updates; reload to see them.
+# The services use storage/dev.sqlite because the game tests read storage/database.sqlite
+# and fail when it exists without Channing's imported game data.
+services:
+  web:
+    command: >-
+      go run . migrate --force &&
+      APP_URL="$PUBLIC_URL" SERVER_PORT="$PORT"
+      exec go run github.com/air-verse/air@v1.67.4
+    env:
+      DATABASE_URL: sqlite:storage/dev.sqlite
+    health: /
+    portal:
+      title: Shadowcairn
+      description: The game website. Frontend changes need a page reload.
+  queue:
+    command: exec go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work
+    env:
+      DATABASE_URL: sqlite:storage/dev.sqlite
+      # Jobs build links from APP_URL; the reference also starts the queue after web has migrated.
+      APP_URL: ${services.web.publicURL}
+  assets:
+    command: exec npx vp build --watch
