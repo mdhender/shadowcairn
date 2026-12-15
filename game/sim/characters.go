@@ -421,6 +421,9 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("AMBU", makeAttackAction(true, rng))
 	exec.Register("STRP", makeRaidAction("STRP", rng))
 	exec.Register("PLND", makeRaidAction("PLND", rng))
+	exec.Register("TRSO", ActionTransferSoldierUnit)
+	exec.Register("SPSO", ActionSplitSoldierUnit)
+	exec.Register("COSO", ActionCombineSoldierUnits)
 }
 
 // ActionRest implements myr_REST / msim_character_actions_healing.Rest.
