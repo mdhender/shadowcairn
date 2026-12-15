@@ -134,9 +134,9 @@ func TestReportPagesAuthorizationAndDelivery(t *testing.T) {
 	emails := mailtest.New(client)
 	owner, other, admin, _ := seedReportFixture(t, client)
 
-	// 1. Unauthenticated guests are rejected (401 when no named login route exists).
-	client.Get("/reports").AssertStatus(http.StatusUnauthorized)
-	client.Get("/games/10/positions/5/report").AssertStatus(http.StatusUnauthorized)
+	// 1. Unauthenticated guests are redirected to /login.
+	client.Get("/reports").AssertRedirect("/login")
+	client.Get("/games/10/positions/5/report").AssertRedirect("/login")
 
 	// 2. Owner can view their positions index and render both EN and DE reports.
 	client.ActingAs(&owner).

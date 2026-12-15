@@ -18,11 +18,29 @@ export default function Index({ positions }: Props) {
             <Head title="Turn Reports" />
             <div className="min-h-screen bg-[#FDFDFC] px-6 py-10 text-[#1b1b18] dark:bg-[#0a0a0a] dark:text-[#EDEDEC]">
                 <main className="mx-auto flex max-w-4xl flex-col gap-6">
-                    <header className="flex flex-col gap-1 border-b border-zinc-200 pb-4 dark:border-zinc-800">
-                        <h1 className="text-2xl font-semibold tracking-tight">Position Reports</h1>
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                            Select a position to inspect its latest Mysticora turn report.
-                        </p>
+                    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+                        <div className="flex flex-col gap-1">
+                            <h1 className="text-2xl font-semibold tracking-tight">Position Reports</h1>
+                            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                                Select a position to inspect its latest Mysticora turn report.
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-3 text-sm">
+                            <Link
+                                href="/moves"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                            >
+                                Moves
+                            </Link>
+                            <Link
+                                href="/logout"
+                                method="post"
+                                as="button"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                            >
+                                Sign out
+                            </Link>
+                        </div>
                     </header>
 
                     {positions.length === 0 ? (

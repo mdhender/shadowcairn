@@ -8,18 +8,29 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/moves"
 	"app/handlers/reportdeliveries"
 	"app/handlers/reports"
+	"app/handlers/sessions"
 	"app/handlers/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show)
 
+	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		route.Get("/login", sessions.Create).Name("login")
+		route.Post("/login", sessions.Store).Name("login.store")
+	})
+
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Post("/logout", sessions.Destroy).Name("logout")
 		route.Get("/reports", reports.Index).Name("reports.index")
 		route.Get("/games/{game}/positions/{position}/report", reports.Show).Name("reports.show")
 		route.Post("/games/{game}/positions/{position}/report/deliveries", reportdeliveries.Store).Name("reports.deliveries.store")
+		route.Get("/moves", moves.Index).Name("moves.index")
+		route.Get("/games/{game}/positions/{position}/moves", moves.Show).Name("moves.show")
+		route.Post("/games/{game}/positions/{position}/moves", moves.Store).Name("moves.store")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {
