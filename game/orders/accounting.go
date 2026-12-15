@@ -311,3 +311,179 @@ func BillPosition(ctx context.Context, db DBExecer, txType int, game GameInfo, b
 	}
 	return true, newBalance, nil
 }
+
+// TransactionTypeName returns the English or German label for a legacy
+// gci_KONTOBEWEGUNGSTYP_* transaction type.
+func TransactionTypeName(txType int, german bool) string {
+	if german {
+		switch txType {
+		case TxPayment:
+			return "Einzahlung"
+		case TxMoveCost:
+			return "Zugkosten"
+		case TxReportCost:
+			return "Auswertungskosten"
+		case TxGamemasterAction:
+			return "Spielleiteraktion"
+		case TxOtherCosts:
+			return "Sonstige Kosten"
+		case TxBonus:
+			return "Bonus"
+		default:
+			return "Buchung"
+		}
+	}
+	switch txType {
+	case TxPayment:
+		return "Payment"
+	case TxMoveCost:
+		return "Move cost"
+	case TxReportCost:
+		return "Report cost"
+	case TxGamemasterAction:
+		return "Gamemaster action"
+	case TxOtherCosts:
+		return "Other costs"
+	case TxBonus:
+		return "Bonus"
+	default:
+		return "Transaction"
+	}
+}
+
+// ChangeAccount mirrors legacy morg_player_accounting.Change_Account. It applies
+// signedAmount directly to the account balance and appends an account_transactions
+// ledger row. gameID and positionID may be 0 when the entry is not tied to a
+// specific game/position.
+func ChangeAccount(ctx context.Context, db DBExecer, accountID int64, txType int, signedAmount float64, remark string, gameID, positionID int64) (float64, error) {
+	var curBalance float64
+	if err := db.QueryRowContext(ctx, `SELECT balance FROM accounts WHERE id = ?`, accountID).Scan(&curBalance); err != nil {
+		return 0, fmt.Errorf("load account #%d balance: %w", accountID, err)
+	}
+	newBalance := math.Round((curBalance+signedAmount)*100) / 100
+	nowStr := time.Now().UTC().Format("2006-01-02 15:04:05")
+	if _, err := db.ExecContext(ctx,
+		`UPDATE accounts SET balance = ?, updated_at = ? WHERE id = ?`,
+		newBalance, nowStr, accountID,
+	); err != nil {
+		return curBalance, fmt.Errorf("update account balance: %w", err)
+	}
+
+	var gVal, pVal any
+	if gameID > 0 {
+		gVal = gameID
+	}
+	if positionID > 0 {
+		pVal = positionID
+	}
+	if _, err := db.ExecContext(ctx,
+		`INSERT INTO account_transactions (account_id, game_id, position_id, transaction_type, amount, new_balance, remark, reported, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+		accountID, gVal, pVal, txType, signedAmount, newBalance, remark, nowStr, nowStr,
+	); err != nil {
+		return curBalance, fmt.Errorf("insert account transaction: %w", err)
+	}
+	return newBalance, nil
+}
+
+// CheckAccountDuringReportGeneration mirrors legacy
+// morg_player_accounting.Check_Account_during_Report_Generation.
+func CheckAccountDuringReportGeneration(ctx context.Context, db DBExecer, acct AccountInfo, pos PositionInfo) (bool, error) {
+	if AccountLevelOK(acct) {
+		if pos.LowAccountWarningSent {
+			if err := ClearLowAccountWarning(ctx, db, pos.GameID, pos.ID); err != nil {
+				return true, err
+			}
+		}
+		return true, nil
+	}
+	if !pos.LowAccountWarningSent {
+		if _, err := db.ExecContext(ctx,
+			`UPDATE positions SET low_account_warning_sent = 1 WHERE game_id = ? AND id = ?`,
+			pos.GameID, pos.ID,
+		); err != nil {
+			return false, fmt.Errorf("flag low account warning: %w", err)
+		}
+	}
+	return false, nil
+}
+
+// ClearLowAccountWarning mirrors Clear_Flag_Low_Account_Warning_Sent.
+func ClearLowAccountWarning(ctx context.Context, db DBExecer, gameID, positionID int64) error {
+	_, err := db.ExecContext(ctx,
+		`UPDATE positions SET low_account_warning_sent = 0 WHERE game_id = ? AND id = ?`,
+		gameID, positionID,
+	)
+	return err
+}
+
+// AccountReportText mirrors legacy morg_player_accounting.Account_Report_Text,
+// returning a bilingual summary of the account balance, credit limit, and
+// unreported transactions for the given position.
+func AccountReportText(ctx context.Context, db DBExecer, acct AccountInfo, pos PositionInfo, german bool, markReported bool) (string, error) {
+	rows, err := db.QueryContext(ctx,
+		`SELECT transaction_type, amount, new_balance, COALESCE(remark, ''), COALESCE(created_at, '')
+		 FROM account_transactions
+		 WHERE account_id = ? AND reported = 0 AND (position_id = ? OR position_id IS NULL)
+		 ORDER BY id DESC`,
+		acct.ID, pos.ID,
+	)
+	if err != nil {
+		return "", fmt.Errorf("query unreported transactions: %w", err)
+	}
+	defer rows.Close()
+
+	var lines []string
+	for rows.Next() {
+		var txType int
+		var amount, newBal float64
+		var remark, createdAt string
+		if err := rows.Scan(&txType, &amount, &newBal, &remark, &createdAt); err != nil {
+			return "", fmt.Errorf("scan transaction: %w", err)
+		}
+		label := TransactionTypeName(txType, german)
+		datePart := createdAt
+		if len(datePart) > 10 {
+			datePart = datePart[:10]
+		}
+		line := fmt.Sprintf("  %s | %-18s | %8.2f | %8.2f | %s", datePart, label, amount, newBal, remark)
+		lines = append(lines, line)
+	}
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+
+	var b strings.Builder
+	if german {
+		fmt.Fprintf(&b, "Kontostand für Konto #%d (Spiel %d, Position #%d): %.2f (Kreditrahmen: %.2f)\n",
+			acct.ID, pos.GameID, pos.ID, acct.Balance, acct.CreditLimit)
+		if len(lines) == 0 {
+			b.WriteString("  - keine Umsätze -\n")
+		} else {
+			for _, l := range lines {
+				b.WriteString(l + "\n")
+			}
+		}
+	} else {
+		fmt.Fprintf(&b, "Account statement for account #%d (Game %d, Position #%d): %.2f (Credit limit: %.2f)\n",
+			acct.ID, pos.GameID, pos.ID, acct.Balance, acct.CreditLimit)
+		if len(lines) == 0 {
+			b.WriteString("  - no transactions -\n")
+		} else {
+			for _, l := range lines {
+				b.WriteString(l + "\n")
+			}
+		}
+	}
+
+	if markReported && len(lines) > 0 {
+		if _, err := db.ExecContext(ctx,
+			`UPDATE account_transactions SET reported = 1
+			 WHERE account_id = ? AND reported = 0 AND (position_id = ? OR position_id IS NULL)`,
+			acct.ID, pos.ID,
+		); err != nil {
+			return "", fmt.Errorf("mark transactions reported: %w", err)
+		}
+	}
+	return b.String(), nil
+}

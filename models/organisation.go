@@ -187,3 +187,40 @@ func allowPositionAccess(ctx context.Context, user *User, pos *Position) error {
 	}
 	return auth.Allow(false)
 }
+
+// ManageAccount allows a user to view or update their own linked account, or any
+// account if they hold an admin account.
+func ManageAccount(acct *Account) auth.Ability[User] {
+	return func(ctx context.Context, user *User) error {
+		if user == nil || acct == nil {
+			return auth.Allow(false)
+		}
+		if acct.UserID != nil && *acct.UserID == user.ID {
+			return auth.Allow(true)
+		}
+		return isUserAdmin(ctx, user)
+	}
+}
+
+// AdminAccess allows only users with at least one account marked is_admin.
+func AdminAccess() auth.Ability[User] {
+	return func(ctx context.Context, user *User) error {
+		return isUserAdmin(ctx, user)
+	}
+}
+
+func isUserAdmin(ctx context.Context, user *User) error {
+	if user == nil {
+		return auth.Allow(false)
+	}
+	accounts, err := model.Query[Account]().WhereEq("user_id", user.ID).Get(ctx)
+	if err != nil {
+		return err
+	}
+	for _, acct := range accounts {
+		if acct.IsAdmin {
+			return auth.Allow(true)
+		}
+	}
+	return auth.Allow(false)
+}

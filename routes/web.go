@@ -8,7 +8,10 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/accounts"
+	"app/handlers/accounttransactions"
 	"app/handlers/moves"
+	"app/handlers/registrations"
 	"app/handlers/reportdeliveries"
 	"app/handlers/reports"
 	"app/handlers/sessions"
@@ -21,10 +24,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store).Name("login.store")
+		route.Get("/register", registrations.Create).Name("register")
+		route.Post("/register", registrations.Store).Name("register.store")
 	})
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
+		route.Get("/account", accounts.Show).Name("account.show")
+		route.Patch("/account", accounts.Update).Name("account.update")
+		route.Post("/accounts/{account}/transactions", accounttransactions.Store).Name("accounts.transactions.store")
 		route.Get("/reports", reports.Index).Name("reports.index")
 		route.Get("/games/{game}/positions/{position}/report", reports.Show).Name("reports.show")
 		route.Post("/games/{game}/positions/{position}/report/deliveries", reportdeliveries.Store).Name("reports.deliveries.store")
