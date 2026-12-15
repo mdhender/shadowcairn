@@ -18,9 +18,10 @@ description code is mostly text, and PHP pages are partly HTML.
 | Area | Status | Notes |
 |---|---|---|
 | Recovering the data | Done | `legacy/mssql2000`, `legacy/bakdump`; see [bakdump.md](bakdump.md) |
-| Calendar | Done | `game/calendar` |
+| Calendar | Done | `game/calendar` (full `mstd_date` incl. seasons, daytimes, fancy dates, current game date) |
 | Order compiler | Core done | `game/orders`, `legacy/movec`; see [order-compiler.md](order-compiler.md) |
 | Data foundation | Done | Phase 1 complete (`legacy/schemagen`, `legacy/importgame`, `legacy/setupdump`, migrations, seeders, models & policies); C1 passed |
+| Shared foundations | Done | Phase 2 complete (`game/random`, `game/text`, `game/objects`, `game/calendar`); awaiting C2 sign-off |
 | Everything else | Not started | |
 
 ## What there is to port
@@ -296,21 +297,25 @@ Keep items 2.2–2.4 scoped to the minimal subset needed by Phase 3 (Reports)
 and Phase 4 (Orders); pull the rest of `mstd_*` on demand in Phase 5 rather
 than porting all 18,600 lines upfront without tests.
 
-- [ ] 2.1 **Random numbers** (`game/random`): VBA's `Rnd`/`Randomize`, and the
+- [x] 2.1 **Random numbers** (`game/random`): VBA's `Rnd`/`Randomize`, and the
   dice and distribution helpers in `mstd_math` (1,851). *Done when:*
   sequences match VBA's for known seeds. If they cannot be made to match,
   stop: hold the design talk from decision 4 before going on.
-- [ ] 2.2 **Text** (`game/text`): the subset of `mstd_string_and_text`
+- [x] 2.2 **Text** (`game/text`): the subset of `mstd_string_and_text`
   (4,416), `mstd_grammar` (660), and `mstd_language` (255) that reports and
   orders need (formatting, articles, plurals, German grammar). *Done when:*
   unit tests cover English and German grammar/formatting cases verified
-  against archived report strings.
-- [ ] 2.3 **Game objects** (`game/objects`): the lookup, reference parsing
+  against archived report strings. *(Note: `mstd_language` is in-game
+  fantasy language comprehension, not EN/DE UI localization; deferred to
+  Phase 5.)*
+- [x] 2.3 **Game objects** (`game/objects`): the lookup, reference parsing
   (`c#93011`), and display subset of `mstd_game_object` (8,536),
   `mstd_game_object_list` (2,382), and `mstd_create_object` (15). Defer
   simulation-only mutation helpers to Phase 5. *Done when:* object
   references and `GOB_by_Name` lookups resolve accurately against game 10.
-- [ ] 2.4 **Calendar:** the remainder of `mstd_date` (490): seasons, daytime,
+  *(Note: `mstd_create_object` is an empty stub; `GOB_by_Name` came from
+  `morg_player_order_execution`.)*
+- [x] 2.4 **Calendar:** the remainder of `mstd_date` (490): seasons, daytime,
   and the current game date. *Done when:* unit tests match legacy date,
   season, and daytime calculations for game 10.
 
@@ -495,12 +500,12 @@ them.
 |---|---:|---:|---:|---:|
 | 0 Recover the data | 3 | 3 | 0 | 0 |
 | 1 Data foundation | 7 | 7 | (schema and data) | (schema and data) |
-| 2 Shared foundations | 4 | 0 | 18,600 | 0 |
+| 2 Shared foundations | 4 | 4 | 0 | 0 |
 | 3 Reports | 2 | 0 | 9,000 | 0 |
 | 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
 | 5 Simulation day | 12 | 0 | 123,700 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 11 | ~177,000 | ~21,200 |
+| **Total** | 40 | 15 | ~158,800 | ~21,200 |
 
 ## Checkpoint log
 
@@ -514,3 +519,4 @@ changed in the plan.
 | 2026-12-15 | Extra: Plan & archive date review | `myr_nm_2008.sqlite` is frozen at Nov 21, 2004 (day 171, 0 queued orders); `tdta_report` holds 329 historical 2000–2003 snippets, not full turn reports; `Pos0005/Reports_Archive` has Nov 21 (`Runde039`) and Nov 22 (`Runde040`), giving a report oracle and a quiet-day step oracle, while `Moves_Archive` stops Nov 9, 2004. `legacy_columns` lacks PKs/indexes; `dtproperties` is the 334th table; `tfix_`/`trel_setup_soldier_experience_level` collide on prefix strip; `tkey_*` lacks `fi_game`. | Updated Phase 3 oracle to `Runde039.zip` and 5.1 oracle to `Runde040.zip`; added open Decision 6 (multi-game layout); added PK/index & collision requirements to 1.1; added auth/policies to 1.7; scoped Phase 2 to on-demand subset; added *done when* criteria across Phases 1–5; noted canonical expression evaluator in 4.6 and SQLite tick safety in 5.1 |
 | 2026-12-15 | Extra: Backup inspection & Decision 6 | `Myr_NM1.BAK` (Jan 28, 2004) is the live game DB (640 compiled orders, 7,486 reports, 6,089 explored areas, 6,744 + 2,294 simulation logs, 0 errors); `Myr_Mail.BAK` reads with 0 errors; `sysindexes` and `sysreferences` are directly readable in the `.BAK` files. | Settled Decision 6 (single SQLite DB with `game_id`); added item 0.3 to export `legacy_indexes`/`legacy_foreign_keys` and `Myr_NM1.BAK`; updated 1.1 to consume them |
 | 2026-12-15 | C1 | Phase 1 complete (11/40 items). Name mapping reads cleanly in `game/orders` and `game/calendar`; all 333 tables have PKs, indexes, `game_id` scoping, and non-PK defaults; 776,567 rows import for game 10 with 0 decode errors; `Myr_Mail.BAK` adds 134 embedded moves + 534 replies. `myr_setup.sql` has `games.current_module_date = 70` vs. snapshot day `171`. | Logged C1 passed; added note to sync `games.current_module_date` from the imported snapshot's max `simulation_logs.module_day`; added pre-3.1 step to inspect `Mys-Spiel010-Runde039.zip`'s `.mdb` before starting report generation |
+| 2026-12-15 | C2 | Phase 2 complete (15/40 items). VBA's 24-bit LCG (`Rnd`, `Rnd(-1)`, `Randomize`, `Random_Reset`) matched documented VBA sequences bit-for-bit (Decision 4 holds). Scoped `game/text` and `game/objects` strictly to the Reports/Orders call audit (~2,700 Go lines vs. ~18,600 raw VBA lines). `mstd_create_object` (15 lines) is empty; `mstd_language` (255 lines) is in-game fantasy language comprehension rather than EN/DE localization; `GOB_by_Name` lived in `morg_player_order_execution` and now resolves via `game/schema` metadata against game 10. | Ticked 2.1–2.4; deferred `mstd_language` to Phase 5 (Characters/Information); noted empty `mstd_create_object` stub. Paused at C2 for human review before Phase 3 |
