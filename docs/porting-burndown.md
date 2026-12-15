@@ -20,7 +20,7 @@ description code is mostly text, and PHP pages are partly HTML.
 | Recovering the data | Done | `legacy/mssql2000`, `legacy/bakdump`; see [bakdump.md](bakdump.md) |
 | Calendar | Done | `game/calendar` |
 | Order compiler | Core done | `game/orders`, `legacy/movec`; see [order-compiler.md](order-compiler.md) |
-| Data foundation | Done (awaiting C1) | Phase 1 complete (`legacy/schemagen`, `legacy/importgame`, `legacy/setupdump`, migrations, seeders, models & policies) |
+| Data foundation | Done | Phase 1 complete (`legacy/schemagen`, `legacy/importgame`, `legacy/setupdump`, migrations, seeders, models & policies); C1 passed |
 | Everything else | Not started | |
 
 ## What there is to port
@@ -261,7 +261,11 @@ the test that says it is done.
   export.
 - [x] 1.3 **World import** (`legacy/importgame`). Loads one game's `tkey_`,
   `trel_` and `tdta_` rows from the export into the application database.
-  *Done when:* game 10 imports, and the row counts match the export.
+  *Done when:* game 10 imports, and the row counts match the export. *(Note:
+  `myr_setup.sql` sets `games.current_module_date = 70` while
+  `myr_nm_2008.sqlite` is at day `171`; sync `games.current_module_date`
+  from the imported snapshot's max `simulation_logs.module_day` when running
+  reports or simulation against a snapshot.)*
 - [x] 1.4 **Setup data import** (`legacy/setupdump`). Reads the MySQL dump
   `myr_setup.sql` into a SQLite file in `data/`, as `bakdump export` does for
   the backups. *Done when:* every table and row in the dump is in the
@@ -314,6 +318,8 @@ than porting all 18,600 lines upfront without tests.
 
 Ported before the simulation, because the archived Nov 21, 2004 report zip
 (`Mys-Spiel010-Runde039.zip`) checks them against `data/myr_nm_2008.sqlite`.
+**Before starting 3.1, inspect `Mys-Spiel010-Runde039.zip`'s `.mdb` file**
+to confirm its exact report tables and text format for the golden diff.
 Expect this phase to pull forward read/describe helpers from `mstd_*`
 modules budgeted in Phase 5; note any map/chart sections deferred to 5.12.
 
@@ -507,3 +513,4 @@ changed in the plan.
 | 2026-12-15 | Extra: PHP review | The plan covered only the VBA. The PHP web side (about 21,000 lines worth porting) has its own business logic in the Setup System, and a Moves page for building orders on the web. `myr_setup.sql` holds game, scenario, account and position data that was thought lost. | Added the PHP inventory; new item 1.4 (setup data import), and 1.5 reworked to start from it; 4.5 ports the Moves page; new item 6.3 (Setup System); 6.6 covers the main site, FAQ and bug tracker; forum and PHP plumbing added to "not ported"; PHP column in the burndown |
 | 2026-12-15 | Extra: Plan & archive date review | `myr_nm_2008.sqlite` is frozen at Nov 21, 2004 (day 171, 0 queued orders); `tdta_report` holds 329 historical 2000–2003 snippets, not full turn reports; `Pos0005/Reports_Archive` has Nov 21 (`Runde039`) and Nov 22 (`Runde040`), giving a report oracle and a quiet-day step oracle, while `Moves_Archive` stops Nov 9, 2004. `legacy_columns` lacks PKs/indexes; `dtproperties` is the 334th table; `tfix_`/`trel_setup_soldier_experience_level` collide on prefix strip; `tkey_*` lacks `fi_game`. | Updated Phase 3 oracle to `Runde039.zip` and 5.1 oracle to `Runde040.zip`; added open Decision 6 (multi-game layout); added PK/index & collision requirements to 1.1; added auth/policies to 1.7; scoped Phase 2 to on-demand subset; added *done when* criteria across Phases 1–5; noted canonical expression evaluator in 4.6 and SQLite tick safety in 5.1 |
 | 2026-12-15 | Extra: Backup inspection & Decision 6 | `Myr_NM1.BAK` (Jan 28, 2004) is the live game DB (640 compiled orders, 7,486 reports, 6,089 explored areas, 6,744 + 2,294 simulation logs, 0 errors); `Myr_Mail.BAK` reads with 0 errors; `sysindexes` and `sysreferences` are directly readable in the `.BAK` files. | Settled Decision 6 (single SQLite DB with `game_id`); added item 0.3 to export `legacy_indexes`/`legacy_foreign_keys` and `Myr_NM1.BAK`; updated 1.1 to consume them |
+| 2026-12-15 | C1 | Phase 1 complete (11/40 items). Name mapping reads cleanly in `game/orders` and `game/calendar`; all 333 tables have PKs, indexes, `game_id` scoping, and non-PK defaults; 776,567 rows import for game 10 with 0 decode errors; `Myr_Mail.BAK` adds 134 embedded moves + 534 replies. `myr_setup.sql` has `games.current_module_date = 70` vs. snapshot day `171`. | Logged C1 passed; added note to sync `games.current_module_date` from the imported snapshot's max `simulation_logs.module_day`; added pre-3.1 step to inspect `Mys-Spiel010-Runde039.zip`'s `.mdb` before starting report generation |
