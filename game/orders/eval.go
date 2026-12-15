@@ -252,6 +252,7 @@ func (s *session) action(o *Order, args []value, r *run) {
 			r.syntaxOK = false
 		}
 	}
+	s.checkActionParams(o, args, first, r)
 	r.cost += float64(repeats+1) * o.LineCost
 }
 
