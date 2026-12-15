@@ -3,7 +3,8 @@
 This is the plan for porting Mysticora from Channing's Access/VBA and SQL
 Server 2000 system to this Laravel for Go application. It also tracks
 progress. Work through it top to bottom. When an item is done, tick it and
-update the totals in [Burndown](#burndown).
+update the totals in [Burndown](#burndown). At each [checkpoint](#checkpoints),
+stop and review the rest of the plan with the human before going on.
 
 Sizes are lines of VBA in the newest copy of each module. The `Modules_*`
 folders under `channing/mysproj/Program & Game Mechanics/Code` hold only the
@@ -91,31 +92,71 @@ framework-facing code (`models`, `jobs`, `commands`, `handlers`) thin. That
 way the domain can be tested against the legacy data directly, as
 `game/orders` already is.
 
-## Decisions to make first
+## Decisions
 
-These change how much work later phases are. Each has a recommendation.
+Decided on 2026-12-15. A checkpoint can revisit any of them, but only with
+the evidence written down in the [checkpoint log](#checkpoint-log).
 
-1. **Table and column names.** Keep the legacy names (`tkey_character`,
-   `dm_text`) or rename them to plain names (`characters`, `text`).
-   *Recommendation:* rename them, once, in a generator (item 1.1) that keeps
-   a mapping table. Keeping the legacy names makes queries easy to port line
-   by line, but the type-prefixed names would then stay in the application
-   for good. A mapping that the generator writes keeps porting just as easy.
-2. **Database engine.** The scaffold uses SQLite. *Recommendation:* stay on
-   SQLite until the simulation runs; the data is under 50 MB.
-3. **How players send orders.** The legacy system read e-mail.
-   *Recommendation:* a web page for submitting orders first, using the same
-   move-file text, with e-mail intake later if wanted. The framework has
-   outbound mail but no built-in inbound mail.
-4. **How faithful the simulation must be.** It can reproduce the legacy
-   results exactly, or be the same game with its own random numbers.
-   *Recommendation:* exactly, where it is cheap. The legacy code reseeded
-   VBA's `Rnd` from a stored seed each day (`Random_Reset`), and VBA's
-   generator is a documented 24-bit LCG, so port it (item 2.1). Days can then
-   be replayed and compared with archived reports.
-5. **Languages.** Reports and the order language are bilingual (English and
-   German). *Recommendation:* keep both; the texts are already in the
-   database.
+1. **Table and column names: rename once, with a generated mapping.** The
+   schema generator (item 1.1) gives tables and columns plain names
+   (`tkey_character` → `characters`, `dm_text` → `text`). It also writes the
+   mapping from legacy to new names, so legacy queries can still be ported
+   line by line.
+2. **Database: SQLite.**
+3. **Order entry: a web page first.** Players paste or upload the same
+   move-file text that they used to e-mail. E-mail intake may come later; the
+   framework sends mail but does not receive it.
+4. **Faithfulness: port VBA's random-number generator.** The legacy code
+   reseeded VBA's `Rnd` from a stored seed each day (`Random_Reset`). VBA's
+   generator is a documented 24-bit LCG, so a matching port (item 2.1) lets
+   days be replayed and compared with archived output. **If it cannot be
+   matched, stop and hold a design talk with the human** before porting any
+   code that draws random numbers. The talk decides how faithful the
+   simulation must be, and how it will be tested instead.
+5. **Languages: both English and German**, for reports and the order
+   language. The texts are already in the database.
+
+## Checkpoints
+
+The plan was written before most of the legacy code had been read closely,
+so parts of it will be wrong. A checkpoint is a review, held with the human,
+at which we decide whether the rest of the plan still holds. They come at the
+ends of phases, and early in the simulation, where the plan is least certain.
+
+At each checkpoint:
+
+1. **Measure.** Tick finished items and update [Burndown](#burndown). Compare
+   the effort spent with the line counts. Note which kinds of code went
+   faster or slower than their size suggested.
+2. **Verify.** Confirm that every ticked item's *done when* test exists and
+   passes against legacy data. List any deviations from legacy behaviour
+   introduced since the last checkpoint, and record them in the docs for
+   their area, as [order-compiler.md](order-compiler.md) does.
+3. **Review the plan.** Go through the questions listed for that checkpoint,
+   and then ask:
+   - Are the remaining phases still in the right order?
+   - Are the items sized and split sensibly?
+   - Has a module that looked dead turned out to be live, or the other way
+     round?
+   - Did anything learned undermine a [decision](#decisions)?
+4. **Update.** Change this document to match what was decided: reorder,
+   split, add or drop items, and correct sizes. Add a row to the
+   [checkpoint log](#checkpoint-log) that says what changed and why. Do not
+   start the next phase until the human agrees with the updated plan.
+
+| Checkpoint | When | Questions to settle |
+|---|---|---|
+| C1 | After phase 1 | Does the name mapping read well in real queries? Is the rebuilt organisation schema (1.4) good enough to run game 10? What did the import show about the quality of the data? |
+| C2 | After phase 2 | Does the VBA generator port match? If not, hold the design talk (decision 4) here. Is the text layer good enough for German grammar? |
+| C3 | After phase 3 | Did the reports reproduce `tdta_report` exactly? Explain any lines that differ. Do the archived moves and reports support replaying whole days? |
+| C4 | After phase 4 | Can players submit orders and see compilation reports? Which order codes do players use most? Use that count to set the order of items 5.2–5.12. |
+| C5 | After 5.1 and the first two areas of phase 5 | Is a day of simulation reproducible? How fast is the port going against the line counts? Re-estimate the rest of phase 5. |
+| C6 | After phase 5 | Can a game run day after day? What is left before real players could use it? |
+| C7 | After phase 6 | Close out: review what remains, and retire this plan or write the next one. |
+
+Hold an extra checkpoint whenever an item turns out to be much bigger than
+its estimate, or a decision stops looking right. Don't wait for the end of
+the phase.
 
 ## Phases
 
@@ -145,7 +186,9 @@ the test that says it is done.
 - [ ] 1.4 **Organisation schema.** Design `games`, `accounts` and `positions`
   from the columns the code reads (see [missing data](#data-that-is-missing)).
   Create game 10 and its positions from `tkey_character` and the position
-  folders under `Games/Game010/Positions`.
+  folders under `Games/Game010/Positions`. These tables have no legacy
+  original, so they are designed for the new application: accounts belong
+  to the framework's users.
 - [ ] 1.5 **Mail export.** Export `Myr_Mail.BAK`, for archived moves and their
   replies.
 - [ ] 1.6 **Models** for the tables the next phases touch first: characters,
@@ -155,7 +198,8 @@ the test that says it is done.
 
 - [ ] 2.1 **Random numbers** (`game/random`): VBA's `Rnd`/`Randomize`, and the
   dice and distribution helpers in `mstd_math` (1,851). *Done when:*
-  sequences match VBA's for known seeds.
+  sequences match VBA's for known seeds. If they cannot be made to match,
+  stop: hold the design talk from decision 4 before going on.
 - [ ] 2.2 **Text** (`game/text`): `mstd_string_and_text` (4,416),
   `mstd_grammar` (660), `mstd_language` (255). These are the text helpers,
   articles, plurals and German grammar that reports need.
@@ -188,8 +232,8 @@ Ported before the simulation, because the snapshot's reports check them.
 - [ ] 4.3 **Header verification and billing** (`morg_player_accounting`, 602):
   `Account_Can_Play_Position`, `Check_Account_during_Compilation`,
   `Is_Free_Move` and `Bill_Position`, plus compiling a move later. Needs 1.4.
-- [ ] 4.4 **Storing orders.** Write `Scheduled` orders to
-  `tdta_order_to_be_executed`, and store compilation reports.
+- [ ] 4.4 **Storing orders.** Write `Scheduled` orders to the table that
+  replaces `tdta_order_to_be_executed`, and store compilation reports.
 - [ ] 4.5 **Submitting orders.** An Inertia page where a player pastes or
   uploads a move file and sees the compilation report (decision 3).
 - [ ] 4.6 **Order execution** (`morg_player_order_execution`, 2,330; runtime
@@ -246,9 +290,10 @@ failed day can be resumed.
 - [ ] 5.12 **Charts**: `msim_chart` (1,560) and `mod_map_routines` (503), the
   maps drawn for reports.
 
-Port 5.2–5.12 in the order that players' orders use them: count the order
-codes in the archived move files and in `tdta_order_to_be_executed` history
-before choosing. Movement and information actions are likely first.
+Port 5.2–5.12 in the order that players' orders use them. Checkpoint C4
+counts the order codes in the archived move files and sets that order.
+Movement and information actions are likely first. Checkpoint C5 comes after
+5.1 and the first two areas.
 
 ### Phase 6: Running games
 
@@ -269,20 +314,20 @@ before choosing. Movement and information actions are likely first.
 These do jobs that the framework, the operating system or Go already do:
 `ADO OpenConnect Code`, `ConnectODBC Code`, `mod_ODBC_reconnect`,
 `mod_SQL_server_switch`, `mod_configuration_data` (both),
-`mod_database_backup`, `mod_database_initialization`, `mod_database_update`, `mod_create_code_and_objects`,
-`mod_analyse_code`, `mod_forms`, `mcls_file_dialog`,
-`mod_file_dialog_constants`, `mod_file_directory_dialog`, `mod_file`,
-`mod_windows_registry`, `modFTP`, `Example of using wininet-dll`,
+`mod_database_backup`, `mod_database_initialization`, `mod_database_update`,
+`mod_create_code_and_objects`, `mod_analyse_code`, `mod_forms`,
+`mcls_file_dialog`, `mod_file_dialog_constants`, `mod_file_directory_dialog`,
+`mod_file`, `mod_windows_registry`, `modFTP`, `Example of using wininet-dll`,
 `modShellAndWait`, `modMenuWizRunCommand`, `mod_multimedia`,
 `mod_locale_info`, `mod_temp`, `mod_euro_conversion`,
 `Spellcheck with Word`, `SQL Server Tables Collection`,
 `ExecString - replacement for Eval`, `morg_setup_download`,
 `mstd_directory_and_pathnames`, `mstd_error`, `mstd_global_*`.
 
-Before dropping any of them, check it for game rules: `mod_misc` (943), `mod_const` (52) and
-`mod_database_functionality` (1,271, changed in 2008) are shared helpers and
-constants, and they are ported as
-needed. `mstd_character_actions_backup`, `mstd_descripition_old` and
+Before dropping any of them, check it for game rules. `mod_misc` (943),
+`mod_const` (52) and `mod_database_functionality` (1,271, changed in 2008)
+are shared helpers and constants; they are ported as needed.
+`mstd_character_actions_backup`, `mstd_descripition_old` and
 `msim_magic_generator_energy_old` look like dead copies; confirm that nothing
 calls them.
 
@@ -302,3 +347,12 @@ them.
 | 5 Simulation day | 12 | 0 | 123,700 |
 | 6 Running games | 5 | 0 | 10,100 |
 | **Total** | 37 | 3 | ~177,000 |
+
+## Checkpoint log
+
+Add one row for each checkpoint held. Each row says what was learned and what
+changed in the plan.
+
+| Date | Checkpoint | Findings | Plan changes |
+|---|---|---|---|
+| 2026-12-15 | Plan written | Decisions 1–5 made | Decisions recorded; checkpoints C1–C7 added |
