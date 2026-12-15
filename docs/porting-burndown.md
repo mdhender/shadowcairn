@@ -345,6 +345,12 @@ modules budgeted in Phase 5; note any map/chart sections deferred to 5.12.
 
 ### Phase 4: Orders end to end
 
+All Phase 2–3 prerequisites are in place. Before or alongside 4.3, refresh
+game 10's `positions` row 5 metadata in `storage/database.sqlite` from
+`Mys-Spiel010-Runde039.mdb` (`"Sir Carian of Oakbridge und Freunde"`,
+`main_character_id = 93012`) to replace the stale May 2003 `myr_setup.sql`
+placeholder.
+
 - [x] 4.1 Order compiler core (`morg_player_order_compilation`, 2,495).
 - [ ] 4.2 **Per-order parameter checks**: the compile branches of the 72
   `myr_*` routines in `morg_player_order_code` (10,523, shared with 4.6).
@@ -364,13 +370,16 @@ modules budgeted in Phase 5; note any map/chart sections deferred to 5.12.
   report in the application database.
 - [ ] 4.5 **Submitting orders**: port the Moves page
   (`mysticora.com/moves`, PHP, 1,113; its `doku.txt` describes the flow) to
-  Inertia (decision 3). The legacy page let a player build each order from a
-  form: the order, its date, retries, repeats, executor, and named
-  parameters. The parameter names come from
+  Inertia (decision 3), and add a minimal web login/logout flow (`sessions`
+  handler + `Login.tsx` + named `login` route) so players can sign into
+  `/reports` and `/moves` in a browser. The legacy page let a player build
+  each order from a form: the order, its date, retries, repeats, executor,
+  and named parameters. The parameter names come from
   `trel_order_x_order_parameter`. Keep that form, and also accept pasted
   move-file text. Both go through the compiler, and the player sees the
-  compilation report. *Done when:* an authenticated player can build,
-  compile and submit a move for their own position in either language.
+  compilation report. *Done when:* an authenticated player can log in,
+  build, compile and submit a move for their own position in either
+  language.
 - [ ] 4.6 **Order execution** (`morg_player_order_execution`, 2,330; runtime
   branches of `morg_player_order_code` and
   `morg_player_expression_code`, 900). Build the parser/evaluator for the
@@ -524,4 +533,4 @@ changed in the plan.
 | 2026-12-15 | Extra: Backup inspection & Decision 6 | `Myr_NM1.BAK` (Jan 28, 2004) is the live game DB (640 compiled orders, 7,486 reports, 6,089 explored areas, 6,744 + 2,294 simulation logs, 0 errors); `Myr_Mail.BAK` reads with 0 errors; `sysindexes` and `sysreferences` are directly readable in the `.BAK` files. | Settled Decision 6 (single SQLite DB with `game_id`); added item 0.3 to export `legacy_indexes`/`legacy_foreign_keys` and `Myr_NM1.BAK`; updated 1.1 to consume them |
 | 2026-12-15 | C1 | Phase 1 complete (11/40 items). Name mapping reads cleanly in `game/orders` and `game/calendar`; all 333 tables have PKs, indexes, `game_id` scoping, and non-PK defaults; 776,567 rows import for game 10 with 0 decode errors; `Myr_Mail.BAK` adds 134 embedded moves + 534 replies. `myr_setup.sql` has `games.current_module_date = 70` vs. snapshot day `171`. | Logged C1 passed; added note to sync `games.current_module_date` from the imported snapshot's max `simulation_logs.module_day`; added pre-3.1 step to inspect `Mys-Spiel010-Runde039.zip`'s `.mdb` before starting report generation |
 | 2026-12-15 | C2 | Phase 2 complete (15/40 items). VBA's 24-bit LCG (`Rnd`, `Rnd(-1)`, `Randomize`, `Random_Reset`) matched documented VBA sequences bit-for-bit (Decision 4 holds). Scoped `game/text` and `game/objects` strictly to the Reports/Orders call audit (~2,700 Go lines vs. ~18,600 raw VBA lines). `mstd_create_object` (15 lines) is empty; `mstd_language` (255 lines) is in-game fantasy language comprehension rather than EN/DE localization; `GOB_by_Name` lived in `morg_player_order_execution` and now resolves via `game/schema` metadata against game 10. | Ticked 2.1–2.4; moved `mstd_language` (255) into item 5.4 and updated Phase 5 burndown total; noted empty `mstd_create_object` stub. Paused at C2 for human review before Phase 3 |
-| 2026-12-15 | C3 | Phase 3 complete (17/40 items). Inspected `Mys-Spiel010-Runde039.mdb` (17 non-empty report tables). Confirmed `morg_player_report` (1,790) is dead/replaced by `morg_player_report_generate_all`, and `morg_player_report_std` is mostly Windows printer plumbing. `game/reports.Generate` matched `Pos0005`'s 6 characters, 3 groups, 9 summary rows, localized German/English attributes, appearance texts, and group members. Noted snapshot deltas: `myr_nm_2008.sqlite` is day 171 vs. `Runde039.mdb` day 172 (group `90000` at `Perditia (23/17)` vs. `(24/18)`); `#93014` had `ordering_game_position=0` (resolved via `controlling_character_id` tree); `myr_setup.sql`'s 2003 `positions` row for pos 5 (`"Voldemort"`, main char `6`) lags 2004 live `Pos0005` (`"Sir Carian of Oakbridge und Freunde"`, main char `93012`). Map/chart graphics remain deferred to 5.12. | Ticked 3.1–3.2; updated burndown (~150,100 VBA left). Paused at C3 for human review before Phase 4 |
+| 2026-12-15 | C3 | Phase 3 complete (17/40 items). Inspected `Mys-Spiel010-Runde039.mdb` (17 non-empty report tables). Confirmed `morg_player_report` (1,790) is dead/replaced by `morg_player_report_generate_all`, and `morg_player_report_std` is mostly Windows printer plumbing. `game/reports.Generate` matched `Pos0005`'s 6 characters, 3 groups, 9 summary rows, localized German/English attributes, appearance texts, and group members. Noted snapshot deltas: `myr_nm_2008.sqlite` is day 171 vs. `Runde039.mdb` day 172 (group `90000` at `Perditia (23/17)` vs. `(24/18)`); `#93014` had `ordering_game_position=0` (resolved via `controlling_character_id` tree); `myr_setup.sql`'s 2003 `positions` row for pos 5 (`"Voldemort"`, main char `6`) lags 2004 live `Pos0005` (`"Sir Carian of Oakbridge und Freunde"`, main char `93012`). Map/chart graphics remain deferred to 5.12. | Ticked 3.1–3.2; updated burndown (~150,100 VBA left); kept Phase 4 next, added minimal web login/logout flow (`sessions` + `Login.tsx`) to 4.5, and added Phase 4 note to refresh game 10's `positions` row 5 metadata from `Runde039.mdb`. Paused at C3 for human review before Phase 4 |
