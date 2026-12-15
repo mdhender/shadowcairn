@@ -75,12 +75,9 @@ does what the code evidently meant:
   "unknown order named" (508; wording taken from older reports) and "only one
   action order is allowed per line" (515).
 
-## Not yet ported
+## Ported in Phase 4
 
-- Per-order parameter checks: the `Check_Parameters_Correctness` and
-  `GOB_by_Name` calls in each `myr_*` routine of `morg_player_order_code`
-  (72 orders). The compiler checks only the compile-time parameters, the
-  executor, and the form of object references.
-- Header verification, compile-later postponement, billing, e-mail replies,
-  and moving files to the archive (`Compile_Moves`, `Get_Compiling_Player`).
-- Storing compiled orders and reports in the application database.
+- **Per-order parameter checks (`legacy/ordergen`, `game/orders/params_gen.go`, `game/orders/params.go`)**: Compile-mode validation for all 72 `myr_*` routines from `morg_player_order_code` (70 generated, `CASP` and `CAIS` hand-written for `list(...)` targets/ingredients). Note: `STEL`'s legacy compile block had a typo reading index `i` instead of `i + 1` for the item slot; `ordergen` corrects it to `i + 1`.
+- **Header verification, postponement, and billing (`game/orders/accounting.go`)**: Ports `Account_Can_Play_Position`, holiday substitutes, `Account_Level_OK`, `Is_Free_Move`, `Is_Free_Report`, `MoveBillAmount`, and `BillPosition`. Web-authenticated submissions use `VerifyWebAuthenticated` (trusting session auth + `SubmitPositionOrders` policy instead of legacy plaintext header passwords); email/raw-file intake can use `VerifyLegacyHeader`.
+- **Persistence (`game/orders/store.go`)**: `CompileAndStore` writes `scheduled_orders`, bilingual compilation reports (`reports` type `2` and `move_submissions`), `account_transactions`, and updates `positions` move counters.
+- **Order execution (`game/orders/execute.go`, `game/orders/expressions.go`)**: Reuses the compiler's canonical AST parser to evaluate `condition_line` and `order_line` without `Eval()`, implements all 9 runtime expressions (`ORSU`, `INSA`, `ISFO`, `INBU`, `INHA`, `INGR`, `HAST`, `HASA`, `HASI`), applies retries/repeats and Channing's Dec 2003 `not_enough_time` retry floor, and reports unported actions as not yet available.

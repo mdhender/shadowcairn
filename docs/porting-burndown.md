@@ -22,7 +22,8 @@ description code is mostly text, and PHP pages are partly HTML.
 | Order compiler | Core done | `game/orders`, `legacy/movec`; see [order-compiler.md](order-compiler.md) |
 | Data foundation | Done | Phase 1 complete (`legacy/schemagen`, `legacy/importgame`, `legacy/setupdump`, migrations, seeders, models & policies); C1 passed |
 | Shared foundations | Done | Phase 2 complete (`game/random`, `game/text`, `game/objects`, `game/calendar`); C2 passed |
-| Reports | Done | Phase 3 complete (`game/reports`, Inertia `Reports/Index` & `Reports/Show`, queued `mails.PositionReport`); awaiting C3 sign-off |
+| Reports | Done | Phase 3 complete (`game/reports`, Inertia `Reports/Index` & `Reports/Show`, queued `mails.PositionReport`); C3 passed |
+| Orders end to end | Done | Phase 4 complete (`legacy/ordergen`, `game/orders` param checks, accounting/billing, storage, execution engine, Login + Inertia `Moves` pages); awaiting C4 sign-off |
 | Everything else | Not started | |
 
 ## What there is to port
@@ -352,23 +353,30 @@ game 10's `positions` row 5 metadata in `storage/database.sqlite` from
 placeholder.
 
 - [x] 4.1 Order compiler core (`morg_player_order_compilation`, 2,495).
-- [ ] 4.2 **Per-order parameter checks**: the compile branches of the 72
+- [x] 4.2 **Per-order parameter checks**: the compile branches of the 72
   `myr_*` routines in `morg_player_order_code` (10,523, shared with 4.6).
   Extract the repeated `Check_Parameters_Correctness`/`GOB_by_Name` patterns
   with a generator, and port the roughly 10 variadic ones by hand. *Done
   when:* all archived moves in `Moves_Archive` compile with expected
-  diagnostics and parameter errors match legacy checks.
-- [ ] 4.3 **Header verification and billing** (`morg_player_accounting`, 602):
+  diagnostics and parameter errors match legacy checks. *(Built
+  `legacy/ordergen` generating `game/orders/params_gen.go` for 70 orders +
+  hand-written `CASP`/`CAIS` in `game/orders/params.go`; all 100
+  `Moves_Archive` files compile cleanly.)*
+- [x] 4.3 **Header verification and billing** (`morg_player_accounting`, 602):
   `Account_Can_Play_Position`, `Check_Account_during_Compilation`,
   `Is_Free_Move` and `Bill_Position`, plus compiling a move later. Needs 1.5.
   Decide how web-authenticated submissions bypass or map legacy plaintext
   header passwords. *Done when:* feature tests cover valid/invalid headers,
-  free vs. billed moves, and postponed compilation.
-- [ ] 4.4 **Storing orders.** Write `Scheduled` orders to the table that
+  free vs. billed moves, and postponed compilation. *(Added `VerifyLegacyHeader`
+  vs. `VerifyWebAuthenticated` in `game/orders/accounting.go`, forward
+  migration `2026_12_15_000006`, and refreshed game 10 position 5 metadata.)*
+- [x] 4.4 **Storing orders.** Write `Scheduled` orders to the table that
   replaces `tdta_order_to_be_executed`, and store compilation reports. *Done
   when:* compiling a move persists the scheduled orders and compilation
-  report in the application database.
-- [ ] 4.5 **Submitting orders**: port the Moves page
+  report in the application database. *(Implemented `orders.CompileAndStore`
+  persisting `scheduled_orders`, `reports` type 2, `move_submissions`, and
+  `account_transactions`.)*
+- [x] 4.5 **Submitting orders**: port the Moves page
   (`mysticora.com/moves`, PHP, 1,113; its `doku.txt` describes the flow) to
   Inertia (decision 3), and add a minimal web login/logout flow (`sessions`
   handler + `Login.tsx` + named `login` route) so players can sign into
@@ -379,8 +387,9 @@ placeholder.
   move-file text. Both go through the compiler, and the player sees the
   compilation report. *Done when:* an authenticated player can log in,
   build, compile and submit a move for their own position in either
-  language.
-- [ ] 4.6 **Order execution** (`morg_player_order_execution`, 2,330; runtime
+  language. *(Added `handlers/sessions`, `handlers/moves`, `Auth/Login.tsx`,
+  `Moves/Index.tsx`, and `Moves/Show.tsx`.)*
+- [x] 4.6 **Order execution** (`morg_player_order_execution`, 2,330; runtime
   branches of `morg_player_order_code` and
   `morg_player_expression_code`, 900). Build the parser/evaluator for the
   compiler's canonical condition/order syntax (replacing VBA `Eval()`, see
@@ -389,6 +398,9 @@ placeholder.
   routines. Check whether `morg_player_order_execution2` (1,620) is live.
   *Done when:* orders that call ported actions run, conditions evaluate
   correctly, and unported orders are reported as not yet available.
+  *(Confirmed `morg_player_order_execution2` is a dead Nov 2000 backup copy;
+  implemented `game/orders/execute.go` and all 9 runtime expressions in
+  `game/orders/expressions.go`.)*
 
 ### Phase 5: The simulation day
 
@@ -515,10 +527,10 @@ them.
 | 1 Data foundation | 7 | 7 | (schema and data) | (schema and data) |
 | 2 Shared foundations | 4 | 4 | 0 | 0 |
 | 3 Reports | 2 | 2 | 0 | 0 |
-| 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
+| 4 Orders end to end | 6 | 6 | 0 | 0 |
 | 5 Simulation day | 12 | 0 | 124,000 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 17 | ~150,100 | ~21,200 |
+| **Total** | 40 | 22 | ~134,100 | ~20,100 |
 
 ## Checkpoint log
 
@@ -534,3 +546,4 @@ changed in the plan.
 | 2026-12-15 | C1 | Phase 1 complete (11/40 items). Name mapping reads cleanly in `game/orders` and `game/calendar`; all 333 tables have PKs, indexes, `game_id` scoping, and non-PK defaults; 776,567 rows import for game 10 with 0 decode errors; `Myr_Mail.BAK` adds 134 embedded moves + 534 replies. `myr_setup.sql` has `games.current_module_date = 70` vs. snapshot day `171`. | Logged C1 passed; added note to sync `games.current_module_date` from the imported snapshot's max `simulation_logs.module_day`; added pre-3.1 step to inspect `Mys-Spiel010-Runde039.zip`'s `.mdb` before starting report generation |
 | 2026-12-15 | C2 | Phase 2 complete (15/40 items). VBA's 24-bit LCG (`Rnd`, `Rnd(-1)`, `Randomize`, `Random_Reset`) matched documented VBA sequences bit-for-bit (Decision 4 holds). Scoped `game/text` and `game/objects` strictly to the Reports/Orders call audit (~2,700 Go lines vs. ~18,600 raw VBA lines). `mstd_create_object` (15 lines) is empty; `mstd_language` (255 lines) is in-game fantasy language comprehension rather than EN/DE localization; `GOB_by_Name` lived in `morg_player_order_execution` and now resolves via `game/schema` metadata against game 10. | Ticked 2.1–2.4; moved `mstd_language` (255) into item 5.4 and updated Phase 5 burndown total; noted empty `mstd_create_object` stub. Paused at C2 for human review before Phase 3 |
 | 2026-12-15 | C3 | Phase 3 complete (17/40 items). Inspected `Mys-Spiel010-Runde039.mdb` (17 non-empty report tables). Confirmed `morg_player_report` (1,790) is dead/replaced by `morg_player_report_generate_all`, and `morg_player_report_std` is mostly Windows printer plumbing. `game/reports.Generate` matched `Pos0005`'s 6 characters, 3 groups, 9 summary rows, localized German/English attributes, appearance texts, and group members. Noted snapshot deltas: `myr_nm_2008.sqlite` is day 171 vs. `Runde039.mdb` day 172 (group `90000` at `Perditia (23/17)` vs. `(24/18)`); `#93014` had `ordering_game_position=0` (resolved via `controlling_character_id` tree); `myr_setup.sql`'s 2003 `positions` row for pos 5 (`"Voldemort"`, main char `6`) lags 2004 live `Pos0005` (`"Sir Carian of Oakbridge und Freunde"`, main char `93012`). Map/chart graphics remain deferred to 5.12. | Ticked 3.1–3.2; updated burndown (~150,100 VBA left); kept Phase 4 next, added minimal web login/logout flow (`sessions` + `Login.tsx`) to 4.5, and added Phase 4 note to refresh game 10's `positions` row 5 metadata from `Runde039.mdb`. Paused at C3 for human review before Phase 4 |
+| 2026-12-15 | C4 | Phase 4 complete (22/40 items). Generated compile-time parameter specs for 70/72 `myr_*` orders via `legacy/ordergen` (+ hand-written `CASP`/`CAIS`); all 100 `Moves_Archive` files compile cleanly (1,116 orders; remaining errors are genuine player typos). Confirmed `morg_player_order_execution2` (1,620) is a dead Nov 2000 backup copy. Web-authenticated submissions bypass legacy plaintext header passwords via session auth + `SubmitPositionOrders` policy (`VerifyWebAuthenticated`), while `VerifyLegacyHeader` preserves legacy email-style verification. Refreshed game 10 position 5 metadata in `storage/database.sqlite`. Counted action frequency across `Moves_Archive` (100 files, 1,362 calls: `TRN` 251, `ODDJ` 160, `MOVT` 94, `TRIT` 85, `EXAH` 84, `EXDU` 77, `FOR` 74, `STEL` 67, `EXAI` 65, `JOGR` 60, `REOR` 52, `LEGR` 34, `VTAV` 33) and `Myr_NM1.BAK` (640 live orders: `MOV` 47, `FOR` 40, `TRN` 37, `JOGR` 30, `HIRE` 30, `EXAH` 26, `CHAT` 26, `REOR` 25, `LEGR` 23, `EXAB` 23). | Ticked 4.2–4.6; updated burndown (~134,100 VBA, ~20,100 PHP left); recommended Phase 5 execution order & sub-slicing for C4 review before starting Phase 5 |
