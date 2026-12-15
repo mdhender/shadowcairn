@@ -1,8 +1,15 @@
 package calendar
 
 import (
+	"context"
+	"database/sql"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
+
+	"app/game/text"
+	_ "modernc.org/sqlite"
 )
 
 // mysticora has the shape of the legacy calendar: twelve 30-day moons and a
@@ -80,5 +87,93 @@ func TestLooksLikeDate(t *testing.T) {
 		if got := LooksLikeDate(s); got != want {
 			t.Errorf("LooksLikeDate(%q) = %v", s, got)
 		}
+	}
+}
+
+func TestFancyDatesAndSeasons(t *testing.T) {
+	c := mysticora
+	c.YearName = "A.R."
+	c.YearNameDE = "n.E."
+	c.CurrentDate = 171
+
+	// Day 76 = 16th of Ice moon 501 A.R. / 16. Eismond 501 n.E. (matches archived tdta_report!)
+	if got := c.FormatFancy(76, text.English, true); got != "16th of Ice moon 501 A.R." {
+		t.Errorf("FormatFancy(76, EN) = %q", got)
+	}
+	if got := c.FormatFancy(76, text.German, true); got != "16. Eismond 501 n.E." {
+		t.Errorf("FormatFancy(76, DE) = %q", got)
+	}
+	if got := c.FormatFancy(76, text.English, false); got != "16th of Ice moon" {
+		t.Errorf("FormatFancy(76, EN, no year) = %q", got)
+	}
+
+	// DateText(-1) uses CurrentDate (171 = 21st of Tree moon 501 A.R.).
+	dt := c.DateText(-1)
+	if dt.EN != "21st of Tree moon 501 A.R." || dt.DE != "21. Baummond 501 n.E." {
+		t.Errorf("DateText(-1) = %+v", dt)
+	}
+
+	// Seasons: 361 days / 12 seasons ≈ 30.0833 days per season.
+	if got := c.SeasonOf(1); got != 1 {
+		t.Errorf("SeasonOf(1) = %d, want 1", got)
+	}
+	if got := c.SeasonOf(31); got != 1 { // day 31 -> (30 / 30.0833) = 0 -> season 1
+		t.Errorf("SeasonOf(31) = %d, want 1", got)
+	}
+	if got := c.SeasonOf(32); got != 2 {
+		t.Errorf("SeasonOf(32) = %d, want 2", got)
+	}
+	if got := c.SeasonOf(361); got != 12 {
+		t.Errorf("SeasonOf(361) = %d, want 12", got)
+	}
+	if got := c.OppositeHemisphereSeason(1); got != 7 {
+		t.Errorf("OppositeHemisphereSeason(1) = %d, want 7", got)
+	}
+	if got := c.OppositeHemisphereSeason(10); got != 4 {
+		t.Errorf("OppositeHemisphereSeason(10) = %d, want 4", got)
+	}
+}
+
+func TestLoadForGame10(t *testing.T) {
+	dbPath := filepath.Join("..", "..", "storage", "database.sqlite")
+	if _, err := os.Stat(dbPath); err != nil {
+		t.Skip("application database not present")
+	}
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	ctx := context.Background()
+	c, err := LoadForGame(ctx, db, 10)
+	if err != nil {
+		t.Fatalf("LoadForGame(10): %v", err)
+	}
+	if len(c.Months) != 13 || c.DaysPerYear() != 361 {
+		t.Fatalf("unexpected months: len=%d days=%d", len(c.Months), c.DaysPerYear())
+	}
+	if len(c.Seasons) != 12 {
+		t.Fatalf("expected 12 seasons, got %d", len(c.Seasons))
+	}
+	if c.CurrentDate != 171 {
+		t.Fatalf("expected CurrentDate=171, got %d", c.CurrentDate)
+	}
+	if c.YearName != "A.R." || c.YearNameDE != "n.E." {
+		t.Fatalf("unexpected year names: %q / %q", c.YearName, c.YearNameDE)
+	}
+
+	seasonID := c.SeasonOf(c.CurrentDate)
+	s, ok := c.SeasonInfo(seasonID)
+	if !ok || s.Name == "" || s.NameDE == "" {
+		t.Fatalf("SeasonInfo(%d) = %+v, %v", seasonID, s, ok)
+	}
+
+	daytimes, err := LoadDaytimes(ctx, db)
+	if err != nil {
+		t.Fatalf("LoadDaytimes: %v", err)
+	}
+	if len(daytimes) != 2 || daytimes[0].ID != DaytimeDay || daytimes[1].ID != DaytimeNight {
+		t.Fatalf("unexpected daytimes: %+v", daytimes)
 	}
 }

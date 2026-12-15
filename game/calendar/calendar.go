@@ -7,10 +7,16 @@ package calendar
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"app/game/text"
 )
+
+// DefaultSeasonCount matches mstd_global_constants.gci_NUMBER_OF_SEASONS.
+const DefaultSeasonCount = 12
 
 // Month is one month of the game-world year.
 type Month struct {
@@ -19,11 +25,39 @@ type Month struct {
 	Days   int
 }
 
-// Calendar is a scenario's calendar: its months, and where day number 1 falls.
+// Season is one of the 12 game-world seasons (tfix_season).
+type Season struct {
+	ID     int
+	Name   string // e.g. "early spring"
+	NameDE string // e.g. "Frühlingsanfang"
+}
+
+// Daytime identifies day vs. night (tfix_daytime / gci_DAYTIME_*).
+type Daytime int
+
+const (
+	DaytimeNone  Daytime = 0 // no daytime
+	DaytimeDay   Daytime = 1 // gci_DAYTIME_DAY
+	DaytimeNight Daytime = 2 // gci_DAYTIME_NIGHT
+)
+
+// DaytimeInfo holds the localized names for a Daytime value.
+type DaytimeInfo struct {
+	ID     Daytime
+	Name   string
+	NameDE string
+}
+
+// Calendar is a scenario's calendar: its months, where day number 1 falls,
+// year era labels, seasons, and the game's current module date.
 type Calendar struct {
-	Months    []Month
-	StartDay  int // day of the year (1-based) that day number 1 falls on
-	StartYear int // year that day number 1 falls in
+	Months      []Month
+	Seasons     []Season
+	StartDay    int    // day of the year (1-based) that day number 1 falls on
+	StartYear   int    // year that day number 1 falls in
+	YearName    string // e.g. "A.R."
+	YearNameDE  string // e.g. "n.E."
+	CurrentDate int    // games.current_module_date (optional)
 }
 
 // ErrDate reports a string that does not name a date in the calendar.
@@ -80,7 +114,7 @@ func (c Calendar) Parse(s string) (int, error) {
 // Format writes a day number as "02-Frost moon-501", or with the German month
 // name when german is set.
 func (c Calendar) Format(n int, german bool) string {
-	year, month, day := c.split(n)
+	year, month, day := c.Split(n)
 	name := c.Months[month-1].Name
 	if german {
 		name = c.Months[month-1].NameDE
@@ -88,8 +122,56 @@ func (c Calendar) Format(n int, german bool) string {
 	return fmt.Sprintf("%02d-%s-%d", day, name, year)
 }
 
-// split returns the year, month (1-based) and day of month of day number n.
-func (c Calendar) split(n int) (year, month, day int) {
+// FormatFancy implements mstd_date.Datenumber_to_Fancystring:
+//   - English: "16th of Ice moon 501 A.R."
+//   - German:  "16. Eismond 501 n.E."
+func (c Calendar) FormatFancy(n int, lang text.Lang, includeYear bool) string {
+	year, month, day := c.Split(n)
+	m := c.Months[month-1]
+
+	var b strings.Builder
+	b.WriteString(strconv.Itoa(day))
+	b.WriteString(text.OrdinalityAppend(day, lang))
+	b.WriteByte(' ')
+	if !lang.IsGerman() {
+		b.WriteString("of ")
+		b.WriteString(m.Name)
+	} else {
+		b.WriteString(m.NameDE)
+	}
+	if includeYear {
+		b.WriteByte(' ')
+		b.WriteString(strconv.Itoa(year))
+		era := c.YearName
+		if lang.IsGerman() {
+			era = c.YearNameDE
+		}
+		if era != "" {
+			b.WriteByte(' ')
+			b.WriteString(era)
+		}
+	}
+	return b.String()
+}
+
+// FormatFancyTextList implements mstd_date.Datenumber_to_Fancystring_TXT.
+func (c Calendar) FormatFancyTextList(n int, includeYear bool) text.TextList {
+	return text.TextList{
+		EN: c.FormatFancy(n, text.English, includeYear),
+		DE: c.FormatFancy(n, text.German, includeYear),
+	}
+}
+
+// DateText implements mstd_date.Date_Text. If n < 0, c.CurrentDate is used.
+func (c Calendar) DateText(n int) text.TextList {
+	if n < 0 {
+		n = c.CurrentDate
+	}
+	return c.FormatFancyTextList(n, true)
+}
+
+// Split returns the year, month (1-based) and day of month of day number n.
+func (c Calendar) Split(n int) (year, month, day int) {
 	perYear := c.daysPerYear()
 	x := n + c.StartDay - 2
 	year = c.StartYear + floorDiv(x, perYear)
@@ -101,6 +183,81 @@ func (c Calendar) split(n int) (year, month, day int) {
 		day -= m.Days
 	}
 	return year, len(c.Months), day
+}
+
+// DayOfMonth implements mstd_date.Get_Day_of_Month for a running day number.
+func (c Calendar) DayOfMonth(n int) int {
+	_, _, day := c.Split(n)
+	return day
+}
+
+// MonthOf implements mstd_date.Get_Month for a running day number.
+func (c Calendar) MonthOf(n int) int {
+	_, month, _ := c.Split(n)
+	return month
+}
+
+// YearOf implements mstd_date.Get_Year for a running day number.
+func (c Calendar) YearOf(n int) int {
+	year, _, _ := c.Split(n)
+	return year
+}
+
+// DayOfYear returns the 1-based day within the year for day number n.
+func (c Calendar) DayOfYear(n int) int {
+	perYear := c.daysPerYear()
+	if perYear <= 0 {
+		return 0
+	}
+	d := (n + c.StartDay - 1) % perYear
+	if d <= 0 {
+		d += perYear
+	}
+	return d
+}
+
+// DaysPerYear returns the total number of days in one calendar year.
+func (c Calendar) DaysPerYear() int {
+	return c.daysPerYear()
+}
+
+// SeasonOf implements mstd_date.Get_Season, returning a 1-based season ID
+// (1..12). Returns 0 if n < 0 or the calendar has no days.
+func (c Calendar) SeasonOf(n int) int {
+	if n < 0 {
+		return 0
+	}
+	perYear := c.daysPerYear()
+	if perYear <= 0 {
+		return 0
+	}
+	numSeasons := len(c.Seasons)
+	if numSeasons <= 0 {
+		numSeasons = DefaultSeasonCount
+	}
+	dayOfYear := c.DayOfYear(n)
+	idx := int(math.Floor(float64(dayOfYear-1) / (float64(perYear) / float64(numSeasons))))
+	return idx%numSeasons + 1
+}
+
+// SeasonInfo returns the Season metadata for a 1-based season ID.
+func (c Calendar) SeasonInfo(id int) (Season, bool) {
+	for _, s := range c.Seasons {
+		if s.ID == id {
+			return s, true
+		}
+	}
+	return Season{}, false
+}
+
+// OppositeHemisphereSeason shifts a season ID by half a year for the southern
+// hemisphere, matching msim_military_battle's seasonal hemisphere swap.
+func (c Calendar) OppositeHemisphereSeason(seasonID int) int {
+	numSeasons := len(c.Seasons)
+	if numSeasons <= 0 {
+		numSeasons = DefaultSeasonCount
+	}
+	return (seasonID+numSeasons/2-1)%numSeasons + 1
 }
 
 func (c Calendar) daysPerYear() int {
