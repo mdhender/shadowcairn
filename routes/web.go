@@ -18,6 +18,9 @@ import (
 	"app/handlers/reportdeliveries"
 	"app/handlers/reports"
 	"app/handlers/sessions"
+	"app/handlers/setupentities"
+	"app/handlers/setuppositions"
+	"app/handlers/setupsubmissions"
 	"app/handlers/welcome"
 )
 
@@ -46,6 +49,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/gm/tasks", gmtasks.Store).Name("gm.tasks.store")
 		route.Patch("/gm/games/{game}/tasks/{task}", gmtasks.Update).Name("gm.tasks.update")
 		route.Post("/gm/games/{game}/simulate", gmsimulations.Store).Name("gm.simulations.store")
+		route.Get("/setup", setuppositions.Index).Name("setup.index")
+		route.Post("/setup", setuppositions.Store).Name("setup.store")
+		route.Get("/setup/{setup}", setuppositions.Show).Name("setup.show")
+		route.Patch("/setup/{setup}", setuppositions.Update).Name("setup.update")
+		route.Delete("/setup/{setup}", setuppositions.Destroy).Name("setup.destroy")
+		route.Post("/setup/{setup}/entities", setupentities.Store).Name("setup.entities.store")
+		route.Delete("/setup/{setup}/entities/{kind}/{entity}", setupentities.Destroy).Name("setup.entities.destroy")
+		route.Post("/setup/{setup}/submission", setupsubmissions.Store).Name("setup.submission.store")
+		route.Delete("/setup/{setup}/submission", setupsubmissions.Destroy).Name("setup.submission.destroy")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

@@ -1,0 +1,80 @@
+package setupsubmissions
+
+import (
+	"go.laravel.com/auth"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/game/setup"
+	"app/models"
+)
+
+func Store(r *web.Request) *web.Response {
+	setupID, draft, resp := authorizeSetup(r)
+	if resp != nil {
+		return resp
+	}
+
+	sqlDB := db.From(r)
+	draft, err := setup.SaveRecalculatedCosts(r, sqlDB, setupID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	checks := setup.CheckPosition(draft, setup.DefaultPricing(draft.MaxSetupPoints))
+	if setup.HasErrors(checks) {
+		inertia.Flash(r, "toast", "Cannot submit: resolve all validation errors first.")
+		return web.RedirectRoute("setup.show", "setup", setupID)
+	}
+
+	nowStr := date.Now(r).UTC().Format("2006-01-02 15:04:05")
+	if _, err := sqlDB.ExecContext(r, `UPDATE setup_positions SET submitted = 1, updated_at = ? WHERE id = ?`, nowStr, setupID); err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "toast", "Position submitted for game import.")
+	return web.RedirectRoute("setup.show", "setup", setupID)
+}
+
+func Destroy(r *web.Request) *web.Response {
+	setupID, _, resp := authorizeSetup(r)
+	if resp != nil {
+		return resp
+	}
+
+	nowStr := date.Now(r).UTC().Format("2006-01-02 15:04:05")
+	if _, err := db.From(r).ExecContext(r, `UPDATE setup_positions SET submitted = 0, updated_at = ? WHERE id = ?`, nowStr, setupID); err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "toast", "Position returned to draft mode.")
+	return web.RedirectRoute("setup.show", "setup", setupID)
+}
+
+func authorizeSetup(r *web.Request) (int64, *setup.PositionDraft, *web.Response) {
+	user := models.CurrentUser(r)
+	if user == nil {
+		return 0, nil, web.Fail(auth.ErrUnauthenticated)
+	}
+	setupID, err := r.PathInt("setup")
+	if err != nil {
+		return 0, nil, web.Abort(404)
+	}
+	draft, err := setup.LoadDraft(r, db.From(r), setupID)
+	if err != nil {
+		return 0, nil, web.Abort(404)
+	}
+	accounts, err := model.Query[models.Account]().WhereEq("user_id", user.ID).Get(r)
+	if err != nil {
+		return 0, nil, web.Fail(err)
+	}
+	for _, a := range accounts {
+		if a.IsAdmin || a.ID == draft.AccountID {
+			return setupID, draft, nil
+		}
+	}
+	return 0, nil, web.Abort(403)
+}
