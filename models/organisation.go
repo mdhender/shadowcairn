@@ -66,9 +66,14 @@ type Account struct {
 	IsTestPlayer    bool       `json:"is_test_player" db:",default"`
 	IsAdmin         bool       `json:"is_admin" db:",default"`
 	IsDeveloper     bool       `json:"is_developer" db:",default"`
-	SetupLanguageID int64      `json:"setup_language_id" db:",default"`
-	Balance         float64    `json:"balance" db:",default"`
-	CreatedAt       *time.Time `json:"created_at"`
+	SetupLanguageID        int64      `json:"setup_language_id" db:",default"`
+	Balance                float64    `json:"balance" db:",default"`
+	CreditLimit            float64    `json:"credit_limit" db:",default"`
+	HeaderPassword         *string    `json:"header_password"`
+	AllowHolidaySubstitute bool       `json:"allow_holiday_substitute" db:",default"`
+	HolidayStart           *string    `json:"holiday_start"`
+	HolidayEnd             *string    `json:"holiday_end"`
+	CreatedAt              *time.Time `json:"created_at"`
 	UpdatedAt       *time.Time `json:"updated_at"`
 
 	User *User `json:"user,omitzero" model:"belongs_to"`
@@ -96,13 +101,52 @@ type Position struct {
 	ShowGroupData           bool       `json:"show_group_data" db:",default"`
 	GroupEventsByObject     bool       `json:"group_events_by_object" db:",default"`
 	SortObjectsByID         bool       `json:"sort_objects_by_id" db:",default"`
-	HoldReportUntilMoveSent bool       `json:"hold_report_until_move_sent_in" db:"hold_report_until_move_sent_in,default"`
-	Submitted               bool       `json:"submitted" db:",default"`
-	CreatedAt               *time.Time `json:"created_at"`
+	HoldReportUntilMoveSent    bool       `json:"hold_report_until_move_sent_in" db:"hold_report_until_move_sent_in,default"`
+	Submitted                  bool       `json:"submitted" db:",default"`
+	HolidaySubstituteAccountID *int64     `json:"holiday_substitute_account_id"`
+	MovesSentIn                int64      `json:"moves_sent_in" db:",default"`
+	LastMoveGameDate           int64      `json:"last_move_game_date" db:",default"`
+	LowAccountWarningSent      bool       `json:"low_account_warning_sent" db:",default"`
+	EarlyMoveConfirmed         bool       `json:"early_move_confirmed" db:",default"`
+	CreatedAt                  *time.Time `json:"created_at"`
 	UpdatedAt               *time.Time `json:"updated_at"`
 
 	Game    *Game    `json:"game,omitzero" model:"belongs_to"`
 	Account *Account `json:"account,omitzero" model:"belongs_to"`
+}
+
+type AccountTransaction struct {
+	ID              int64      `json:"id"`
+	AccountID       int64      `json:"account_id"`
+	GameID          *int64     `json:"game_id"`
+	PositionID      *int64     `json:"position_id"`
+	TransactionType int64      `json:"transaction_type"`
+	Amount          float64    `json:"amount"`
+	NewBalance      float64    `json:"new_balance"`
+	Remark          *string    `json:"remark"`
+	Reported        bool       `json:"reported" db:",default"`
+	CreatedAt       *time.Time `json:"created_at"`
+	UpdatedAt       *time.Time `json:"updated_at"`
+}
+
+type MoveSubmission struct {
+	ID              int64      `json:"id"`
+	GameID          int64      `json:"game_id"`
+	PositionID      int64      `json:"position_id"`
+	AccountID       int64      `json:"account_id"`
+	Status          string     `json:"status"`
+	CompileAfterDay int64      `json:"compile_after_day" db:",default"`
+	CompiledOnDay   *int64     `json:"compiled_on_day"`
+	RawMove         string     `json:"raw_move"`
+	OrderCount      float64    `json:"order_count" db:",default"`
+	SyntaxErrors    int64      `json:"syntax_errors" db:",default"`
+	BilledOrders    float64    `json:"billed_orders" db:",default"`
+	BilledAmount    float64    `json:"billed_amount" db:",default"`
+	ReportEnglish   *string    `json:"report_english"`
+	ReportGerman    *string    `json:"report_german"`
+	RejectionReason *string    `json:"rejection_reason"`
+	CreatedAt       *time.Time `json:"created_at"`
+	UpdatedAt       *time.Time `json:"updated_at"`
 }
 
 // ViewPosition allows a signed-in user to view a position they own (via their
