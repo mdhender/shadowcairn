@@ -238,6 +238,8 @@ func parseObjectArg(v orders.Value, defaultType int) (objType int, id int64) {
 			objType = int(objects.Habitation)
 		case "b", "gd":
 			objType = int(objects.Building)
+		case "d", "du":
+			objType = int(objects.Dungeon)
 		case "i":
 			objType = int(objects.Item)
 		case "sk", "f":
@@ -410,6 +412,8 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("MARK", ActionMarketPrices)
 	exec.Register("BUY", ActionBuy)
 	exec.Register("SELL", ActionSell)
+	exec.Register("EXDU", makeExploreDungeonAction(rng))
+	exec.Register("EXID", ActionExitDungeon)
 }
 
 // ActionRest implements myr_REST / msim_character_actions_healing.Rest.
