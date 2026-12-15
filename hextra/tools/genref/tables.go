@@ -30,7 +30,7 @@ func frontMatter(b *strings.Builder, title string, weight int) {
 }
 
 func number(f float64) string {
-	return strconv.FormatFloat(f, 'g', -1, 64)
+	return strconv.FormatFloat(f, 'f', -1, 64)
 }
 
 // constantsPage lists the $CONSTANTS orders accept, with the orders they are meant for.
@@ -253,7 +253,9 @@ A skill is basic or related for some character classes, and unrelated for the re
 		if s.Weapon {
 			item("Weapon skill", "yes")
 		}
-		item("Special ability needed", s.SpecialAbility)
+		if s.SpecialAbility != "" {
+			item("Special ability needed", "["+s.SpecialAbility+"]("+pageRef("special-abilities")+")")
+		}
 		item("Basic skill for", strings.Join(s.Basic, ", "))
 		item("Related skill for", strings.Join(s.Related, ", "))
 	}

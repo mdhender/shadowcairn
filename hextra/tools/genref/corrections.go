@@ -13,6 +13,23 @@ import (
 // carries the reason it departs from the source.
 type Corrections struct {
 	Orders map[string]OrderCorrection `yaml:"orders"`
+	// Tables fixes rows of the other reference tables: table name, then row id.
+	Tables map[string]map[string]RowCorrection `yaml:"tables"`
+}
+
+// RowCorrection fixes one row of a reference table.
+type RowCorrection struct {
+	Set     map[string]string  `yaml:"set"` // column: new value
+	Reason  string             `yaml:"reason"`
+	Replace []FieldReplacement `yaml:"replace"`
+}
+
+// FieldReplacement replaces text that must occur exactly once in one column.
+type FieldReplacement struct {
+	Column string `yaml:"column"`
+	Find   string `yaml:"find"`
+	With   string `yaml:"with"`
+	Reason string `yaml:"reason"`
 }
 
 // OrderCorrection fixes one order, keyed by its English order code.
@@ -23,6 +40,7 @@ type OrderCorrection struct {
 	Description string        `yaml:"description"`
 	Summary     string        `yaml:"summary"`
 	Skills      string        `yaml:"skills"`
+	Legality    string        `yaml:"legality"`
 	Reason      string        `yaml:"reason"`
 	Replace     []Replacement `yaml:"replace"`
 }
@@ -46,12 +64,27 @@ func loadCorrections(path string) (Corrections, error) {
 		return c, fmt.Errorf("%s: %w", path, err)
 	}
 	for code, oc := range c.Orders {
-		if (oc.Title != "" || oc.Slug != "" || oc.Syntax != "" || oc.Description != "" || oc.Summary != "" || oc.Skills != "") && oc.Reason == "" {
+		if (oc.Title != "" || oc.Slug != "" || oc.Syntax != "" || oc.Description != "" || oc.Summary != "" || oc.Skills != "" || oc.Legality != "") && oc.Reason == "" {
 			return c, fmt.Errorf("%s: order %s: an override needs a reason", path, code)
 		}
 		for _, r := range oc.Replace {
 			if r.Find == "" || r.Reason == "" {
 				return c, fmt.Errorf("%s: order %s: a replacement needs find and reason", path, code)
+			}
+		}
+	}
+	for name, rows := range c.Tables {
+		for id, rc := range rows {
+			if len(rc.Set) > 0 && rc.Reason == "" {
+				return c, fmt.Errorf("%s: %s %s: set needs a reason", path, name, id)
+			}
+			if len(rc.Set) == 0 && len(rc.Replace) == 0 {
+				return c, fmt.Errorf("%s: %s %s: nothing to correct", path, name, id)
+			}
+			for _, r := range rc.Replace {
+				if r.Column == "" || r.Find == "" || r.Reason == "" {
+					return c, fmt.Errorf("%s: %s %s: a replacement needs column, find and reason", path, name, id)
+				}
 			}
 		}
 	}
@@ -81,6 +114,9 @@ func (oc OrderCorrection) apply(o *order) ([]string, error) {
 	}
 	if oc.Skills != "" {
 		o.Skills = oc.Skills
+	}
+	if oc.Legality != "" {
+		o.Legality = oc.Legality
 	}
 	for _, r := range oc.Replace {
 		if n := strings.Count(o.Description, r.Find); n != 1 {

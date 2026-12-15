@@ -15,8 +15,10 @@ func damaged(s string) bool {
 
 // sources holds the database the generator reads and records damaged values.
 type sources struct {
-	db  *sql.DB // the 2008 game database
-	sum *summary
+	db          *sql.DB // the 2008 game database
+	sum         *summary
+	corrections Corrections
+	tables      map[string]*table // loaded by load, by name
 }
 
 func (s *sources) lost(format string, args ...any) {

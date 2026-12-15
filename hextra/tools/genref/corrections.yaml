@@ -14,11 +14,24 @@
 #     description: whole description, instead of the database's
 #     skills:      the "Skills" line of the at-a-glance table, instead of the
 #                  database's
+#     legality:    the "Legality" line of the at-a-glance table, instead of the
+#                  database's
 #     reason:      why the fields above are overridden (required with them)
 #     replace:     text replacements in the description, applied in order
 #       - find:    text that must occur exactly once
 #         with:    replacement text
 #         reason:  why (required)
+#
+# tables:          the other reference tables, keyed by table name, then by
+#   TABLE:         the row's id (the table's id_* column)
+#     ID:
+#       set:       column: new value, parsed as the column's type
+#       reason:    why the set values are changed (required with set)
+#       replace:   text replacements in a text column
+#         - column: the column
+#           find:   text that must occur exactly once
+#           with:   replacement text
+#           reason: why (required)
 
 orders:
   COMM:
@@ -93,6 +106,13 @@ orders:
   SETC:
     summary: Set parameters for a character, such as its combat tactic or how strongly it applies stealth.
     reason: The first sentence describes the parameter-type parameter, not the order.
+    replace:
+      - find: "$TRANSFER_SPELLS\nGive $YES or $NO for a character who is a familiar to transfer his or her abilities to the master."
+        with: "$TRANSFER_SPELLS\nGive $YES or $NO for a character who is a familiar to transfer his or her spells to the master."
+        reason: >-
+          The help for $TRANSFER_SPELLS repeats the text for $TRANSFER_ABILITIES (in tfix_order and in
+          player_orders.rtf, 2005). The parameter sets db_transfer_spells, not db_transfer_abilities
+          (msim_set_parameter, cs_SETC_TRANSFER_SPELLS).
 
   SETG:
     summary: Set parameters for a group, such as its default strategy or whether it accepts transfers from strangers.
@@ -121,3 +141,256 @@ orders:
   FIND:
     skills: scouting, charting, adventuring, spying
     reason: tfix_order misspells scouting as "souting".
+
+  FOR:
+    legality: legal (slightly illegal in estates)
+    reason: tfix_order misspells slightly as "slighlty"; player_orders.rtf (2005) has the same typo.
+
+
+# Fixes to the other reference tables. Only text the pages show is corrected.
+# Spelling fixes keep the table's meaning; anything that changes a rule cites
+# its evidence.
+
+tables:
+  tfix_ailment:
+    24:
+      set: {ds_ailment_name_german: fehlende linke Hand}
+      reason: The German name of "missing left hand" says right hand ("rechte Hand").
+    36:
+      set: {ds_ailment_name_german: verkrüppelte rechte Hand}
+      reason: German grammar; the table has "verkrüppelter rechter Hand".
+    37:
+      set: {ds_ailment_name_german: verkrüppeltes linkes Bein}
+      reason: German typo "verküppeltes".
+    49:
+      set: {ds_ailment_name: venereal disease}
+      reason: Typo "veneral".
+
+  tfix_advancement:
+    9:
+      replace:
+        - column: dm_explanation_text
+          find: somehwat
+          with: somewhat
+          reason: Typo "somehwat".
+    11:
+      replace:
+        - column: dm_explanation_text
+          find: per hectar
+          with: per hectare
+          reason: Typo "hectar".
+    54:
+      set: {ds_advancement_name: magical artifacts}
+      reason: Typo "artificats".
+    69:
+      set: {fi_prerequisite_advancement: "68"}
+      reason: >-
+        Advanced close combat weapons names itself as its prerequisite. The
+        advancement it builds on is close combat weapons (68), which the other
+        "advanced" advancements follow (advanced armor making needs armor
+        making). The 2008 engine never reads prerequisites, so no rule changes.
+
+  tfix_building_type:
+    16:
+      set: {ds_type_name_german: Kolosseum}
+      reason: German typo "Colloseum".
+    17:
+      set: {ds_type_name_german: Aquädukt}
+      reason: German typo "Aquedukt".
+    31:
+      set: {ds_type_name: cemetery}
+      reason: Typo "cemetary".
+    53:
+      set: {ds_type_name: forge}
+      reason: The table says "forgery" (counterfeiting) for a smithy; the German name is Schmiede.
+
+  tfix_character_trait:
+    3:
+      replace:
+        - column: dm_effect_information
+          find: regeneratate
+          with: regenerate
+          reason: Typo "regeneratate".
+    8:
+      replace:
+        - column: dm_effect_information
+          find: will be easily surrender
+          with: will easily surrender
+          reason: Grammar.
+    10:
+      set: {ds_character_trait_name_german: leichtsinnig}
+      reason: German typo "leichtsinning".
+    13:
+      replace:
+        - column: dm_effect_information
+          find: acheive
+          with: achieve
+          reason: Typo "acheive".
+    15:
+      replace:
+        - column: dm_effect_information
+          find: regeneratate
+          with: regenerate
+          reason: Typo "regeneratate".
+
+  tfix_special_ability:
+    8:
+      set: {ds_special_ability_name_german: schnelle Regeneration}
+      reason: German typo "schelle".
+    16:
+      set: {ds_special_ability_name: go berserk}
+      reason: Typo "beserk"; the German name is Berserkergang.
+
+  tkey_race:
+    7:
+      set: {ds_race_name_plural: halflings}
+      reason: Typo "halfings".
+    30:
+      set: {ds_race_name: merman}
+      reason: The singular name is the plural "mermen"; the German singular is Meermensch.
+    34:
+      set: {ds_race_name_plural: wyverns}
+      reason: The plural is given as "wyvern".
+    37:
+      set: {ds_race_name_german: Thurse, ds_race_name_plural: thurses}
+      reason: The German name and the English plural are swapped ("thurses" and "Thursen"); the German plural is Thursen.
+    67:
+      set: {ds_race_name_plural: colossi}
+      reason: Misspelled plural "colossusses".
+    88:
+      set: {ds_race_name_german: Gargoyle}
+      reason: German typo "Gargyle".
+    98:
+      set: {ds_race_name_plural: giant lice}
+      reason: Misspelled plural "giant louses".
+    99:
+      set: {ds_race_name_plural: giant mantises}
+      reason: Misspelled plural "giant mantisses".
+    113:
+      set: {ds_race_name_plural: hippopotamuses}
+      reason: Misspelled plural "hippopotamusses".
+    142:
+      set: {ds_race_name_plural: rhinoceroses}
+      reason: Misspelled plural "rhinocerosses".
+    180:
+      set: {ds_race_name_plural: sand lizards}
+      reason: The plural is given as "sand lizard".
+    4080:
+      set: {ds_race_name_plural: bandersnatches}
+      reason: Misspelled plural "bandersnatchs".
+
+  tkey_language:
+    27:
+      set: {ds_language_name_german: Sprache des Affenvolkes der Insel der Tiermenschen}
+      reason: German typo "Affenvokes".
+    28:
+      set: {ds_language_name_german: Sprache des Landvolkes der Insel der Tiermenschen}
+      reason: German typo "Insdel".
+    29:
+      set: {ds_language_name_german: Sprache des Fledermausvolkes der Insel der Tiermenschen}
+      reason: The German name is cut off at 50 characters ("Tiermen"); its siblings end "der Insel der Tiermenschen".
+
+  tkey_soldier_type:
+    7021:
+      set: {ds_soldier_type_name_german: Zammorkische Schützen}
+      reason: German typo "Zammmorkische".
+    15000:
+      set: {ds_soldier_type_name: Oclatian legionnaires}
+      reason: Typo "legionaires".
+    90102:
+      set: {ds_soldier_type_name: Thelarian legionnaires}
+      reason: Typo "legionaires".
+    # The weapon columns hold tkey_item ids (msim_character_actions_training and
+    # mstd_item_and_possession_list join them to tkey_item). For these types
+    # they hold tfix_weapon_type ids instead, so the table arms dwarves with
+    # "test item3" and semiprecious gems. Weapon type n is item 100 + n for
+    # types 1 to 109; dragonpike (110) and heinzchen-bow (112) have no item.
+    6507:
+      set: {fi_melee_weapon: "128", fi_secondary_melee_weapon: "129"}
+      reason: Weapon type ids 28 and 29 (dwarven war axe and war hammer) stand where item ids belong.
+    6508:
+      set: {fi_melee_weapon: "128", fi_ranged_weapon: "121"}
+      reason: Weapon type ids 28 and 21 (dwarven war axe and crossbow) stand where item ids belong.
+    6509:
+      set: {fi_melee_weapon: "126", fi_secondary_melee_weapon: "128", fi_ranged_weapon: "140"}
+      reason: Weapon type ids 26, 28 and 40 (dwarven great axe, dwarven war axe, hand axe) stand where item ids belong.
+    6510:
+      set: {fi_melee_weapon: "0", fi_secondary_melee_weapon: "127", fi_ranged_weapon: "140"}
+      reason: Weapon type ids 110, 27 and 40 (dragonpike, dwarven great hammer, hand axe) stand where item ids belong; there is no dragonpike item.
+    6511:
+      set: {fi_melee_weapon: "140", fi_ranged_weapon: "102"}
+      reason: Weapon type ids 40 and 2 (hand axe and bardiche) stand where item ids belong.
+    7002:
+      set: {fi_clinch_weapon: "145", fi_ranged_weapon: "0"}
+      reason: Weapon type ids 45 and 112 (knife and heinzchen-bow) stand where item ids belong; there is no heinzchen-bow item.
+    11000:
+      set: {fi_mutation: "11", fi_melee_weapon: "110"}
+      reason: >-
+        The Schreckenskaarst skeletons have mutation 1, "test mutant", where every other skeleton type has
+        mutation 11, skeleton; and their melee weapon is weapon type id 10 (broad axe), which as an item id
+        is "magic test item".
+
+  tkey_item:
+    53:
+      set: {ds_item_name: thief's toolkit}
+      reason: Typo "thieve's".
+    55:
+      set: {ds_item_name_german: Chirurgenausrüstung}
+      reason: German typo "Chirugen".
+    56:
+      set: {ds_item_name: small apothecary}
+      reason: Typo "apocathery".
+    186:
+      set: {ds_item_name: split-tipped sword}
+      reason: Stray hyphen in "split-tipped-sword".
+    206:
+      set: {ds_item_name_german: leichtes Rapier}
+      reason: German grammar; the table has "leichte Rapier".
+    501:
+      set: {ds_item_name_german: Zwergische Höhlenerforschungsausstattung}
+      reason: The German name is plural for a single kit.
+    502:
+      set: {ds_item_name: original Darinian thief's tools, ds_item_name_german: Original Dariner Diebeswerkzeug}
+      reason: Typos "thieve's" and "Orginal".
+    504:
+      set: {ds_item_name_german: Tigallische Chirurgenausrüstung}
+      reason: German typo "Chirugen".
+    510:
+      set: {ds_item_name: sun amulet of the Church of Light}
+      reason: Typo "amulett".
+    512:
+      set: {ds_item_name: book of explosions and potions}
+      reason: One book; the German name is singular (Buch).
+    526:
+      set: {ds_item_name: amulet of the grey sun}
+      reason: Typo "amulett".
+    528:
+      set: {ds_item_name: amulet of compassion}
+      reason: Typo "amulett".
+    529:
+      set: {ds_item_name: amulet of mental stability}
+      reason: Typo "amulett".
+    542:
+      set: {ds_item_name: magical quartz crystal}
+      reason: Typo "quarz".
+    548:
+      set: {ds_item_name: demon head amulet}
+      reason: Typo "amulett".
+    571:
+      set: {ds_item_name: fine dwarven crossbow}
+      reason: Typo "dwarwen".
+    644:
+      set: {ds_item_name_german: Oldrazekstab}
+      reason: Written as one word like the other Drazek staffs.
+    645:
+      set: {ds_item_name_german: Uldrazekstab}
+      reason: Written as one word like the other Drazek staffs.
+    659:
+      set: {ds_item_name: potion of magic power}
+      reason: A missing "of"; the German name is Trunk der Zauberkraft.
+    766:
+      set: {ds_item_name_german: juwelenbesetztes Schwert}
+      reason: The German name says key ("Schlüssel") for a sword.
+    910:
+      set: {ds_item_name: vial of unholy frankincense}
+      reason: Typo "vile"; the German name is Phiole.

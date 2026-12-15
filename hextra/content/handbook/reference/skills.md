@@ -682,7 +682,7 @@ the learned enhancement of the natural gift of 'second sight', the ability to se
 - Can first be acquired by doing: yes
 - Allows an amateur level: yes
 - Ignores physical handicaps: yes
-- Special ability needed: second sight
+- Special ability needed: [second sight]({{< relref "/handbook/reference/special-abilities.md" >}})
 - Basic skill for: seer
 - Related skill for: astrologer, conjurer, druid, mystic, sorceror
 
@@ -742,7 +742,7 @@ the ability to sing and play most musical instruments; can produce magical effec
 - Can first be acquired by doing: no
 - Allows an amateur level: yes
 - Ignores physical handicaps: no
-- Special ability needed: golden tune
+- Special ability needed: [golden tune]({{< relref "/handbook/reference/special-abilities.md" >}})
 - Basic skill for: bard
 
 ### necromancy
@@ -802,7 +802,7 @@ the learned enhancement of the natural gift of 'hypnotic voice'; the ability to 
 - Can first be acquired by doing: no
 - Allows an amateur level: yes
 - Ignores physical handicaps: yes
-- Special ability needed: hypnotic voice
+- Special ability needed: [hypnotic voice]({{< relref "/handbook/reference/special-abilities.md" >}})
 - Basic skill for: sorceror
 - Related skill for: bard, mystic
 

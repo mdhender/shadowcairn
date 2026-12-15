@@ -1,6 +1,8 @@
 // Command genref generates the handbook's reference pages (orders, order
-// constants, skills, character classes, terrain) from the tfix_* reference
-// tables of the recovered Mysticora game database.
+// constants, skills, character classes, terrain, ailments, advancements,
+// building types, character traits, special abilities, races, soldier types,
+// items, languages and titles) from the tfix_* and tkey_* reference tables of
+// the recovered Mysticora game database.
 //
 // Run it from anywhere inside the repository:
 //
@@ -88,12 +90,11 @@ func run(dbPath, out, corrPath string) (summary, error) {
 		return s, err
 	}
 	defer db.Close()
-	src := &sources{db: db, sum: &s}
-
 	corrections, err := loadCorrections(corrPath)
 	if err != nil {
 		return s, err
 	}
+	src := &sources{db: db, sum: &s, corrections: corrections, tables: map[string]*table{}}
 	orders, err := loadOrders(db)
 	if err != nil {
 		return s, fmt.Errorf("orders: %w", err)
@@ -124,12 +125,28 @@ func run(dbPath, out, corrPath string) (summary, error) {
 		"skills.md":            src.skillsPage,
 		"character-classes.md": src.classesPage,
 		"terrain.md":           src.terrainPage,
+		"ailments.md":          src.ailmentsPage,
+		"advancements.md":      src.advancementsPage,
+		"building-types.md":    src.buildingsPage,
+		"character-traits.md":  src.traitsPage,
+		"special-abilities.md": src.abilitiesPage,
+		"races.md":             src.racesPage,
+		"soldier-types.md":     src.soldierTypesPage,
+		"items.md":             src.itemsPage,
+		"languages.md":         src.languagesPage,
+		"titles.md":            src.titlesPage,
 	} {
 		page, err := gen()
 		if err != nil {
 			return s, fmt.Errorf("%s: %w", name, err)
 		}
 		pages[filepath.Join(out, name)] = page
+	}
+
+	for name := range corrections.Tables {
+		if _, ok := src.tables[name]; !ok {
+			return s, fmt.Errorf("corrections: no page reads table %s", name)
+		}
 	}
 
 	if err := os.MkdirAll(ordersDir, 0o755); err != nil {

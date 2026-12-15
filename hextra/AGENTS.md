@@ -191,12 +191,13 @@ tools/                     extraction and generation tools
 
 ### Generated reference pages
 
-The large reference pages (orders, order constants, skills, character classes, terrain) are generated from the `tfix_*` tables by a Go tool in `tools/genref/`.
+The large reference pages (orders, order constants, skills, character classes, terrain, ailments, advancements, building types, character traits, special abilities, races, soldier types, items, languages and titles) are generated from the `tfix_*` and `tkey_*` tables by a Go tool in `tools/genref/`.
 
 - The generated Markdown is committed, so it can be diffed and read without a database.
 - Every generated file starts with a "generated, do not edit" comment.
   Never edit a generated file by hand.
 - Fixes to errors in the legacy data go in a corrections file (`tools/genref/corrections.yaml`), which the generator applies on every run.
+  Its `tables:` section corrects single rows of any table the generator reads, by table and row id, and every correction needs a `reason`.
   This also records every place the docs depart from the source.
 - Generated text follows the same one-sentence-per-line rule.
 
