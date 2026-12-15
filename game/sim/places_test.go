@@ -1,0 +1,101 @@
+package sim
+
+import (
+	"context"
+	"testing"
+
+	"app/game/orders"
+	"app/game/random"
+)
+
+func TestEnterExitHabitationBuildingAndFind(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+
+	// Find a real habitation with a building in game 10.
+	var habID, bldID, mapID, x, y int64
+	err := db.QueryRowContext(ctx, `
+		SELECT h.id, b.id, h.map_id, h.x_coord_id, h.y_coord_id
+		FROM habitations h
+		JOIN buildings b ON b.game_id = h.game_id AND b.habitation_id = h.id
+		WHERE h.game_id = 10 AND h.id > 0 AND b.id > 0 AND h.map_id > 0 AND COALESCE(b.entry_fee, 0) = 0
+		ORDER BY h.id, b.id
+		LIMIT 1
+	`).Scan(&habID, &bldID, &mapID, &x, &y)
+	if err != nil {
+		t.Fatalf("find habitation+building fixture: %v", err)
+	}
+
+	// Place Hawk Wilkens (#93015) in that area outside the habitation with full time_left.
+	_, err = db.ExecContext(ctx, `
+		UPDATE characters
+		SET body_map_id = ?, body_x_coord_id = ?, body_y_coord_id = ?,
+		    soul_map_id = ?, soul_x_coord_id = ?, soul_y_coord_id = ?,
+		    habitation_id = 0, soul_in_habitation_id = 0,
+		    building_id = 0, soul_in_building_id = 0,
+		    time_left = 2.0, current_health = 1.0, current_freshness = 1.0
+		WHERE game_id = 10 AND id = 93015
+	`, mapID, x, y, mapID, x, y)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Schedule ENTH -> ENTB (conditional on INHA) -> FIND building -> EXIB (conditional on INBU) -> EXIH.
+	_, err = db.ExecContext(ctx, `
+		INSERT INTO scheduled_orders (
+			game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+			module_day, retries_left, repeats_left, default_urgency,
+			condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+			failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+		) VALUES
+		(10, 99301, 5, 'ENTH', 0, 0, 172, 0, 0, 0, '', ?, 0, 3, 0, 0, 0, 0),
+		(10, 99302, 5, 'ENTB', 0, 0, 172, 0, 0, 0, ?, ?, 0, 3, 0, 0, 0, 0),
+		(10, 99303, 5, 'FIND', 0, 0, 172, 0, 0, 0, '', ?, 0, 3, 0, 0, 0, 0),
+		(10, 99304, 5, 'EXIB', 0, 0, 172, 0, 0, 0, ?, 'EXIB(172,0,0,"c#93015")', 0, 3, 0, 0, 0, 0),
+		(10, 99305, 5, 'EXIH', 0, 0, 172, 0, 0, 0, '', 'EXIH(172,0,0,"c#93015")', 0, 3, 0, 0, 0, 0)
+	`,
+		`ENTH(172,0,0,"c#93015","h#`+itoa64(habID)+`")`,
+		`INHA("c#93015","h#`+itoa64(habID)+`")`,
+		`ENTB(172,0,0,"c#93015","b#`+itoa64(bldID)+`")`,
+		`FIND(172,0,0,"c#93015","h#`+itoa64(habID)+`",0.5)`,
+		`INBU("c#93015","b#`+itoa64(bldID)+`")`,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cat, err := orders.LoadCatalog(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := orders.NewExecutor(cat, db, 10, 172)
+	RegisterAllActions(exec, random.NewSeeded(404))
+
+	summary, err := exec.ExecuteDay(ctx)
+	if err != nil {
+		t.Fatalf("ExecuteDay: %v", err)
+	}
+	for _, oid := range []int64{99301, 99302, 99303, 99304, 99305} {
+		if res := summary.Results[oid]; res.Status != orders.StatusSuccessful {
+			t.Errorf("order %d result = %+v, want StatusSuccessful", oid, res)
+		}
+	}
+
+	hawk, err := LoadCharacterState(ctx, db, 10, 93015)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hawk.HabitationID != 0 || hawk.BuildingID != 0 {
+		t.Errorf("Hawk after EXIB+EXIH: hab=%d bld=%d, want (0, 0)", hawk.HabitationID, hawk.BuildingID)
+	}
+
+	// Verify place loaders work on real game 10 data.
+	hab, err := LoadHabitation(ctx, db, 10, habID)
+	if err != nil || hab.ID != habID {
+		t.Errorf("LoadHabitation = (%+v, %v)", hab, err)
+	}
+	bld, err := LoadBuilding(ctx, db, 10, bldID)
+	if err != nil || bld.ID != bldID {
+		t.Errorf("LoadBuilding = (%+v, %v)", bld, err)
+	}
+}
