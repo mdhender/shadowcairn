@@ -273,9 +273,11 @@ the test that says it is done.
   under `Games/Game010/Positions`. *Done when:* the calendar takes game 10's
   start from its scenario, and every game-10 position the compiler needs is
   present.
-- [ ] 1.6 **Mail export.** Export `Myr_Mail.BAK`, for archived moves and their
+- [x] 1.6 **Mail export.** Export `Myr_Mail.BAK`, for archived moves and their
   replies. *Done when:* all user tables from `Myr_Mail.BAK` export cleanly
-  to `data/` and are checked for additional archived moves.
+  to `data/` and are checked for additional archived moves. *(Exported to
+  `data/myr_mail_2004.sqlite`: 134 embedded moves—125 for game 10, Nov 2000
+  to Feb 2004—and 534 outgoing reply messages.)*
 - [ ] 1.7 **Models & auth foundation** for the tables the next phases touch
   first: characters, groups, habitations, items, reports, orders, plus
   user login and position-ownership authorization policies (linking users to
@@ -485,13 +487,13 @@ them.
 | Phase | Items | Done | VBA left | PHP left |
 |---|---:|---:|---:|---:|
 | 0 Recover the data | 3 | 3 | 0 | 0 |
-| 1 Data foundation | 7 | 5 | (schema and data) | (schema and data) |
+| 1 Data foundation | 7 | 6 | (schema and data) | (schema and data) |
 | 2 Shared foundations | 4 | 0 | 18,600 | 0 |
 | 3 Reports | 2 | 0 | 9,000 | 0 |
 | 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
 | 5 Simulation day | 12 | 0 | 123,700 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 9 | ~177,000 | ~21,200 |
+| **Total** | 40 | 10 | ~177,000 | ~21,200 |
 
 ## Checkpoint log
 
