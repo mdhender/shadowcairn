@@ -207,7 +207,7 @@ func (b *Backup) decodeRow(rec *Record, cols []Column) (map[string]any, error) {
 			}
 			switch c.XType {
 			case xtText:
-				v = decodeCP1252(data)
+				v = DecodeCP1252(data)
 			case xtNText:
 				v = decodeUTF16(data)
 			default:

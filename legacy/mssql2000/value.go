@@ -125,7 +125,7 @@ func decodeValue(rec *Record, c Column) (any, error) {
 	case xtDecimal, xtNumeric:
 		return decodeDecimal(b, c.Scale), nil
 	case xtChar, xtVarChar:
-		return decodeCP1252(b), nil
+		return DecodeCP1252(b), nil
 	case xtNChar, xtNVarChar:
 		return decodeUTF16(b), nil
 	case xtUniqueIdentifier:
@@ -177,7 +177,9 @@ var cp1252High = [32]rune{
 	0x90, '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', 0x9D, 'ž', 'Ÿ',
 }
 
-func decodeCP1252(b []byte) string {
+// DecodeCP1252 decodes Windows-1252 text, the encoding of the legacy database and of
+// players' move files.
+func DecodeCP1252(b []byte) string {
 	var sb strings.Builder
 	sb.Grow(len(b))
 	for _, c := range b {
