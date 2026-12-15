@@ -86,10 +86,17 @@ func ActionChart(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 	gameID := env.Executor.GameID
 
 	objType, objID := parseObjectArg(args[idx], int(objects.Character))
-	if objID <= 0 || gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if objID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "invalid CHRT executor"}
 	}
-	avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}

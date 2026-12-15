@@ -76,7 +76,11 @@ func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
 		gameID := env.Executor.GameID
 
 		_, casterID := parseObjectArg(args[idx], int(objects.Character))
-		if casterID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), casterID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), casterID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if casterID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "invalid CASP caster"}
 		}
 		caster, err := LoadCharacterState(ctx, db, gameID, casterID)
@@ -93,7 +97,10 @@ func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
 			}
 		}
 
-		m, x, y, _, _ := characterEffectiveLocation(ctx, db, caster)
+		m, x, y, _, _, err := characterEffectiveLocation(ctx, db, caster)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		flux := LocalMagicFlux(ctx, db, gameID, m, x, y)
 		var super float64
 		_ = db.QueryRowContext(ctx, `SELECT COALESCE(supernaturalism, 3) FROM characters WHERE game_id = ? AND id = ?`, gameID, casterID).Scan(&super)
@@ -146,7 +153,11 @@ func makeCastItemSpellAction(rng *random.RNG) orders.ActionFunc {
 
 		_, casterID := parseObjectArg(args[idx], int(objects.Character))
 		_, itemID := parseObjectArg(args[idx+1], int(objects.Item))
-		if casterID <= 0 || itemID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), casterID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), casterID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if casterID <= 0 || itemID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "invalid CAIS caster or item"}
 		}
 		caster, err := LoadCharacterState(ctx, db, gameID, casterID)

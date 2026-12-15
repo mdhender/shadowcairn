@@ -17,7 +17,10 @@ func TestDiplomaticAndLanguageActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cm, cx, cy, _, _ := characterEffectiveLocation(ctx, db, carian)
+	cm, cx, cy, _, _, err := characterEffectiveLocation(ctx, db, carian)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	var npcID int64
 	if err := db.QueryRowContext(ctx, `

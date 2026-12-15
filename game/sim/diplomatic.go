@@ -56,7 +56,11 @@ func makeHireAction(rng *random.RNG) orders.ActionFunc {
 
 		_, hirerID := parseObjectArg(args[idx], int(objects.Character))
 		_, targetID := parseObjectArg(args[idx+1], int(objects.Character))
-		if hirerID <= 0 || targetID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), hirerID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), hirerID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if hirerID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: hirerID, Message: "invalid hirer or target"}
 		}
 		hirer, err := LoadCharacterState(ctx, db, gameID, hirerID)
@@ -80,8 +84,14 @@ func makeHireAction(rng *random.RNG) orders.ActionFunc {
 			monthlyOffer = args[idx+4].Float64()
 		}
 
-		hm, hx, hy, _, _ := characterEffectiveLocation(ctx, db, hirer)
-		tm, tx, ty, _, _ := characterEffectiveLocation(ctx, db, target)
+		hm, hx, hy, _, _, err := characterEffectiveLocation(ctx, db, hirer)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		tm, tx, ty, _, _, err := characterEffectiveLocation(ctx, db, target)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), hirerID, days)
 		if hm > 0 && tm > 0 && (hm != tm || hx != tx || hy != ty) {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: hirerID, Message: "target not in same area"}
@@ -126,7 +136,11 @@ func ActionDismiss(ctx context.Context, env *orders.ExecEnv, args []orders.Value
 
 	_, employerID := parseObjectArg(args[idx], int(objects.Character))
 	_, followerID := parseObjectArg(args[idx+1], int(objects.Character))
-	if employerID <= 0 || followerID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), employerID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), employerID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if employerID <= 0 || followerID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: employerID, Message: "invalid employer or follower"}
 	}
 	employer, err := LoadCharacterState(ctx, db, gameID, employerID)
@@ -166,7 +180,11 @@ func makeDiplomaticAction(code string, rng *random.RNG) orders.ActionFunc {
 
 		_, actorID := parseObjectArg(args[idx], int(objects.Character))
 		_, targetID := parseObjectArg(args[idx+1], int(objects.Character))
-		if actorID <= 0 || targetID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), actorID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), actorID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if actorID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: actorID, Message: "invalid actor or target"}
 		}
 		actor, err := LoadCharacterState(ctx, db, gameID, actorID)

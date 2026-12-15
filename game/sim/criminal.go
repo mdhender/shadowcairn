@@ -26,7 +26,11 @@ func makeStealAction(rng *random.RNG) orders.ActionFunc {
 
 		_, thiefID := parseObjectArg(args[idx], int(objects.Character))
 		targetType, targetID := parseObjectArg(args[idx+1], int(objects.Character))
-		if thiefID <= 0 || targetID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), thiefID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), thiefID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if thiefID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: thiefID, Message: "invalid thief or target"}
 		}
 		thief, err := LoadCharacterState(ctx, db, gameID, thiefID)
@@ -97,7 +101,11 @@ func makeSpyAction(rng *random.RNG) orders.ActionFunc {
 
 		_, spyID := parseObjectArg(args[idx], int(objects.Character))
 		_, targetID := parseObjectArg(args[idx+1], int(objects.Character))
-		if spyID <= 0 || targetID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), spyID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), spyID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if spyID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: spyID, Message: "invalid spy or target"}
 		}
 		spy, err := LoadCharacterState(ctx, db, gameID, spyID)
@@ -137,7 +145,11 @@ func makeAssassinateAction(rng *random.RNG) orders.ActionFunc {
 
 		_, assassinID := parseObjectArg(args[idx], int(objects.Character))
 		_, targetID := parseObjectArg(args[idx+1], int(objects.Character))
-		if assassinID <= 0 || targetID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), assassinID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), assassinID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if assassinID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: assassinID, Message: "invalid assassin or target"}
 		}
 		assassin, err := LoadCharacterState(ctx, db, gameID, assassinID)
@@ -177,7 +189,11 @@ func makeCaptureAction(code string, rng *random.RNG) orders.ActionFunc {
 
 		_, captorID := parseObjectArg(args[idx], int(objects.Character))
 		_, targetID := parseObjectArg(args[idx+1], int(objects.Character))
-		if captorID <= 0 || targetID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), captorID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), captorID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if captorID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: captorID, Message: "invalid captor or target"}
 		}
 		captor, err := LoadCharacterState(ctx, db, gameID, captorID)
@@ -214,7 +230,11 @@ func makeEscapeAction(rng *random.RNG) orders.ActionFunc {
 		gameID := env.Executor.GameID
 
 		_, charID := parseObjectArg(args[idx], int(objects.Character))
-		if charID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if charID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid character"}
 		}
 		c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -246,7 +266,11 @@ func ActionFree(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 
 	_, libID := parseObjectArg(args[idx], int(objects.Character))
 	_, prisID := parseObjectArg(args[idx+1], int(objects.Character))
-	if libID <= 0 || prisID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), libID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), libID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if libID <= 0 || prisID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: libID, Message: "invalid liberator or prisoner"}
 	}
 	if _, err := db.ExecContext(ctx, `UPDATE characters SET imprisoned = 0, enslaved = 0 WHERE game_id = ? AND id = ?`, gameID, prisID); err != nil {
@@ -267,7 +291,11 @@ func makeRescueAction(rng *random.RNG) orders.ActionFunc {
 
 		_, rescuerID := parseObjectArg(args[idx], int(objects.Character))
 		_, prisID := parseObjectArg(args[idx+1], int(objects.Character))
-		if rescuerID <= 0 || prisID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), rescuerID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), rescuerID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if rescuerID <= 0 || prisID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: rescuerID, Message: "invalid rescuer or prisoner"}
 		}
 		rescuer, err := LoadCharacterState(ctx, db, gameID, rescuerID)

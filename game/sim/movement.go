@@ -28,10 +28,17 @@ func ActionMove(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if objID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "MOV invalid mover"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "mover does not belong to position"}
 	}
-	avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
@@ -112,10 +119,17 @@ func ActionMoveTo(ctx context.Context, env *orders.ExecEnv, args []orders.Value)
 	if objID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "MOVT invalid mover"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "mover does not belong to position"}
 	}
-	avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
@@ -209,8 +223,8 @@ func moverCoords(ctx context.Context, db DB, gameID int64, objType int, objID in
 		if cErr != nil {
 			return 0, 0, 0, cErr
 		}
-		m, cx, cy, _, _ := characterEffectiveLocation(ctx, db, c)
-		return m, cx, cy, nil
+		m, cx, cy, _, _, err := characterEffectiveLocation(ctx, db, c)
+		return m, cx, cy, err
 	case int(objects.Group):
 		m, gx, gy, _, _, gErr := groupLocation(ctx, db, gameID, objID)
 		return m, gx, gy, gErr

@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -254,36 +256,52 @@ func parseObjectArg(v orders.Value, defaultType int) (objType int, id int64) {
 	return objType, n
 }
 
-func gobPositionID(ctx context.Context, db DB, gameID int64, objType int, id int64) int64 {
-	var posID int64
+// gobPositionID returns the position that orders objType id, or 0 when the object does not exist.
+func gobPositionID(ctx context.Context, db DB, gameID int64, objType int, id int64) (int64, error) {
+	var query string
 	switch objType {
 	case int(objects.Character):
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(ordering_game_position, 0) FROM characters WHERE game_id = ? AND id = ?`, gameID, id).Scan(&posID)
+		query = `SELECT COALESCE(ordering_game_position, 0) FROM characters WHERE game_id = ? AND id = ?`
 	case int(objects.Group):
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(ordering_game_position, 0) FROM groups WHERE game_id = ? AND id = ?`, gameID, id).Scan(&posID)
+		query = `SELECT COALESCE(ordering_game_position, 0) FROM groups WHERE game_id = ? AND id = ?`
 	case int(objects.SoldierUnit):
-		_ = db.QueryRowContext(ctx, `
+		query = `
 			SELECT COALESCE(g.ordering_game_position, 0)
 			FROM soldier_units su
 			JOIN groups g ON g.game_id = su.game_id AND g.id = su.group_id
 			WHERE su.game_id = ? AND su.id = ?
-		`, gameID, id).Scan(&posID)
+		`
+	default:
+		return 0, nil
 	}
-	return posID
+	var posID int64
+	err := db.QueryRowContext(ctx, query, gameID, id).Scan(&posID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return posID, err
 }
 
-// GetGOBTimeLeft returns available time_left for a character, group (min of members), or soldier unit.
-func GetGOBTimeLeft(ctx context.Context, db DB, gameID int64, objType int, id int64) float64 {
-	var t float64
+// GetGOBTimeLeft returns available time_left for a character, group (min of members), or soldier unit,
+// or 0 when the object does not exist.
+func GetGOBTimeLeft(ctx context.Context, db DB, gameID int64, objType int, id int64) (float64, error) {
+	var query string
 	switch objType {
 	case int(objects.Character):
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(time_left, 0) FROM characters WHERE game_id = ? AND id = ?`, gameID, id).Scan(&t)
+		query = `SELECT COALESCE(time_left, 0) FROM characters WHERE game_id = ? AND id = ?`
 	case int(objects.Group):
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(MIN(COALESCE(time_left, 0)), 0) FROM characters WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0`, gameID, id).Scan(&t)
+		query = `SELECT COALESCE(MIN(COALESCE(time_left, 0)), 0) FROM characters WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0`
 	case int(objects.SoldierUnit):
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(time_left, 0) FROM soldier_units WHERE game_id = ? AND id = ?`, gameID, id).Scan(&t)
+		query = `SELECT COALESCE(time_left, 0) FROM soldier_units WHERE game_id = ? AND id = ?`
+	default:
+		return 0, nil
 	}
-	return t
+	var t float64
+	err := db.QueryRowContext(ctx, query, gameID, id).Scan(&t)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return t, err
 }
 
 // ReduceGOBTimeLeft subtracts usedDays from time_left for a character, group, or soldier unit.
@@ -336,23 +354,42 @@ func groupLocation(ctx context.Context, db DB, gameID, groupID int64) (mapID, x,
 		FROM groups WHERE game_id = ? AND id = ?
 	`, gameID, groupID).Scan(&mapID, &x, &y, &habID, &bldID)
 	if err == nil && mapID <= 0 && habID > 0 {
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(map_id, 0), COALESCE(x_coord_id, 0), COALESCE(y_coord_id, 0) FROM habitations WHERE game_id = ? AND id = ?`, gameID, habID).Scan(&mapID, &x, &y)
+		mapID, x, y, err = habitationCoords(ctx, db, gameID, habID, mapID, x, y)
 	}
 	return
 }
 
-func characterEffectiveLocation(ctx context.Context, db DB, c CharacterState) (mapID, x, y, habID, bldID int64) {
+// characterEffectiveLocation returns where c is: its group's location when the group has one,
+// otherwise its own.
+func characterEffectiveLocation(ctx context.Context, db DB, c CharacterState) (mapID, x, y, habID, bldID int64, err error) {
 	if c.GroupID > 0 {
 		m, gx, gy, h, b, err := groupLocation(ctx, db, c.GameID, c.GroupID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return 0, 0, 0, 0, 0, err
+		}
 		if err == nil && (m > 0 || h > 0) {
-			return m, gx, gy, h, b
+			return m, gx, gy, h, b, nil
 		}
 	}
 	mapID, x, y, habID, bldID = c.MapID, c.XCoord, c.YCoord, c.HabitationID, c.BuildingID
 	if mapID <= 0 && habID > 0 {
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(map_id, 0), COALESCE(x_coord_id, 0), COALESCE(y_coord_id, 0) FROM habitations WHERE game_id = ? AND id = ?`, c.GameID, habID).Scan(&mapID, &x, &y)
+		mapID, x, y, err = habitationCoords(ctx, db, c.GameID, habID, mapID, x, y)
 	}
-	return mapID, x, y, habID, bldID
+	return mapID, x, y, habID, bldID, err
+}
+
+// habitationCoords returns the map coordinates of habID, or mapID, x and y unchanged when the
+// habitation does not exist.
+func habitationCoords(ctx context.Context, db DB, gameID, habID, mapID, x, y int64) (int64, int64, int64, error) {
+	hm, hx, hy := mapID, x, y
+	err := db.QueryRowContext(ctx, `SELECT COALESCE(map_id, 0), COALESCE(x_coord_id, 0), COALESCE(y_coord_id, 0) FROM habitations WHERE game_id = ? AND id = ?`, gameID, habID).Scan(&hm, &hx, &hy)
+	if errors.Is(err, sql.ErrNoRows) {
+		return mapID, x, y, nil
+	}
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	return hm, hx, hy, nil
 }
 
 // RegisterAllActions registers all ported simulation action handlers on exec.
@@ -450,10 +487,17 @@ func ActionRest(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if objID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "REST invalid executor"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "executor does not belong to position"}
 	}
-	avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
@@ -471,6 +515,9 @@ func ActionRest(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	switch objType {
 	case int(objects.Character):
 		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || c.CurrentHealth <= 0 || c.CurrentlyMoving || c.Enslaved || c.Hospitalized {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "character cannot rest"}
 		}
@@ -488,11 +535,16 @@ func ActionRest(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 		}
 		for _, cid := range members {
 			c, err := LoadCharacterState(ctx, db, gameID, cid)
-			if err != nil || c.CurrentlyMoving || c.Enslaved || c.Hospitalized {
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if c.CurrentlyMoving || c.Enslaved || c.Hospitalized {
 				continue
 			}
 			newFresh := FreshnessAfterResting(days, c.CurrentFreshness, c.Constitution)
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET current_freshness = ? WHERE game_id = ? AND id = ?`, newFresh, gameID, c.ID)
+			if _, err := db.ExecContext(ctx, `UPDATE characters SET current_freshness = ? WHERE game_id = ? AND id = ?`, newFresh, gameID, c.ID); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			namesEN = append(namesEN, c.NameEN)
 			namesDE = append(namesDE, c.NameDE)
 			rested++
@@ -506,26 +558,35 @@ func ActionRest(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 			LEFT JOIN races r ON r.game_id = st.game_id AND r.id = st.race_id
 			WHERE su.game_id = ? AND su.id = ?
 		`, gameID, objID).Scan(&fresh, &con)
-		if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "soldier unit not found"}
 		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		newFresh := FreshnessAfterResting(days, fresh, con)
-		_, _ = db.ExecContext(ctx, `UPDATE soldier_units SET freshness = ? WHERE game_id = ? AND id = ?`, newFresh, gameID, objID)
+		if _, err := db.ExecContext(ctx, `UPDATE soldier_units SET freshness = ? WHERE game_id = ? AND id = ?`, newFresh, gameID, objID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		rested++
 	default:
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported REST executor"}
 	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days)
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if rested == 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID}
 	}
 
 	if objType == int(objects.Character) {
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s rested for %.2f day(s) and regained freshness.", strings.Join(namesEN, ", "), days),
 			fmt.Sprintf("%s ruhte %.2f Tag(e) lang und gewann Frische zurück.", strings.Join(namesDE, ", "), days),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	}
 
 	return orders.ActionResult{
@@ -549,10 +610,17 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 		if healerID <= 0 || targetID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "TRWO invalid healer or target"}
 		}
-		if gobPositionID(ctx, db, gameID, int(objects.Character), healerID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), healerID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: healerID, Message: "healer does not belong to position"}
 		}
 		healer, err := LoadCharacterState(ctx, db, gameID, healerID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || healer.CurrentHealth <= 0 || healer.Enslaved || healer.Hospitalized || healer.Imprisoned {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: healerID, Message: "healer unavailable"}
 		}
@@ -583,15 +651,24 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 		}
 
 		// Verify healer and target are in the same area.
-		hm, hx, hy, _, _ := characterEffectiveLocation(ctx, db, healer)
+		hm, hx, hy, _, _, err := characterEffectiveLocation(ctx, db, healer)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		var patients []CharacterState
 		totalLoss := 0.0
 		for _, pid := range patientIDs {
 			p, err := LoadCharacterState(ctx, db, gameID, pid)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			if err != nil || p.CurrentHealth <= 0 {
 				continue
 			}
-			pm, px, py, _, _ := characterEffectiveLocation(ctx, db, p)
+			pm, px, py, _, _, err := characterEffectiveLocation(ctx, db, p)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			if hm > 0 && pm > 0 && (hm != pm || hx != px || hy != py) {
 				continue
 			}
@@ -601,25 +678,31 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 			}
 		}
 
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), healerID, days)
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), healerID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		if len(patients) == 0 {
 			return orders.ActionResult{Status: orders.StatusHalfSuccessful, ExecutorType: int(objects.Character), ExecutorID: healerID, Message: "no reachable patients"}
 		}
 		if totalLoss <= 0 {
-			_ = insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
 				fmt.Sprintf("%s found no wounded patients to treat.", healer.NameEN),
 				fmt.Sprintf("%s fand keine Verwundeten zu behandeln.", healer.NameDE),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: healerID}
 		}
 
 		skillLevel := MultipleEffSkillLevel(ctx, db, gameID, healerID, SkillHealingMedicine, SkillAdventuring, adventuringToHealingModifier)
 		if skillLevel < minSkillLevelToHeal {
-			_ = insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
 				fmt.Sprintf("%s lacked sufficient healing skill to treat wounds.", healer.NameEN),
 				fmt.Sprintf("%s fehlte die nötige Heilkunde-Fertigkeit, um Wunden zu behandeln.", healer.NameDE),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: healerID}
 		}
 
@@ -636,17 +719,21 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 			if rng.Rnd64() <= prob {
 				healAmount := math.Min(loss, baseTreatmentHealPerDay*timePerChar*(skillLevel/2.0)*healerAbleness)
 				newHealth := random.Clamp(p.CurrentHealth+healAmount, 0, 1)
-				_, _ = db.ExecContext(ctx, `UPDATE characters SET current_health = ? WHERE game_id = ? AND id = ?`, newHealth, gameID, p.ID)
+				if _, err := db.ExecContext(ctx, `UPDATE characters SET current_health = ? WHERE game_id = ? AND id = ?`, newHealth, gameID, p.ID); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 				successes++
 			} else {
 				failures++
 			}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
 			fmt.Sprintf("%s treated wounds (%d succeeded, %d failed).", healer.NameEN, successes, failures),
 			fmt.Sprintf("%s behandelte Wunden (%d erfolgreich, %d fehlgeschlagen).", healer.NameDE, successes, failures),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		status := orders.StatusHalfSuccessful
 		if successes > failures {

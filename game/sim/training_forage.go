@@ -40,10 +40,17 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 		if pupilID <= 0 || skillID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "TRN invalid pupil or skill"}
 		}
-		if gobPositionID(ctx, db, gameID, pupilType, pupilID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, pupilType, pupilID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: pupilType, ExecutorID: pupilID, Message: "pupil does not belong to position"}
 		}
-		avail := GetGOBTimeLeft(ctx, db, gameID, pupilType, pupilID)
+		avail, err := GetGOBTimeLeft(ctx, db, gameID, pupilType, pupilID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: pupilType, ExecutorID: pupilID, Message: "not enough time left"}
 		}
@@ -158,7 +165,11 @@ func ActionTeach(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 	if teacherID <= 0 || skillID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "TEAC invalid teacher or skill"}
 	}
-	if gobPositionID(ctx, db, gameID, int(objects.Character), teacherID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), teacherID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: teacherID, Message: "teacher does not belong to position"}
 	}
 	teacher, err := LoadCharacterState(ctx, db, gameID, teacherID)
@@ -234,7 +245,11 @@ func makeOddJobsAction(rng *random.RNG) orders.ActionFunc {
 		if charID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "ODDJ invalid character"}
 		}
-		if gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "character does not belong to position"}
 		}
 		c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -298,10 +313,17 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 		if objID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "FOR invalid forager"}
 		}
-		if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "forager does not belong to position"}
 		}
-		avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+		avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 		}
@@ -334,7 +356,10 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 			if err != nil || c.CurrentHealth <= 0 || c.CurrentlyMoving {
 				continue
 			}
-			mapID, x, y, _, _ := characterEffectiveLocation(ctx, db, c)
+			mapID, x, y, _, _, err := characterEffectiveLocation(ctx, db, c)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			fertility := 0.5
 			var terrainID int64
 			if mapID > 0 {

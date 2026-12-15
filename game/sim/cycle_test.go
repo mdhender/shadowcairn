@@ -7,9 +7,12 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
+	"app/game/orders"
+	"app/game/random"
 	"app/game/reports"
 	"app/game/text"
 	_ "modernc.org/sqlite"
@@ -43,6 +46,45 @@ func copyAppDBToTemp(t *testing.T) (*sql.DB, string) {
 	}
 	t.Cleanup(func() { db.Close() })
 	return db, dstPath
+}
+
+// runScheduledOrders applies setup to a fresh copy of the app database, schedules each
+// order line for position 5 on day 172 with IDs from 99600, and executes the day.
+func runScheduledOrders(t *testing.T, setup string, orderLines ...string) *orders.DayExecutionSummary {
+	t.Helper()
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+
+	if strings.TrimSpace(setup) != "" {
+		if _, err := db.ExecContext(ctx, setup); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, line := range orderLines {
+		code, _, _ := strings.Cut(line, "(")
+		if _, err := db.ExecContext(ctx, `
+			INSERT INTO scheduled_orders (
+				game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+				module_day, retries_left, repeats_left, default_urgency,
+				condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+				failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+			) VALUES (10, ?, 5, ?, 0, 0, 172, 0, 0, 0, '', ?, 0, 3, 0, 0, 0, 0)
+		`, 99600+i, code, line); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	cat, err := orders.LoadCatalog(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := orders.NewExecutor(cat, db, 10, 172)
+	RegisterAllActions(exec, random.NewSeeded(505))
+	summary, err := exec.ExecuteDay(ctx)
+	if err != nil {
+		t.Fatalf("ExecuteDay: %v", err)
+	}
+	return summary
 }
 
 func TestAttributeEffectFactorAndCurrentDate(t *testing.T) {

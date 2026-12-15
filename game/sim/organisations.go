@@ -105,7 +105,11 @@ func ActionJoinGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 	if joinID <= 0 || groupID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "JOGR invalid joiner or group"}
 	}
-	if gobPositionID(ctx, db, gameID, joinType, joinID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, joinType, joinID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: joinType, ExecutorID: joinID, Message: "joiner does not belong to position"}
 	}
 
@@ -181,7 +185,11 @@ func ActionLeaveGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	if objID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "LEGR invalid leaver"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "leaver does not belong to position"}
 	}
 
@@ -243,7 +251,11 @@ func ActionSeparateFromGroup(ctx context.Context, env *orders.ExecEnv, args []or
 	if groupID <= 0 || memberID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "SEFG invalid group or member"}
 	}
-	if gobPositionID(ctx, db, gameID, int(objects.Group), groupID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Group), groupID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "group does not belong to position"}
 	}
 
@@ -302,7 +314,11 @@ func ActionSwitchParentGroup(ctx context.Context, env *orders.ExecEnv, args []or
 	if subID <= 0 || newParentID <= 0 || subID == newParentID {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "SWPG invalid group IDs"}
 	}
-	if gobPositionID(ctx, db, gameID, int(objects.Group), subID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Group), subID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: subID, Message: "subgroup does not belong to position"}
 	}
 	if _, err := LoadGroup(ctx, db, gameID, newParentID); errors.Is(err, sql.ErrNoRows) {
@@ -329,7 +345,11 @@ func ActionCreateGroup(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if founderID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "CGRP invalid founder"}
 	}
-	if gobPositionID(ctx, db, gameID, int(objects.Character), founderID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), founderID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: founderID, Message: "founder does not belong to position"}
 	}
 	founder, err := LoadCharacterState(ctx, db, gameID, founderID)
@@ -349,7 +369,10 @@ func ActionCreateGroup(ctx context.Context, env *orders.ExecEnv, args []orders.V
 		_, parentID = parseObjectArg(args[idx+2], int(objects.Group))
 	}
 
-	mapID, x, y, habID, bldID := characterEffectiveLocation(ctx, db, founder)
+	mapID, x, y, habID, bldID, err := characterEffectiveLocation(ctx, db, founder)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	var nextID int64
 	if err := db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM groups WHERE game_id = ?`, gameID).Scan(&nextID); err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -390,7 +413,11 @@ func ActionDissolveGroup(ctx context.Context, env *orders.ExecEnv, args []orders
 	if groupID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "DGRP invalid group"}
 	}
-	if gobPositionID(ctx, db, gameID, int(objects.Group), groupID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Group), groupID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "group does not belong to position"}
 	}
 	grp, err := LoadGroup(ctx, db, gameID, groupID)
@@ -435,7 +462,11 @@ func ActionAppointLeader(ctx context.Context, env *orders.ExecEnv, args []orders
 	if groupID <= 0 || leaderID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "APLD invalid group or leader"}
 	}
-	if gobPositionID(ctx, db, gameID, int(objects.Group), groupID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Group), groupID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "group does not belong to position"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, leaderID)
@@ -530,7 +561,11 @@ func ActionSendMessage(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if senderID <= 0 || recipientID <= 0 || msgText == "" {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "SEND invalid arguments"}
 	}
-	if gobPositionID(ctx, db, gameID, int(objects.Character), senderID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), senderID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: senderID, Message: "sender does not belong to position"}
 	}
 	sender, err := LoadCharacterState(ctx, db, gameID, senderID)
@@ -571,7 +606,11 @@ func ActionAssignDuty(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	if objID <= 0 || dutyTypeID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "ADTY invalid assignee or duty type"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "assignee does not belong to position"}
 	}
 
@@ -645,11 +684,14 @@ func ActionRelieveDuty(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if objID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "RDTY invalid assignee"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "assignee does not belong to position"}
 	}
 
-	var err error
 	switch objType {
 	case int(objects.Character):
 		_, err = db.ExecContext(ctx, `DELETE FROM character_duties WHERE game_id = ? AND character_id = ?`, gameID, objID)
@@ -672,7 +714,11 @@ func ActionSetCharacterParam(ctx context.Context, env *orders.ExecEnv, args []or
 	gameID := env.Executor.GameID
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
-	if charID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid character for SETC"}
 	}
 
@@ -716,7 +762,11 @@ func ActionSetGroupParam(ctx context.Context, env *orders.ExecEnv, args []orders
 	gameID := env.Executor.GameID
 
 	_, groupID := parseObjectArg(args[idx], int(objects.Group))
-	if groupID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Group), groupID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Group), groupID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if groupID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "invalid group for SETG"}
 	}
 

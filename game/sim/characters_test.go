@@ -3,6 +3,7 @@ package sim
 import (
 	"context"
 	"math"
+	"strings"
 	"testing"
 
 	"app/game/orders"
@@ -117,5 +118,20 @@ func TestActionRestAndTreatWoundsAndExpressions(t *testing.T) {
 	}
 	if gwynna.CurrentHealth <= 0.4 {
 		t.Errorf("Gwynna health = %v, want > 0.4 after TRWO", gwynna.CurrentHealth)
+	}
+}
+
+func TestCharacterOrdersTellMissingRowsFromDatabaseErrors(t *testing.T) {
+	missing := runScheduledOrders(t, ``, `REST(172,0,0,"c#999999",0.5)`)
+	if res := missing.Results[99600]; res.Status != orders.StatusUserError || res.Message != "executor does not belong to position" {
+		t.Errorf("REST by a missing character = %+v, want StatusUserError \"executor does not belong to position\"", res)
+	}
+
+	for _, column := range []string{"ordering_game_position", "time_left"} {
+		broken := runScheduledOrders(t, `ALTER TABLE characters RENAME COLUMN `+column+` TO `+column+`_old`,
+			`REST(172,0,0,"c#93012",0.5)`)
+		if res := broken.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, column) {
+			t.Errorf("REST when %s cannot be read = %+v, want StatusSystemError naming the column", column, res)
+		}
 	}
 }

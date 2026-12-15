@@ -104,7 +104,11 @@ func ActionSpecialAction(ctx context.Context, env *orders.ExecEnv, args []orders
 	gameID := env.Executor.GameID
 
 	objType, objID := parseObjectArg(args[idx], int(objects.Character))
-	if objID <= 0 || gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if objID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "invalid SPAC actor"}
 	}
 	desc := "Special action requested by player"
@@ -118,7 +122,7 @@ func ActionSpecialAction(ctx context.Context, env *orders.ExecEnv, args []orders
 	var completed bool
 	var statusID int
 	var minutes float64
-	err := db.QueryRowContext(ctx,
+	err = db.QueryRowContext(ctx,
 		`SELECT id, COALESCE(task_completed, 0), COALESCE(special_action_execution_status_id, 0), COALESCE(minutes_spent, 0)
 		 FROM gamemaster_tasks
 		 WHERE game_id = ? AND ingame_report_id = ?

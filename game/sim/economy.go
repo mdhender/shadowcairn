@@ -100,7 +100,11 @@ func ActionTransferItem(ctx context.Context, env *orders.ExecEnv, args []orders.
 	if fromID <= 0 || toID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "TRIT invalid source or destination"}
 	}
-	if gobPositionID(ctx, db, gameID, fromType, fromID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, fromType, fromID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: fromType, ExecutorID: fromID, Message: "source does not belong to position"}
 	}
 
@@ -140,7 +144,11 @@ func ActionDestroyItem(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	gameID := env.Executor.GameID
 
 	objType, objID := parseObjectArg(args[idx], int(objects.Character))
-	if objID <= 0 || gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if objID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "invalid DITM owner"}
 	}
 
@@ -173,7 +181,11 @@ func ActionEquip(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 	gameID := env.Executor.GameID
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
-	if charID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid EQUP character"}
 	}
 	combatMode := args[idx+1].Bool()
@@ -200,7 +212,11 @@ func ActionCraftItem(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
 	amount := args[idx+1].Float64()
 	_, itemID := parseObjectArg(args[idx+2], int(objects.Item))
-	if charID <= 0 || itemID <= 0 || amount <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || itemID <= 0 || amount <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid CRIT arguments"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -236,14 +252,21 @@ func ActionMarketPrices(ctx context.Context, env *orders.ExecEnv, args []orders.
 	gameID := env.Executor.GameID
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
-	if charID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid MARK character"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
 	if err != nil {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "character not found"}
 	}
-	_, _, _, habID, _ := characterEffectiveLocation(ctx, db, c)
+	_, _, _, habID, _, err := characterEffectiveLocation(ctx, db, c)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if habID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "not inside a habitation"}
 	}
@@ -290,14 +313,21 @@ func ActionBuy(ctx context.Context, env *orders.ExecEnv, args []orders.Value) or
 	gameID := env.Executor.GameID
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
-	if charID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid BUY character"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
 	if err != nil || c.CurrentHealth <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "buyer unavailable"}
 	}
-	_, _, _, habID, _ := characterEffectiveLocation(ctx, db, c)
+	_, _, _, habID, _, err := characterEffectiveLocation(ctx, db, c)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if habID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "must be inside a habitation to buy"}
 	}
@@ -355,14 +385,21 @@ func ActionSell(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	gameID := env.Executor.GameID
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
-	if charID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid SELL character"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
 	if err != nil || c.CurrentHealth <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "seller unavailable"}
 	}
-	_, _, _, habID, _ := characterEffectiveLocation(ctx, db, c)
+	_, _, _, habID, _, err := characterEffectiveLocation(ctx, db, c)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if habID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "must be inside a habitation to sell"}
 	}

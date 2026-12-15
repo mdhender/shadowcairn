@@ -131,10 +131,17 @@ func ActionEnterHabitation(ctx context.Context, env *orders.ExecEnv, args []orde
 	if objID <= 0 || habID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "ENTH invalid executor or habitation"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "executor does not belong to position"}
 	}
-	avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
@@ -200,10 +207,17 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 	if objID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "EXIH invalid executor"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "executor does not belong to position"}
 	}
-	avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
@@ -267,10 +281,17 @@ func ActionEnterBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 	if objID <= 0 || bldID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "ENTB invalid executor or building"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "executor does not belong to position"}
 	}
-	avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
@@ -288,7 +309,10 @@ func ActionEnterBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 		if cErr != nil {
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "character not found"}
 		}
-		curMap, curX, curY, curHab, _ = characterEffectiveLocation(ctx, db, c)
+		curMap, curX, curY, curHab, _, err = characterEffectiveLocation(ctx, db, c)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	case int(objects.Group):
 		curMap, curX, curY, curHab, _, err = groupLocation(ctx, db, gameID, objID)
 		if err != nil {
@@ -358,10 +382,17 @@ func ActionExitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders.
 	if objID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "EXIB invalid executor"}
 	}
-	if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "executor does not belong to position"}
 	}
-	avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
@@ -423,10 +454,17 @@ func makeFindAction(rng *random.RNG) orders.ActionFunc {
 		if objID <= 0 || targetID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "FIND invalid searcher or target"}
 		}
-		if gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "searcher does not belong to position"}
 		}
-		avail := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+		avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 		}
@@ -451,7 +489,10 @@ func makeFindAction(rng *random.RNG) orders.ActionFunc {
 			if err != nil || c.CurrentHealth <= 0 {
 				return orders.ActionResult{Status: orders.StatusUserError, Message: "searcher unavailable"}
 			}
-			sMap, sX, sY, _, _ = characterEffectiveLocation(ctx, db, c)
+			sMap, sX, sY, _, _, err = characterEffectiveLocation(ctx, db, c)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			perception = c.Perception
 			advSkill = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring)
 			searcherNameEN, searcherNameDE = c.NameEN, c.NameDE

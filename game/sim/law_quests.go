@@ -69,7 +69,11 @@ func ActionQueryQuest(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
 	giverType, giverID := parseObjectArg(args[idx+1], int(objects.Character))
-	if charID <= 0 || giverID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || giverID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid QUQU querier or giver"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -105,7 +109,11 @@ func ActionClaimReward(ctx context.Context, env *orders.ExecEnv, args []orders.V
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
 	rewarderType, rewarderID := parseObjectArg(args[idx+1], int(objects.Character))
-	if charID <= 0 || rewarderID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || rewarderID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid CLRW claimant or rewarder"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)

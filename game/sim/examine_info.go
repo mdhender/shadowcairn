@@ -25,7 +25,11 @@ func ActionExamineHabitation(ctx context.Context, env *orders.ExecEnv, args []or
 	gameID := env.Executor.GameID
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
-	if charID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid examiner"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -33,7 +37,10 @@ func ActionExamineHabitation(ctx context.Context, env *orders.ExecEnv, args []or
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
 	}
 
-	m, x, y, habID, _ := characterEffectiveLocation(ctx, db, c)
+	m, x, y, habID, _, err := characterEffectiveLocation(ctx, db, c)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if len(args) > idx+1 && !args[idx+1].IsNull() {
 		_, argHab := parseObjectArg(args[idx+1], int(objects.Habitation))
 		if argHab > 0 {
@@ -69,7 +76,11 @@ func ActionExamineBuilding(ctx context.Context, env *orders.ExecEnv, args []orde
 	gameID := env.Executor.GameID
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
-	if charID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid examiner"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -77,7 +88,10 @@ func ActionExamineBuilding(ctx context.Context, env *orders.ExecEnv, args []orde
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
 	}
 
-	m, x, y, curHab, bldID := characterEffectiveLocation(ctx, db, c)
+	m, x, y, curHab, bldID, err := characterEffectiveLocation(ctx, db, c)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if len(args) > idx+1 && !args[idx+1].IsNull() {
 		_, argBld := parseObjectArg(args[idx+1], int(objects.Building))
 		if argBld > 0 {
@@ -117,7 +131,11 @@ func ActionExamineItem(ctx context.Context, env *orders.ExecEnv, args []orders.V
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
 	_, itemID := parseObjectArg(args[idx+1], int(objects.Item))
-	if charID <= 0 || itemID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || itemID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid examiner or item"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -160,7 +178,11 @@ func makeVisitTavernsAction(rng *random.RNG) orders.ActionFunc {
 		gameID := env.Executor.GameID
 
 		_, charID := parseObjectArg(args[idx], int(objects.Character))
-		if charID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if charID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid visitor"}
 		}
 		c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -176,7 +198,10 @@ func makeVisitTavernsAction(rng *random.RNG) orders.ActionFunc {
 		}
 
 		// Look for regional rumors in the character's current area.
-		m, x, y, _, _ := characterEffectiveLocation(ctx, db, c)
+		m, x, y, _, _, err := characterEffectiveLocation(ctx, db, c)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		var regionID int64
 		if m > 0 {
 			if a, aErr := LoadArea(ctx, db, gameID, m, x, y); aErr == nil {
@@ -234,7 +259,11 @@ func ActionVisitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
 	_, bldID := parseObjectArg(args[idx+1], int(objects.Building))
-	if charID <= 0 || bldID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || bldID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid visitor or building"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -292,7 +321,11 @@ func ActionChat(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
 	_, targetID := parseObjectArg(args[idx+1], int(objects.Character))
-	if charID <= 0 || targetID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), charID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if charID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid speaker or target"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -331,7 +364,11 @@ func ActionRevealKnowledge(ctx context.Context, env *orders.ExecEnv, args []orde
 
 	_, speakerID := parseObjectArg(args[idx], int(objects.Character))
 	_, listenerID := parseObjectArg(args[idx+1], int(objects.Character))
-	if speakerID <= 0 || listenerID <= 0 || gobPositionID(ctx, db, gameID, int(objects.Character), speakerID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), speakerID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if speakerID <= 0 || listenerID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: speakerID, Message: "invalid speaker or listener"}
 	}
 	speaker, err := LoadCharacterState(ctx, db, gameID, speakerID)

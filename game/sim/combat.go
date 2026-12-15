@@ -29,7 +29,11 @@ func ActionSetTactic(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 
 	objType, objID := parseObjectArg(args[idx], int(objects.Character))
 	tacticID := args[idx+1].Int64()
-	if objID <= 0 || gobPositionID(ctx, db, gameID, objType, objID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if objID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "invalid TACT executor"}
 	}
 
@@ -90,10 +94,17 @@ func makeAttackAction(isAmbush bool, rng *random.RNG) orders.ActionFunc {
 
 		attType, attID := parseObjectArg(args[idx], int(objects.Character))
 		defType, defID := parseObjectArg(args[idx+1], int(objects.Character))
-		if attID <= 0 || defID <= 0 || gobPositionID(ctx, db, gameID, attType, attID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, attType, attID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if attID <= 0 || defID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: attType, ExecutorID: attID, Message: "invalid attacker or target"}
 		}
-		avail := GetGOBTimeLeft(ctx, db, gameID, attType, attID)
+		avail, err := GetGOBTimeLeft(ctx, db, gameID, attType, attID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: attType, ExecutorID: attID, Message: "not enough time left"}
 		}
@@ -156,10 +167,17 @@ func makeRaidAction(code string, rng *random.RNG) orders.ActionFunc {
 
 		raiderType, raiderID := parseObjectArg(args[idx], int(objects.Character))
 		targetType, targetID := parseObjectArg(args[idx+1], int(objects.Habitation))
-		if raiderID <= 0 || targetID <= 0 || gobPositionID(ctx, db, gameID, raiderType, raiderID) != env.PositionID {
+		ownerPos, err := gobPositionID(ctx, db, gameID, raiderType, raiderID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if raiderID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: raiderType, ExecutorID: raiderID, Message: "invalid raider or target"}
 		}
-		avail := GetGOBTimeLeft(ctx, db, gameID, raiderType, raiderID)
+		avail, err := GetGOBTimeLeft(ctx, db, gameID, raiderType, raiderID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: raiderType, ExecutorID: raiderID, Message: "not enough time left"}
 		}

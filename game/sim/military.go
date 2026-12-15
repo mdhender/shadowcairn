@@ -179,7 +179,11 @@ func ActionTransferSoldierUnit(ctx context.Context, env *orders.ExecEnv, args []
 
 	_, unitID := parseObjectArg(args[idx], int(objects.SoldierUnit))
 	_, targetGroupID := parseObjectArg(args[idx+1], int(objects.Group))
-	if unitID <= 0 || targetGroupID <= 0 || gobPositionID(ctx, db, gameID, int(objects.SoldierUnit), unitID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.SoldierUnit), unitID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if unitID <= 0 || targetGroupID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.SoldierUnit), ExecutorID: unitID, Message: "invalid TRSO unit or group"}
 	}
 	grp, err := LoadGroup(ctx, db, gameID, targetGroupID)
@@ -207,7 +211,11 @@ func ActionSplitSoldierUnit(ctx context.Context, env *orders.ExecEnv, args []ord
 
 	_, unitID := parseObjectArg(args[idx], int(objects.SoldierUnit))
 	splitAmt := args[idx+1].Int64()
-	if unitID <= 0 || splitAmt <= 0 || gobPositionID(ctx, db, gameID, int(objects.SoldierUnit), unitID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.SoldierUnit), unitID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if unitID <= 0 || splitAmt <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.SoldierUnit), ExecutorID: unitID, Message: "invalid SPSO arguments"}
 	}
 	u, err := LoadSoldierUnit(ctx, db, gameID, unitID)
@@ -243,7 +251,11 @@ func ActionCombineSoldierUnits(ctx context.Context, env *orders.ExecEnv, args []
 
 	_, dstID := parseObjectArg(args[idx], int(objects.SoldierUnit))
 	_, srcID := parseObjectArg(args[idx+1], int(objects.SoldierUnit))
-	if dstID <= 0 || srcID <= 0 || dstID == srcID || gobPositionID(ctx, db, gameID, int(objects.SoldierUnit), dstID) != env.PositionID {
+	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.SoldierUnit), dstID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if dstID <= 0 || srcID <= 0 || dstID == srcID || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.SoldierUnit), ExecutorID: dstID, Message: "invalid COSO units"}
 	}
 	dst, err1 := LoadSoldierUnit(ctx, db, gameID, dstID)
