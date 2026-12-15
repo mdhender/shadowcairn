@@ -265,7 +265,7 @@ the test that says it is done.
   `myr_setup.sql` into a SQLite file in `data/`, as `bakdump export` does for
   the backups. *Done when:* every table and row in the dump is in the
   export, and its text is decoded correctly.
-- [ ] 1.5 **Organisation schema.** Design `games`, `scenarios`, `accounts`
+- [x] 1.5 **Organisation schema.** Design `games`, `scenarios`, `accounts`
   and `positions`, starting from the setup tables (1.4) and checked against
   the columns the VBA reads (see [missing data](#data-that-is-missing)).
   Accounts belong to the framework's users. Import game 10, its scenario and
@@ -485,13 +485,13 @@ them.
 | Phase | Items | Done | VBA left | PHP left |
 |---|---:|---:|---:|---:|
 | 0 Recover the data | 3 | 3 | 0 | 0 |
-| 1 Data foundation | 7 | 4 | (schema and data) | (schema and data) |
+| 1 Data foundation | 7 | 5 | (schema and data) | (schema and data) |
 | 2 Shared foundations | 4 | 0 | 18,600 | 0 |
 | 3 Reports | 2 | 0 | 9,000 | 0 |
 | 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
 | 5 Simulation day | 12 | 0 | 123,700 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 8 | ~177,000 | ~21,200 |
+| **Total** | 40 | 9 | ~177,000 | ~21,200 |
 
 ## Checkpoint log
 
