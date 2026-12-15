@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	maxNameEditDistance   = 4  // cl_MAXIMUM_ERROR_LEVEL_ALLOWED_IN_NAME_RECOGNITION
-	maxControlTreeDepth   = 50 // gci_MAX_CHARACTER_CONTROL_TREE_DEPTH
-	typeAndNameSeparator  = "#"
+	maxNameEditDistance  = 4  // cl_MAXIMUM_ERROR_LEVEL_ALLOWED_IN_NAME_RECOGNITION
+	maxControlTreeDepth  = 50 // gci_MAX_CHARACTER_CONTROL_TREE_DEPTH
+	typeAndNameSeparator = "#"
 )
 
 // Queryer is the minimal subset of *sql.DB / *db.DB needed to query game

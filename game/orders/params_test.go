@@ -33,9 +33,9 @@ func TestPerOrderParameterChecks(t *testing.T) {
 	pos := Position{Today: 10}
 
 	cases := []struct {
-		name    string
-		line    string
-		wantOK  bool
+		name   string
+		line   string
+		wantOK bool
 	}{
 		{"EQUP valid", `equip(,,"c#1",True,"i#10","i#20")`, true},
 		{"EQUP missing required bool", `equip(,,"c#1")`, false},

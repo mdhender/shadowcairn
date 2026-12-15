@@ -92,17 +92,17 @@ func seedReportFixture(t *testing.T, client *laraveltest.Client) (owner, other, 
 	posNameDE := "Sir Carian und Freunde"
 	mainChar := int64(93012)
 	pos = models.Position{
-		ID:                5,
-		GameID:            10,
-		AccountID:         &acct.ID,
-		Name:              &posName,
-		NameGerman:        &posNameDE,
-		MainCharacterID:   &mainChar,
-		ShowCharacterData: true,
-		ShowGroupData:     true,
-		ShowBuildingData:  true,
+		ID:                 5,
+		GameID:             10,
+		AccountID:          &acct.ID,
+		Name:               &posName,
+		NameGerman:         &posNameDE,
+		MainCharacterID:    &mainChar,
+		ShowCharacterData:  true,
+		ShowGroupData:      true,
+		ShowBuildingData:   true,
 		ShowHabitationData: true,
-		ShowEstateData:    true,
+		ShowEstateData:     true,
 	}
 	if err := model.Create(ctx, &pos); err != nil {
 		t.Fatal(err)

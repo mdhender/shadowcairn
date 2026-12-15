@@ -40,20 +40,20 @@ type storeEntityForm struct {
 	Money            float64 `json:"money"`
 
 	// Shared / entity-specific fields
-	Name                string  `json:"name"`
-	NameGerman          string  `json:"name_german"`
-	SetupGroupID        int64   `json:"setup_group_id"`
-	SoldierTypeID       int     `json:"soldier_type_id"`
-	ExperienceLevelID   int     `json:"experience_level_id"`
-	Amount              int     `json:"amount"`
-	Inhabitants         int     `json:"inhabitants"`
-	IsFreeTown          bool    `json:"is_free_town"`
-	HasWall             bool    `json:"has_wall"`
-	HasHarbor           bool    `json:"has_harbor"`
-	TillageTypeID       int     `json:"tillage_type_id"`
-	SpecialProduceID    int     `json:"special_produce_id"`
-	BuildingTypeID      int     `json:"building_type_id"`
-	BuildingSetupCost   float64 `json:"setup_cost"`
+	Name              string  `json:"name"`
+	NameGerman        string  `json:"name_german"`
+	SetupGroupID      int64   `json:"setup_group_id"`
+	SoldierTypeID     int     `json:"soldier_type_id"`
+	ExperienceLevelID int     `json:"experience_level_id"`
+	Amount            int     `json:"amount"`
+	Inhabitants       int     `json:"inhabitants"`
+	IsFreeTown        bool    `json:"is_free_town"`
+	HasWall           bool    `json:"has_wall"`
+	HasHarbor         bool    `json:"has_harbor"`
+	TillageTypeID     int     `json:"tillage_type_id"`
+	SpecialProduceID  int     `json:"special_produce_id"`
+	BuildingTypeID    int     `json:"building_type_id"`
+	BuildingSetupCost float64 `json:"setup_cost"`
 }
 
 func (f *storeEntityForm) Rules() validation.Rules {

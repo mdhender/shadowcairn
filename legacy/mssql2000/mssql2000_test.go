@@ -101,7 +101,7 @@ func TestDecodeKeys(t *testing.T) {
 	binary.LittleEndian.PutUint16(keys[0*sysIndexKeyEntrySize+16:], 2)
 	binary.LittleEndian.PutUint16(keys[1*sysIndexKeyEntrySize+16:], 3)
 	binary.LittleEndian.PutUint16(keys[2*sysIndexKeyEntrySize+16:], 1)
-	keys[2*sysIndexKeyEntrySize+30] = 1 // clustered bookmark
+	keys[2*sysIndexKeyEntrySize+30] = 1                                // clustered bookmark
 	binary.LittleEndian.PutUint16(keys[3*sysIndexKeyEntrySize+16:], 0) // heap RID
 
 	got := decodeIndexKeys(keys, colByID)

@@ -12,12 +12,12 @@ import (
 
 // Constants from msim_day_end and mstd_global_constants.
 const (
-	daysPerMonth               = 30.0
-	daysPerYear                = 360.0
-	defaultUpdateFrequency     = 1.0
-	healthLossStarving         = 1.0 / 30.0
-	healthLossStarvingVar      = 0.2
-	reportTypeCharacterEvents  = 4
+	daysPerMonth              = 30.0
+	daysPerYear               = 360.0
+	defaultUpdateFrequency    = 1.0
+	healthLossStarving        = 1.0 / 30.0
+	healthLossStarvingVar     = 0.2
+	reportTypeCharacterEvents = 4
 )
 
 // DayEndSummary records counts of entities processed during end-of-day checks.

@@ -16,26 +16,26 @@ type txBeginner interface {
 
 // Constants from msim_day_begin and mstd_character.
 const (
-	mediumAttribute    = 3.0
-	maxEffectFactor    = 3.0
-	traitAmbitiousID   = 13
-	socialClassBonded  = 2
+	mediumAttribute   = 3.0
+	maxEffectFactor   = 3.0
+	traitAmbitiousID  = 13
+	socialClassBonded = 2
 
-	healthRegainDefault             = 1.0 / 40.0
-	minTimeAlwaysAvailableForHeal   = 0.25
-	minFreshnessAlwaysAssumed       = 0.1
-	healthRegainNotHospitalized     = 0.5
-	healthRegainPrisoner            = 0.5
-	healthRegainPoorLivingOrMoving  = 0.5
-	healthHostileTerrainBase        = 2.0
-	healthOutsideRaceTempMod        = 0.25
-	healthOutsidePeopleTempMod      = 0.5
-	freshnessWeightOfConstitution   = 0.5
-	freshnessOverworkTimeModifier   = 0.25
-	modifierFreshnessToHealthCarry  = 0.1
-	dailyTimeAddedForCharacters     = 1.0
-	dailyTimeAddedForSoldierUnits   = 1.0
-	dailyAuraRegenerationRate       = 0.1
+	healthRegainDefault            = 1.0 / 40.0
+	minTimeAlwaysAvailableForHeal  = 0.25
+	minFreshnessAlwaysAssumed      = 0.1
+	healthRegainNotHospitalized    = 0.5
+	healthRegainPrisoner           = 0.5
+	healthRegainPoorLivingOrMoving = 0.5
+	healthHostileTerrainBase       = 2.0
+	healthOutsideRaceTempMod       = 0.25
+	healthOutsidePeopleTempMod     = 0.5
+	freshnessWeightOfConstitution  = 0.5
+	freshnessOverworkTimeModifier  = 0.25
+	modifierFreshnessToHealthCarry = 0.1
+	dailyTimeAddedForCharacters    = 1.0
+	dailyTimeAddedForSoldierUnits  = 1.0
+	dailyAuraRegenerationRate      = 0.1
 )
 
 // DayBeginSummary records counts of entities processed during beginning-of-day resets.

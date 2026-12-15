@@ -22,49 +22,49 @@ const (
 
 // Resting & healing constants from mstd_character and msim_character_actions_healing.
 const (
-	freshnessRestingLeftover      = 0.001
-	minSkillLevelToHeal           = 1.0
-	adventuringToHealingModifier  = 0.6
-	baseTreatmentHealPerDay       = 0.35
+	freshnessRestingLeftover     = 0.001
+	minSkillLevelToHeal          = 1.0
+	adventuringToHealingModifier = 0.6
+	baseTreatmentHealPerDay      = 0.35
 )
 
 // CharacterState holds the core mutable and read-only fields of a character
 // needed by character action routines (mstd_character).
 type CharacterState struct {
-	ID                   int64
-	GameID               int64
-	NameEN               string
-	NameDE               string
-	PositionID           int64
-	RaceID               int64
-	ClassID              int64
-	ClassLevel           float64
-	Age                  float64
-	Constitution         float64
-	Intelligence         float64
-	Strength             float64
-	Agility              float64
-	Perception           float64
-	Charisma             float64
-	Willpower            float64
-	CurrentHealth        float64
-	CurrentFreshness     float64
-	CurrentSoulHealth    float64
-	TimeLeft             float64
-	SeparatedSoul        bool
-	SoulMaterializing    bool
-	Hospitalized         bool
-	Enslaved             bool
-	Imprisoned           bool
-	CurrentlyMoving      bool
-	GroupID              int64
-	HabitationID         int64
-	BuildingID           int64
-	MapID                int64
-	XCoord               int64
-	YCoord               int64
-	RaceMaturityAge      float64
-	RaceIntelligence     float64
+	ID                int64
+	GameID            int64
+	NameEN            string
+	NameDE            string
+	PositionID        int64
+	RaceID            int64
+	ClassID           int64
+	ClassLevel        float64
+	Age               float64
+	Constitution      float64
+	Intelligence      float64
+	Strength          float64
+	Agility           float64
+	Perception        float64
+	Charisma          float64
+	Willpower         float64
+	CurrentHealth     float64
+	CurrentFreshness  float64
+	CurrentSoulHealth float64
+	TimeLeft          float64
+	SeparatedSoul     bool
+	SoulMaterializing bool
+	Hospitalized      bool
+	Enslaved          bool
+	Imprisoned        bool
+	CurrentlyMoving   bool
+	GroupID           int64
+	HabitationID      int64
+	BuildingID        int64
+	MapID             int64
+	XCoord            int64
+	YCoord            int64
+	RaceMaturityAge   float64
+	RaceIntelligence  float64
 }
 
 // LoadCharacterState fetches a character's core state and race baselines.

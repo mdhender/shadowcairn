@@ -36,15 +36,15 @@ type PrepareResult struct {
 
 // CycleResult summarizes one completed simulation day.
 type CycleResult struct {
-	GameID           int64                      `json:"game_id"`
-	ModuleDate       int                        `json:"module_date"`
-	RandomSeed       int64                      `json:"random_seed"`
-	BackupPath       string                     `json:"backup_path"`
-	PostponedCompiled int                       `json:"postponed_compiled"`
-	DayBegin         DayBeginSummary            `json:"day_begin"`
-	Orders           orders.DayExecutionSummary `json:"orders"`
-	DayEnd           DayEndSummary              `json:"day_end"`
-	ReportsGenerated int                        `json:"reports_generated"`
+	GameID            int64                      `json:"game_id"`
+	ModuleDate        int                        `json:"module_date"`
+	RandomSeed        int64                      `json:"random_seed"`
+	BackupPath        string                     `json:"backup_path"`
+	PostponedCompiled int                        `json:"postponed_compiled"`
+	DayBegin          DayBeginSummary            `json:"day_begin"`
+	Orders            orders.DayExecutionSummary `json:"orders"`
+	DayEnd            DayEndSummary              `json:"day_end"`
+	ReportsGenerated  int                        `json:"reports_generated"`
 }
 
 // StepPrepare implements msim_main.Simulation_Cycle_Preparation:

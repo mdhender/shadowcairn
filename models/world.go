@@ -20,16 +20,16 @@ type Character struct {
 }
 
 type Group struct {
-	GameID            int64   `json:"game_id"`
-	ID                int64   `json:"id"`
-	LeadingCharacter  *int64  `json:"leading_character_id" db:"leading_character_id"`
-	ParentGroupID     *int64  `json:"parent_group_id"`
-	HabitationID      *int64  `json:"habitation_id"`
-	BuildingID        *int64  `json:"building_id"`
-	MapID             *int64  `json:"map_id"`
-	XCoordID          *int64  `json:"x_coord_id"`
-	YCoordID          *int64  `json:"y_coord_id"`
-	GroupName         *string `json:"group_name"`
+	GameID           int64   `json:"game_id"`
+	ID               int64   `json:"id"`
+	LeadingCharacter *int64  `json:"leading_character_id" db:"leading_character_id"`
+	ParentGroupID    *int64  `json:"parent_group_id"`
+	HabitationID     *int64  `json:"habitation_id"`
+	BuildingID       *int64  `json:"building_id"`
+	MapID            *int64  `json:"map_id"`
+	XCoordID         *int64  `json:"x_coord_id"`
+	YCoordID         *int64  `json:"y_coord_id"`
+	GroupName        *string `json:"group_name"`
 }
 
 type Habitation struct {

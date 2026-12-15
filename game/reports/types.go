@@ -20,22 +20,22 @@ import (
 
 // PositionReport is the complete generated report for one position on a given day.
 type PositionReport struct {
-	GameID          int64           `json:"game_id"`
-	PositionID      int64           `json:"position_id"`
-	PositionName    string          `json:"position_name"`
-	Lang            text.Lang       `json:"lang"`
-	TurnNumber      int             `json:"turn_number"`
-	ReportDate      int             `json:"report_date"`
-	ReportDateFancy string          `json:"report_date_fancy"`
-	MainCharacter   string          `json:"main_character"`
-	Summary         []ObjectSummary `json:"summary"`
-	Characters      []CharacterReport `json:"characters"`
-	Groups          []GroupReport     `json:"groups"`
-	Buildings       []BuildingReport  `json:"buildings"`
+	GameID          int64              `json:"game_id"`
+	PositionID      int64              `json:"position_id"`
+	PositionName    string             `json:"position_name"`
+	Lang            text.Lang          `json:"lang"`
+	TurnNumber      int                `json:"turn_number"`
+	ReportDate      int                `json:"report_date"`
+	ReportDateFancy string             `json:"report_date_fancy"`
+	MainCharacter   string             `json:"main_character"`
+	Summary         []ObjectSummary    `json:"summary"`
+	Characters      []CharacterReport  `json:"characters"`
+	Groups          []GroupReport      `json:"groups"`
+	Buildings       []BuildingReport   `json:"buildings"`
 	Habitations     []HabitationReport `json:"habitations"`
-	Estates         []EstateReport    `json:"estates"`
-	Orders          []OrderReport     `json:"orders"`
-	Events          []EventReport     `json:"events"`
+	Estates         []EstateReport     `json:"estates"`
+	Orders          []OrderReport      `json:"orders"`
+	Events          []EventReport      `json:"events"`
 }
 
 // ObjectSummary mirrors tbl_game_object_summary.
@@ -49,39 +49,39 @@ type ObjectSummary struct {
 
 // CharacterReport mirrors tbl_character and its sub-tables.
 type CharacterReport struct {
-	ID                    int64              `json:"id"`
-	NamePresented         string             `json:"name_presented"`
-	FirstName             string             `json:"first_name"`
-	FamilyName            string             `json:"family_name"`
-	Appellation           string             `json:"appellation"`
-	BodyLocation          string             `json:"body_location"`
-	SoulLocation          string             `json:"soul_location"`
-	CharacterClass        string             `json:"character_class"`
-	ClassLevel            float64            `json:"class_level"`
-	Race                  string             `json:"race"`
-	People                string             `json:"people"`
-	Faith                 string             `json:"faith"`
-	Sex                   string             `json:"sex"`
-	SocialClass           string             `json:"social_class"`
-	CelestialRank         string             `json:"celestial_rank"`
-	TitleOfChoice         string             `json:"title_of_choice"`
-	ControllingCharacter  string             `json:"controlling_character"`
-	Age                   float64            `json:"age"`
-	Health                float64            `json:"health"`
-	Freshness             float64            `json:"freshness"`
-	Wealth                float64            `json:"wealth"`
-	Imprisoned            bool               `json:"imprisoned"`
-	AppearanceText        string             `json:"appearance_text"`
-	BackgroundText        string             `json:"background_text"`
-	GreetingText          string             `json:"greeting_text"`
-	SummaryDescription    string             `json:"summary_description"`
-	Skills                []CharacterSkill   `json:"skills"`
-	Items                 []InventoryItem    `json:"items"`
-	Languages             []CharacterLang    `json:"languages"`
-	Rumors                []CharacterRumor   `json:"rumors"`
-	Traits                []string           `json:"traits"`
-	SpellSymbols          []SpellSymbolEntry `json:"spell_symbols"`
-	Titles                []string           `json:"titles"`
+	ID                   int64              `json:"id"`
+	NamePresented        string             `json:"name_presented"`
+	FirstName            string             `json:"first_name"`
+	FamilyName           string             `json:"family_name"`
+	Appellation          string             `json:"appellation"`
+	BodyLocation         string             `json:"body_location"`
+	SoulLocation         string             `json:"soul_location"`
+	CharacterClass       string             `json:"character_class"`
+	ClassLevel           float64            `json:"class_level"`
+	Race                 string             `json:"race"`
+	People               string             `json:"people"`
+	Faith                string             `json:"faith"`
+	Sex                  string             `json:"sex"`
+	SocialClass          string             `json:"social_class"`
+	CelestialRank        string             `json:"celestial_rank"`
+	TitleOfChoice        string             `json:"title_of_choice"`
+	ControllingCharacter string             `json:"controlling_character"`
+	Age                  float64            `json:"age"`
+	Health               float64            `json:"health"`
+	Freshness            float64            `json:"freshness"`
+	Wealth               float64            `json:"wealth"`
+	Imprisoned           bool               `json:"imprisoned"`
+	AppearanceText       string             `json:"appearance_text"`
+	BackgroundText       string             `json:"background_text"`
+	GreetingText         string             `json:"greeting_text"`
+	SummaryDescription   string             `json:"summary_description"`
+	Skills               []CharacterSkill   `json:"skills"`
+	Items                []InventoryItem    `json:"items"`
+	Languages            []CharacterLang    `json:"languages"`
+	Rumors               []CharacterRumor   `json:"rumors"`
+	Traits               []string           `json:"traits"`
+	SpellSymbols         []SpellSymbolEntry `json:"spell_symbols"`
+	Titles               []string           `json:"titles"`
 }
 
 type CharacterSkill struct {
@@ -118,19 +118,19 @@ type SpellSymbolEntry struct {
 
 // GroupReport mirrors tbl_group and its member/inventory sub-tables.
 type GroupReport struct {
-	ID                 int64         `json:"id"`
-	Name               string        `json:"name"`
-	Location           string        `json:"location"`
-	LeadingCharacter   string        `json:"leading_character"`
-	Strategy           string        `json:"strategy"`
-	DefaultStrategy    string        `json:"default_strategy"`
-	Tactic             string        `json:"tactic"`
-	TravelMode         string        `json:"travel_mode"`
-	OperationalFeint   string        `json:"operational_feint"`
-	Morale             float64       `json:"morale"`
-	CurrentlyMoving    bool          `json:"currently_moving"`
-	SummaryDescription string        `json:"summary_description"`
-	Members            []GroupMember `json:"members"`
+	ID                 int64           `json:"id"`
+	Name               string          `json:"name"`
+	Location           string          `json:"location"`
+	LeadingCharacter   string          `json:"leading_character"`
+	Strategy           string          `json:"strategy"`
+	DefaultStrategy    string          `json:"default_strategy"`
+	Tactic             string          `json:"tactic"`
+	TravelMode         string          `json:"travel_mode"`
+	OperationalFeint   string          `json:"operational_feint"`
+	Morale             float64         `json:"morale"`
+	CurrentlyMoving    bool            `json:"currently_moving"`
+	SummaryDescription string          `json:"summary_description"`
+	Members            []GroupMember   `json:"members"`
 	Items              []InventoryItem `json:"items"`
 }
 

@@ -30,8 +30,8 @@ func (f *storeTaskForm) Rules() validation.Rules {
 }
 
 type updateTaskForm struct {
-	MinutesSpent     float64 `json:"minutes_spent"`
-	ExecutionStatus  int     `json:"special_action_execution_status_id"`
+	MinutesSpent    float64 `json:"minutes_spent"`
+	ExecutionStatus int     `json:"special_action_execution_status_id"`
 }
 
 func (f *updateTaskForm) Rules() validation.Rules {

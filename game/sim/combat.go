@@ -12,10 +12,10 @@ import (
 
 // CombatOutcome summarizes a character or group engagement.
 type CombatOutcome struct {
-	AttackerWon  bool
-	Rounds       int
-	AttackerDmg  float64
-	DefenderDmg  float64
+	AttackerWon bool
+	Rounds      int
+	AttackerDmg float64
+	DefenderDmg float64
 }
 
 // ActionSetTactic implements myr_set_TACTic (TACT).

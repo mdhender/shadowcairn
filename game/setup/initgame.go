@@ -10,16 +10,16 @@ import (
 // InitGameOptions configures a new game initialized from scenario tables
 // (mirroring morg_generate_game_data).
 type InitGameOptions struct {
-	GameID           int64
-	ScenarioID       int64
-	GamemasterName   string
-	SetupPoints      float64
-	MapWidth         int
-	MapHeight        int
-	StarterTownName  string
-	StarterEstate    string
-	CloneFromGameID  int64
-	Now              time.Time
+	GameID          int64
+	ScenarioID      int64
+	GamemasterName  string
+	SetupPoints     float64
+	MapWidth        int
+	MapHeight       int
+	StarterTownName string
+	StarterEstate   string
+	CloneFromGameID int64
+	Now             time.Time
 }
 
 // InitGameResult summarizes what InitializeGame created.

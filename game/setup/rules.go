@@ -61,23 +61,23 @@ func DefaultPricing(maxSetupPoints float64) GamePricing {
 
 // PositionDraft holds a player's in-progress or submitted setup position.
 type PositionDraft struct {
-	ID                  int64            `json:"id"`
-	GameID              int64            `json:"game_id"`
-	AccountID           int64            `json:"account_id"`
-	Name                string           `json:"name"`
-	NameGerman          string           `json:"name_german"`
-	AlternativeLanguage bool             `json:"alternative_language"`
-	Submitted           bool             `json:"submitted"`
-	Downloaded          bool             `json:"downloaded"`
-	ImportedPositionID  *int64           `json:"imported_position_id"`
-	SetupPointsUsed     float64          `json:"setup_points_used"`
-	MaxSetupPoints      float64          `json:"max_setup_points"`
-	ReportFormats       []string         `json:"report_formats"`
-	Characters          []CharacterDraft `json:"characters"`
-	Groups              []GroupDraft     `json:"groups"`
+	ID                  int64             `json:"id"`
+	GameID              int64             `json:"game_id"`
+	AccountID           int64             `json:"account_id"`
+	Name                string            `json:"name"`
+	NameGerman          string            `json:"name_german"`
+	AlternativeLanguage bool              `json:"alternative_language"`
+	Submitted           bool              `json:"submitted"`
+	Downloaded          bool              `json:"downloaded"`
+	ImportedPositionID  *int64            `json:"imported_position_id"`
+	SetupPointsUsed     float64           `json:"setup_points_used"`
+	MaxSetupPoints      float64           `json:"max_setup_points"`
+	ReportFormats       []string          `json:"report_formats"`
+	Characters          []CharacterDraft  `json:"characters"`
+	Groups              []GroupDraft      `json:"groups"`
 	Habitations         []HabitationDraft `json:"habitations"`
-	Estates             []EstateDraft    `json:"estates"`
-	Buildings           []BuildingDraft  `json:"buildings"`
+	Estates             []EstateDraft     `json:"estates"`
+	Buildings           []BuildingDraft   `json:"buildings"`
 }
 
 type CharacterDraft struct {

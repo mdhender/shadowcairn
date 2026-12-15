@@ -9,16 +9,16 @@ import (
 
 // Advancement constants from mstd_advancement.
 const (
-	AdvancementNone                  = 0
-	AdvancementIronWorking           = 1
-	AdvancementRoadBridgeBuilding    = 2
-	AdvancementCurrency              = 3
-	AdvancementLongbows              = 4
-	AdvancementSiegeWarfare          = 5
-	AdvancementAdvancedSiegeWarfare  = 6
-	AdvancementDwarvenSiegeWarfare   = 7
-	AdvancementCannons               = 8
-	AdvancementGuildMonopolies       = 9
+	AdvancementNone                 = 0
+	AdvancementIronWorking          = 1
+	AdvancementRoadBridgeBuilding   = 2
+	AdvancementCurrency             = 3
+	AdvancementLongbows             = 4
+	AdvancementSiegeWarfare         = 5
+	AdvancementAdvancedSiegeWarfare = 6
+	AdvancementDwarvenSiegeWarfare  = 7
+	AdvancementCannons              = 8
+	AdvancementGuildMonopolies      = 9
 )
 
 // Standard item IDs in tkey_item.
