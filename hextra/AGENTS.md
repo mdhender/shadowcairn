@@ -20,7 +20,7 @@ Use it when deciding where material goes.
 The parent folder is a Laravel for Go application (see `../AGENTS.md`) that ports Channing's Access/VBA and SQL Server 2000 engine.
 Read only these parts:
 
-- `../docs/parity-and-website-plan.md` is the current port plan.
+- [Issue #24](https://github.com/mdhender/shadowcairn/issues/24) and its sub-issues track the current port plan.
   The retired `../docs/porting-burndown.md` still maps where everything is in Channing's material.
 - `../docs/order-compiler.md` explains how move files are parsed.
 - `../game/orders/`, `../game/calendar/` and `../game/random/` hold ported Go code.

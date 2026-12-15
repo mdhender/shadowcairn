@@ -15,8 +15,8 @@
 >    class-level recalculation, and seasonal effects) rather than full
 >    rule-for-rule ports of the legacy VBA.
 >
-> Do not add new work to this file; track parity and website completion in a
-> new plan.
+> Do not add new work to this file; parity and website completion are tracked
+> in [issue #24](https://github.com/mdhender/shadowcairn/issues/24) and its sub-issues.
 
 This is the plan for porting Mysticora from Channing's Access/VBA and SQL
 Server 2000 system to this Laravel for Go application. It also tracks
