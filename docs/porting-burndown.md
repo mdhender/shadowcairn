@@ -1,0 +1,304 @@
+# Porting burndown
+
+This is the plan for porting Mysticora from Channing's Access/VBA and SQL
+Server 2000 system to this Laravel for Go application. It also tracks
+progress. Work through it top to bottom. When an item is done, tick it and
+update the totals in [Burndown](#burndown).
+
+Sizes are lines of VBA in the newest copy of each module. The `Modules_*`
+folders under `channing/mysproj/Program & Game Mechanics/Code` hold only the
+files changed on that date, so a module's newest copy is the one in the
+latest folder that has it, or the top-level file if no folder has it.
+Line counts are a rough measure of effort, nothing more: order code is dense
+and description code is mostly text.
+
+## Where things stand
+
+| Area | Status | Notes |
+|---|---|---|
+| Recovering the data | Done | `legacy/mssql2000`, `legacy/bakdump`; see [bakdump.md](bakdump.md) |
+| Calendar | Done | `game/calendar` |
+| Order compiler | Core done | `game/orders`, `legacy/movec`; see [order-compiler.md](order-compiler.md) |
+| Everything else | Not started | |
+
+## What there is to port
+
+| Group | Modules | Lines | What it is |
+|---|---:|---:|---|
+| `mstd_*` | 42 | 58,428 | Shared game library: objects, characters, text, reports, maths |
+| `msim_*` | 35 | 92,766 | The daily simulation: movement, actions, combat, economy, magic |
+| `morg_*` | 15 | 33,763 | Organisation: orders, reports, accounts, setup, downloads |
+| Other | 33 | 17,069 | Access, Windows and SQL Server plumbing; mostly not ported |
+| **Total** | 125 | 202,026 | |
+
+The game database export (`data/myr_nm_2008.sqlite`, from the May 2008
+backup) has 334 tables:
+
+| Prefix | Tables | Holds |
+|---|---:|---|
+| `tfix_` | 95 | Fixed reference data: orders, skills, terrain, months, texts |
+| `tkey_` | 41 | World entities: characters, groups, habitations, items, areas |
+| `trel_` | 169 | Relations between entities, and the setup tables (`trel_setup_*`) |
+| `tdta_` | 28 | Running data: reports, movements, spells in effect, simulation log |
+
+### Data that is missing
+
+The game ran on more databases than the ones that survive:
+
+- **Games, accounts and positions** (`tkey_Mystic_Realms_game`,
+  `tup_account`, `tup_position` and related tables) are in none of the
+  backups. They lived in a separate organisation database. Their schema has to
+  be rebuilt from the columns the code reads (`rs_position!...`,
+  `rs_account!...`) in `morg_player_accounting`, `morg_player_order_compilation`,
+  `morg_player_report_generate_all` and `morg_download_setups`.
+- **The scenario table**, which fixed the calendar's start date, is also
+  missing. Game 10 started on 1 Frost moon 501.
+- **Mail** (`tdta_incoming`, `tdta_outgoing`, `tdta_message`,
+  `tdta_attachment`) is in `channing/mysproj/Myr_Mail.BAK`, which `bakdump`
+  reads. It has not been exported yet.
+- **Website content** (news, move news, newsletters) is a MySQL dump in
+  `channing/mysticora.com/myr_website.sql.zip`.
+
+## Approach
+
+**Port by checkable slices.** Each slice ends with a test that compares the
+port's output with something the legacy system really produced. Sources of
+expected output:
+
+- The 2008 backup is a snapshot taken *after* a simulated day: its
+  `tdta_report` table holds that day's 329 player reports in English and
+  German. Generating reports from the snapshot must reproduce them. This lets
+  reports be ported, and checked, before the simulation.
+- `channing/mysproj/Games/Game010/Positions/*/Reports_Archive` holds players'
+  move files and reports. These are the golden inputs and outputs for the
+  compiler, and possibly for replaying whole days.
+- `tdta_simulation_log` and `tdta_simulation_log_archive` record what the
+  simulation did.
+
+**Port the library on demand.** The `mstd_*` modules are not a phase of their
+own. Port a library routine when the first slice that needs it is ported, into
+the `game/...` package for its domain. Porting all 58,000 lines up front would
+produce code with no test to check it against.
+
+**Replace the plumbing, don't port it.** Access forms, DAO recordsets, ODBC,
+the registry, FTP, shell calls and SQL Server switching all become framework
+features: migrations, models, queued jobs, workflows, the scheduler, mail and
+Inertia pages.
+
+**Keep the legacy compiler's discipline.** Keep the domain code in `game/...`
+packages that do not depend on the web framework, and make the
+framework-facing code (`models`, `jobs`, `commands`, `handlers`) thin. That
+way the domain can be tested against the legacy data directly, as
+`game/orders` already is.
+
+## Decisions to make first
+
+These change how much work later phases are. Each has a recommendation.
+
+1. **Table and column names.** Keep the legacy names (`tkey_character`,
+   `dm_text`) or rename them to plain names (`characters`, `text`).
+   *Recommendation:* rename them, once, in a generator (item 1.1) that keeps
+   a mapping table. Keeping the legacy names makes queries easy to port line
+   by line, but the type-prefixed names would then stay in the application
+   for good. A mapping that the generator writes keeps porting just as easy.
+2. **Database engine.** The scaffold uses SQLite. *Recommendation:* stay on
+   SQLite until the simulation runs; the data is under 50 MB.
+3. **How players send orders.** The legacy system read e-mail.
+   *Recommendation:* a web page for submitting orders first, using the same
+   move-file text, with e-mail intake later if wanted. The framework has
+   outbound mail but no built-in inbound mail.
+4. **How faithful the simulation must be.** It can reproduce the legacy
+   results exactly, or be the same game with its own random numbers.
+   *Recommendation:* exactly, where it is cheap. The legacy code reseeded
+   VBA's `Rnd` from a stored seed each day (`Random_Reset`), and VBA's
+   generator is a documented 24-bit LCG, so port it (item 2.1). Days can then
+   be replayed and compared with archived reports.
+5. **Languages.** Reports and the order language are bilingual (English and
+   German). *Recommendation:* keep both; the texts are already in the
+   database.
+
+## Phases
+
+Each item names its legacy source and size, the Go package it becomes, and
+the test that says it is done.
+
+### Phase 0: Recover the data — done
+
+- [x] 0.1 SQL Server 2000 backup reader and export (`legacy/mssql2000`,
+  `legacy/bakdump`).
+- [x] 0.2 Export the 2008 game database to `data/myr_nm_2008.sqlite`.
+
+### Phase 1: Data foundation
+
+- [ ] 1.1 **Schema generator** (`legacy/schemagen`). Reads `legacy_columns` and
+  writes framework migrations for all 334 tables, with the name mapping from
+  decision 1. Building it as a tool, not by hand, follows TOOLING.md and makes
+  it cheap to regenerate. *Done when:* `laravel migrate` builds the schema and
+  every exported column has a home.
+- [ ] 1.2 **Reference data.** Seeders for the 95 `tfix_` tables and the
+  `trel_setup_*` tables, loaded from the export. *Done when:* `game/orders`
+  builds its catalog from the application database instead of from the
+  export.
+- [ ] 1.3 **World import** (`legacy/importgame`). Loads one game's `tkey_`,
+  `trel_` and `tdta_` rows from the export into the application database.
+  *Done when:* game 10 imports, and the row counts match the export.
+- [ ] 1.4 **Organisation schema.** Design `games`, `accounts` and `positions`
+  from the columns the code reads (see [missing data](#data-that-is-missing)).
+  Create game 10 and its positions from `tkey_character` and the position
+  folders under `Games/Game010/Positions`.
+- [ ] 1.5 **Mail export.** Export `Myr_Mail.BAK`, for archived moves and their
+  replies.
+- [ ] 1.6 **Models** for the tables the next phases touch first: characters,
+  groups, habitations, items, reports, orders. Add others as they are needed.
+
+### Phase 2: Shared foundations
+
+- [ ] 2.1 **Random numbers** (`game/random`): VBA's `Rnd`/`Randomize`, and the
+  dice and distribution helpers in `mstd_math` (1,851). *Done when:*
+  sequences match VBA's for known seeds.
+- [ ] 2.2 **Text** (`game/text`): `mstd_string_and_text` (4,416),
+  `mstd_grammar` (660), `mstd_language` (255). These are the text helpers,
+  articles, plurals and German grammar that reports need.
+- [ ] 2.3 **Game objects** (`game/objects`): `mstd_game_object` (8,536),
+  `mstd_game_object_list` (2,382), `mstd_create_object` (15). Object
+  references such as `c#93011`, and finding and creating objects.
+- [ ] 2.4 **Calendar:** the remainder of `mstd_date` (490): seasons, daytime,
+  and the current game date.
+
+### Phase 3: Reports
+
+Ported before the simulation, because the snapshot's reports check them.
+
+- [ ] 3.1 **Report generation** (`game/reports`):
+  `morg_player_report_generate_all` (3,260), `morg_player_report_std` (304),
+  `mstd_report` (1,369), and the descriptions in `mstd_description` (4,055).
+  Check whether the top-level `morg_player_report` (1,790) is still used.
+  *Done when:* generating from the 2008 snapshot reproduces the 329 reports
+  in `tdta_report`, in both languages.
+- [ ] 3.2 **Report delivery:** an Inertia page showing a position's reports,
+  and mail sending reports to players.
+
+### Phase 4: Orders end to end
+
+- [x] 4.1 Order compiler core (`morg_player_order_compilation`, 2,495).
+- [ ] 4.2 **Per-order parameter checks**: the compile branches of the 72
+  `myr_*` routines in `morg_player_order_code` (10,523, shared with 4.6).
+  Extract the repeated `Check_Parameters_Correctness`/`GOB_by_Name` patterns
+  with a generator, and port the roughly 10 variadic ones by hand.
+- [ ] 4.3 **Header verification and billing** (`morg_player_accounting`, 602):
+  `Account_Can_Play_Position`, `Check_Account_during_Compilation`,
+  `Is_Free_Move` and `Bill_Position`, plus compiling a move later. Needs 1.4.
+- [ ] 4.4 **Storing orders.** Write `Scheduled` orders to
+  `tdta_order_to_be_executed`, and store compilation reports.
+- [ ] 4.5 **Submitting orders.** An Inertia page where a player pastes or
+  uploads a move file and sees the compilation report (decision 3).
+- [ ] 4.6 **Order execution** (`morg_player_order_execution`, 2,330; runtime
+  branches of `morg_player_order_code` and
+  `morg_player_expression_code`, 900). Run each day's orders in order,
+  evaluate conditions, apply retries and repeats, and dispatch to the action
+  routines. Check whether `morg_player_order_execution2` (1,620) is live.
+  *Done when:* orders that call ported actions run, and the rest are
+  reported as not yet available.
+
+### Phase 5: The simulation day
+
+The daily cycle is `Master_Process` → `Simulation_Cycle_Main` (`msim_main`,
+766). The cycle runs these steps: back up the data, compile moves,
+beginning-of-day resets, execute orders, end-of-day checks, generate reports,
+log the move. Port it as a framework workflow, with one step per stage, so a
+failed day can be resumed.
+
+- [ ] 5.1 **Cycle skeleton**: `msim_main` as a workflow and a scheduled
+  command, plus `msim_day_begin` (1,012), `msim_day_end` (3,301) and
+  `mstd_current_game_status` (408).
+- [ ] 5.2 **Characters**: `mstd_character` (10,133),
+  `mstd_character_constants` (388), `mstd_generic_character` (74),
+  `mstd_advancement` (228), `mstd_character_actions` (1,274),
+  `mstd_character_actions_check` (1,309).
+- [ ] 5.3 **Movement and places**: `msim_movement` (5,722),
+  `mstd_terrain_and_area` (1,625), `mstd_river` (1,966), `msim_find`
+  (1,843), `msim_enter_habitation` (5,614), `msim_enter_building` (521),
+  `mstd_habitation` (1,277), `mstd_building` (722), `mstd_estate` (80).
+- [ ] 5.4 **Character actions**: `msim_character_actions` (2,592),
+  `_information` (6,940), `_examine` (2,000), `_training` (1,592),
+  `_healing` (359), `_diplomatic` (3,233), `_criminal` (7,002).
+- [ ] 5.5 **Organisations**: `msim_organizational_actions` (1,335),
+  `msim_organizational_actions_transfer` (996), `msim_set_parameter` (1,851),
+  `mstd_group` (1,661), `mstd_alliance` (410), `mstd_title` (402),
+  `msim_duty` (394), `msim_message` (374).
+- [ ] 5.6 **Economy**: `msim_economy` (7,786), `mstd_money` (140),
+  `mstd_item_and_possession_list` (1,335).
+- [ ] 5.7 **Combat**: `msim_character_combat` (7,886), `msim_combat`
+  (3,461).
+- [ ] 5.8 **Military**: `msim_military` (899), `msim_military_battle` (4,149),
+  `mstd_soldier` (1,370).
+- [ ] 5.9 **Magic**: `msim_magic_generator_energy` (1,214),
+  `msim_magic_generator_spell_symbol` (3,388), `msim_magic_generator_target`
+  (2,380), `msim_magic_spell_generator` (262),
+  `msim_magic_generator_spell_symbol_mechanics` (190), `mstd_spell_effects`
+  (233), `mstd_magic_effects` (173), `mstd_karmic_effects` (95),
+  `mstd_faith` (324).
+- [ ] 5.10 **Law, lore and quests**: `mstd_warrant_and_justice` (2,876),
+  `mstd_rumor_and_story` (1,869), `mstd_deed` (284), `msim_quest` (1,004),
+  `msim_query_quest` (975; last changed 2001, check whether live),
+  `msim_justice` (13).
+- [ ] 5.11 **Dungeons**: `msim_dungeon_adventure` (9,961).
+- [ ] 5.12 **Charts**: `msim_chart` (1,560) and `mod_map_routines` (503), the
+  maps drawn for reports.
+
+Port 5.2–5.12 in the order that players' orders use them: count the order
+codes in the archived move files and in `tdta_order_to_be_executed` history
+before choosing. Movement and information actions are likely first.
+
+### Phase 6: Running games
+
+- [ ] 6.1 **Accounts and billing**: the rest of `morg_player_accounting`, with
+  account pages for players.
+- [ ] 6.2 **Game-master tools**: `morg_gamemaster` (181), GM tasks
+  (`tdta_gamemaster_task`), and the automatic run
+  (`Autosimulation`, `morg_online_simulation`, 119).
+- [ ] 6.3 **Game setup**: `morg_generate_game_data` (5,660) and the
+  `trel_setup_*` tables, for starting a new game.
+- [ ] 6.4 **Setup downloads**: `morg_download_setups` (3,406) and
+  `morg_download` (554), which give players their starting positions.
+- [ ] 6.5 **Website**: news and move news from `myr_website.sql.zip`
+  (`Update_All_Game_Move_News`, `mod_generate_RSS_feed`).
+
+### Not ported
+
+These do jobs that the framework, the operating system or Go already do:
+`ADO OpenConnect Code`, `ConnectODBC Code`, `mod_ODBC_reconnect`,
+`mod_SQL_server_switch`, `mod_configuration_data` (both),
+`mod_database_backup`, `mod_database_initialization`, `mod_database_update`, `mod_create_code_and_objects`,
+`mod_analyse_code`, `mod_forms`, `mcls_file_dialog`,
+`mod_file_dialog_constants`, `mod_file_directory_dialog`, `mod_file`,
+`mod_windows_registry`, `modFTP`, `Example of using wininet-dll`,
+`modShellAndWait`, `modMenuWizRunCommand`, `mod_multimedia`,
+`mod_locale_info`, `mod_temp`, `mod_euro_conversion`,
+`Spellcheck with Word`, `SQL Server Tables Collection`,
+`ExecString - replacement for Eval`, `morg_setup_download`,
+`mstd_directory_and_pathnames`, `mstd_error`, `mstd_global_*`.
+
+Before dropping any of them, check it for game rules: `mod_misc` (943), `mod_const` (52) and
+`mod_database_functionality` (1,271, changed in 2008) are shared helpers and
+constants, and they are ported as
+needed. `mstd_character_actions_backup`, `mstd_descripition_old` and
+`msim_magic_generator_energy_old` look like dead copies; confirm that nothing
+calls them.
+
+## Burndown
+
+Update this table when an item is ticked. "Lines left" counts the VBA in
+unticked items. Shared files count in full against the first phase that uses
+them.
+
+| Phase | Items | Done | Lines left (approx.) |
+|---|---:|---:|---:|
+| 0 Recover the data | 2 | 2 | 0 |
+| 1 Data foundation | 6 | 0 | (schema and data, not VBA) |
+| 2 Shared foundations | 4 | 0 | 18,600 |
+| 3 Reports | 2 | 0 | 9,000 |
+| 4 Orders end to end | 6 | 1 | 16,000 |
+| 5 Simulation day | 12 | 0 | 123,700 |
+| 6 Running games | 5 | 0 | 10,100 |
+| **Total** | 37 | 3 | ~177,000 |
