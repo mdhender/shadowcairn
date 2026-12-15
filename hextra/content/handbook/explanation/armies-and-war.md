@@ -57,6 +57,11 @@ The website notes that 40 disciplined elite soldiers may count as an army, while
 A group can sit inside another group, so a large army can be made of smaller groups that split off and rejoin.
 See [ownership and location]({{< relref "/handbook/explanation/ownership-and-location.md" >}}) for how groups hold characters, soldiers and items.
 
+Splitting a group up carries no special risk on the road, because travel has no [encounters]({{< relref "/handbook/explanation/movement.md#encounters" >}}).
+A small group is weaker in a fight, so it is more at risk in a dungeon or when another group attacks it.
+
+<!-- source: German FAQ.txt ("sind kleine Gruppen überproportional gefährdet?": lone characters have good chances, especially in civilized areas, but entering dungeons unprepared is reckless). Move_to_Subarea has the encounter call commented out (see movement.md). -->
+
 ### Sending a group to gather information
 
 Most orders that gather information can be given to a group instead of one of its characters.
@@ -190,7 +195,8 @@ The constants are listed under [order constants]({{< relref "/handbook/reference
 **Strategy** says what the group does when it meets a hostile group: fight, flee or lie in ambush.
 You can give one strategy for enemies within a size range and a default for all others, for example "fight anything up to 200, flee from anything bigger".
 The engine uses these settings when deciding whether a battle happens at all.
-<!-- source: tfix_group_strategy; mstd_group.txt Get_Group_Strategy uses dl_minimum_size, dl_maximum_size, fi_default_strategy; msim_combat.txt Combat_Main_Battle -->
+Only the enemy's size counts: you can't set a strategy for a kind of enemy, such as attacking all orcs.
+<!-- source: tfix_group_strategy; mstd_group.txt Get_Group_Strategy uses dl_minimum_size, dl_maximum_size, fi_default_strategy; msim_combat.txt Combat_Main_Battle. German FAQ.txt asks for behavior parameters like "attack all orcs" ("How a Unit moves", 2001 rules): not built; Get_Group_Strategy takes only the number of opponents. -->
 
 **Operational feint** disguises the army while it travels: hide its presence, make it look weaker, or make it look stronger.
 When two armies meet, a feinted strength or weakness changes how big each side looks to the other, depending on the two leaders' tactics skills, and so changes whether the enemy chooses to fight.

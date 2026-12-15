@@ -198,6 +198,11 @@ A condition is built from [expressions]({{< relref "/handbook/reference/orders/_
 
 Use parentheses to group parts of a condition.
 
+No expression tests whether a character is imprisoned, enslaved or in hospital.
+[has_ableness]({{< relref "/handbook/reference/orders/has-ableness.md" >}}) reflects health, freshness and age, not captivity.
+
+<!-- source: German FAQ.txt ("Gibt es eine Liste der sinnvollen Parameter wie 'imprisoned?'": not implemented yet). tfix_order (2008) has nine expressions, none about captivity; myr_HAS_Ableness returns Current_Ableness, which reads health, soul health, freshness and age but not db_imprisoned, db_enslaved or db_hospitalized. -->
+
 ## Slips the compiler forgives
 
 The compiler fixes some common mistakes before it reads a line:
