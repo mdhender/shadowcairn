@@ -52,7 +52,7 @@ func makeStealAction(rng *random.RNG) orders.ActionFunc {
 		}
 
 		if rng.Rnd64() > UnopposedSkillTestProb(thiefScore, defense) {
-			_ = insertCharacterEventReport(ctx, db, gameID, thiefID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, thiefID, env.Executor.Day,
 				fmt.Sprintf("%s failed to steal from target #%d.", thief.NameEN, targetID),
 				fmt.Sprintf("%s scheiterte beim Diebstahl von Ziel Nr. %d.", thief.NameDE, targetID),
 			)
@@ -77,7 +77,7 @@ func makeStealAction(rng *random.RNG) orders.ActionFunc {
 			}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, thiefID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, thiefID, env.Executor.Day,
 			fmt.Sprintf("%s successfully stole from target #%d.", thief.NameEN, targetID),
 			fmt.Sprintf("%s bestahl Ziel Nr. %d erfolgreich.", thief.NameDE, targetID),
 		)
@@ -115,7 +115,7 @@ func makeSpyAction(rng *random.RNG) orders.ActionFunc {
 
 		prob := UnopposedSkillTestProb((spy.Perception+spy.Agility)*0.5+days, 2.5)
 		if rng.Rnd64() <= prob {
-			_ = insertCharacterEventReport(ctx, db, gameID, spyID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, spyID, env.Executor.Day,
 				fmt.Sprintf("%s gathered intelligence on target #%d.", spy.NameEN, targetID),
 				fmt.Sprintf("%s spionierte Ziel Nr. %d erfolgreich aus.", spy.NameDE, targetID),
 			)
@@ -155,7 +155,7 @@ func makeAssassinateAction(rng *random.RNG) orders.ActionFunc {
 			dmg := 0.6 + 0.4*rng.Rnd64()
 			newHealth := random.Clamp(target.CurrentHealth-dmg, 0, 1)
 			_, _ = db.ExecContext(ctx, `UPDATE characters SET current_health = ? WHERE game_id = ? AND id = ?`, newHealth, gameID, targetID)
-			_ = insertCharacterEventReport(ctx, db, gameID, assassinID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, assassinID, env.Executor.Day,
 				fmt.Sprintf("%s struck %s in an assassination attempt (remaining health %.0f%%).", assassin.NameEN, target.NameEN, newHealth*100),
 				fmt.Sprintf("%s traf %s bei einem Attentat (verbleibende Gesundheit %.0f%%).", assassin.NameDE, target.NameDE, newHealth*100),
 			)
@@ -193,7 +193,7 @@ func makeCaptureAction(code string, rng *random.RNG) orders.ActionFunc {
 		prob := UnopposedSkillTestProb((captor.Strength+captor.Agility)*0.5, (target.Strength+target.Agility)*0.5)
 		if rng.Rnd64() <= prob {
 			_, _ = db.ExecContext(ctx, `UPDATE characters SET imprisoned = 1, controlling_character_id = ? WHERE game_id = ? AND id = ?`, captorID, gameID, targetID)
-			_ = insertCharacterEventReport(ctx, db, gameID, captorID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, captorID, env.Executor.Day,
 				fmt.Sprintf("%s took %s into custody (%s).", captor.NameEN, target.NameEN, code),
 				fmt.Sprintf("%s nahm %s in Gewahrsam (%s).", captor.NameDE, target.NameDE, code),
 			)
@@ -225,7 +225,7 @@ func makeEscapeAction(rng *random.RNG) orders.ActionFunc {
 
 		if rng.Rnd64() <= UnopposedSkillTestProb((c.Agility+c.Willpower)*0.5, 3.0) {
 			_, _ = db.ExecContext(ctx, `UPDATE characters SET imprisoned = 0, enslaved = 0 WHERE game_id = ? AND id = ?`, gameID, charID)
-			_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 				fmt.Sprintf("%s escaped from captivity.", c.NameEN),
 				fmt.Sprintf("%s entkam aus der Gefangenschaft.", c.NameDE),
 			)

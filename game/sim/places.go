@@ -159,7 +159,7 @@ func ActionEnterHabitation(ctx context.Context, env *orders.ExecEnv, args []orde
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s entered %s.", c.NameEN, hab.Name),
 			fmt.Sprintf("%s betrat %s.", c.NameDE, hab.Name),
 		)
@@ -221,7 +221,7 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 		`, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s left the habitation.", c.NameEN),
 			fmt.Sprintf("%s verließ die Siedlung.", c.NameDE),
 		)
@@ -320,7 +320,7 @@ func ActionEnterBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s entered %s.", c.NameEN, bld.NameEN),
 			fmt.Sprintf("%s betrat %s.", c.NameDE, bld.NameDE),
 		)
@@ -377,7 +377,7 @@ func ActionExitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders.
 		`, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s left the building.", c.NameEN),
 			fmt.Sprintf("%s verließ das Gebäude.", c.NameDE),
 		)
@@ -481,7 +481,7 @@ func makeFindAction(rng *random.RNG) orders.ActionFunc {
 
 		if tErr != nil || tMap != sMap || tX != sX || tY != sY {
 			if reportCharID > 0 {
-				_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.PositionID, env.Executor.Day,
+				_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
 					fmt.Sprintf("%s searched the area for %.2f day(s) but found no trace of the target.", searcherNameEN, days),
 					fmt.Sprintf("%s durchsuchte das Gebiet %.2f Tag(e) lang, fand aber keine Spur des Ziels.", searcherNameDE, days),
 				)
@@ -509,7 +509,7 @@ func makeFindAction(rng *random.RNG) orders.ActionFunc {
 		prob := UnopposedSkillTestProb(searchPower, difficulty)
 		if rng.Rnd64() <= prob {
 			if reportCharID > 0 {
-				_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.PositionID, env.Executor.Day,
+				_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
 					fmt.Sprintf("%s searched for %.2f day(s) and located target #%d at (%d/%d).", searcherNameEN, days, targetID, tX, tY),
 					fmt.Sprintf("%s suchte %.2f Tag(e) lang und fand Ziel Nr. %d bei (%d/%d).", searcherNameDE, days, targetID, tX, tY),
 				)
@@ -518,7 +518,7 @@ func makeFindAction(rng *random.RNG) orders.ActionFunc {
 		}
 
 		if reportCharID > 0 {
-			_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
 				fmt.Sprintf("%s searched for %.2f day(s) but failed to locate target #%d.", searcherNameEN, days, targetID),
 				fmt.Sprintf("%s suchte %.2f Tag(e) lang, konnte Ziel Nr. %d jedoch nicht finden.", searcherNameDE, days, targetID),
 			)

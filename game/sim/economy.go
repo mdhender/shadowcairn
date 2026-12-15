@@ -219,7 +219,7 @@ func ActionCraftItem(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, days)
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s crafted %.1f unit(s) of item #%d.", c.NameEN, amount, itemID),
 		fmt.Sprintf("%s stellte %.1f Stück von Gegenstand Nr. %d her.", c.NameDE, amount, itemID),
 	)
@@ -272,7 +272,7 @@ func ActionMarketPrices(ctx context.Context, env *orders.ExecEnv, args []orders.
 	if summary == "" {
 		summary = "no market goods listed"
 	}
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s checked market prices in habitation #%d: %s.", c.NameEN, habID, summary),
 		fmt.Sprintf("%s prüfte die Marktpreise in Siedlung Nr. %d: %s.", c.NameDE, habID, summary),
 	)

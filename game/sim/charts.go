@@ -119,7 +119,7 @@ func ActionChart(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 	_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, days))
 	if objType == int(objects.Character) {
 		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s charted %d area(s) around (%d/%d):\n%s", c.NameEN, charted, x, y, ascii),
 			fmt.Sprintf("%s kartografierte %d Gebiet(e) um (%d/%d):\n%s", c.NameDE, charted, x, y, ascii),
 		)

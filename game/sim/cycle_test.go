@@ -66,6 +66,45 @@ func TestAttributeEffectFactorAndCurrentDate(t *testing.T) {
 	}
 }
 
+func TestDayBeginDailyTimeFollowsAmbitiousTrait(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+
+	// Game 10: 4067 ambitious, 7302 extremely ambitious, 93008 lazy,
+	// 7314 extremely lazy, 6501 ambitious but momentarily forgotten, 2 neither.
+	if _, err := db.ExecContext(ctx, `UPDATE characters SET time_left = 0 WHERE game_id = 10`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `
+		UPDATE character_x_character_traits SET momentarily_forgotten = 1
+		WHERE game_id = 10 AND character_id = 6501 AND character_trait_id = 13
+	`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := resetCharactersDayBegin(ctx, db, 10, 0); err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[int64]float64{
+		4067:  4.0 / 3,
+		7302:  5.0 / 3,
+		93008: 2.0 / 3,
+		7314:  1.0 / 3,
+		6501:  1,
+		2:     1,
+	}
+	for id, w := range want {
+		var got float64
+		if err := db.QueryRowContext(ctx, `SELECT time_left FROM characters WHERE game_id = 10 AND id = ?`, id).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if math.Abs(got-w) > 1e-9 {
+			t.Errorf("character %d time_left = %v, want %v", id, got, w)
+		}
+	}
+}
+
 func TestGameLockAndBackup(t *testing.T) {
 	db, _ := copyAppDBToTemp(t)
 	ctx := context.Background()

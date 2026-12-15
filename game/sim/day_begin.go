@@ -18,7 +18,7 @@ type txBeginner interface {
 const (
 	mediumAttribute    = 3.0
 	maxEffectFactor    = 3.0
-	traitAmbitiousID   = 3
+	traitAmbitiousID   = 13
 	socialClassBonded  = 2
 
 	healthRegainDefault             = 1.0 / 40.0
@@ -140,6 +140,46 @@ type dayBeginCharRow struct {
 	yCoord            int64
 }
 
+// characterTraitValues implements mstd_character.Character_Trait_Value for
+// every character in the game that has the trait or its opposite. Characters
+// without either keep the medium value, so they are left out of the map.
+func characterTraitValues(ctx context.Context, db DB, gameID int64, traitID int) (map[int64]float64, error) {
+	rows, err := db.QueryContext(ctx, `
+		SELECT cx.character_id,
+		       COALESCE(cx.momentarily_forgotten, 0),
+		       COALESCE(cx.extreme, 0),
+		       COALESCE(t.basic_variation, 0),
+		       COALESCE(t.extreme_variation, 0)
+		FROM character_x_character_traits cx
+		JOIN character_traits t ON t.id = cx.character_trait_id
+		WHERE cx.game_id = ? AND (cx.character_trait_id = ? OR t.opposite_trait_id = ?)
+		ORDER BY cx.character_id, cx.character_trait_id
+	`, gameID, traitID, traitID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	values := make(map[int64]float64)
+	for rows.Next() {
+		var cid int64
+		var forgotten, extreme int
+		var basic, extremeVariation float64
+		if err := rows.Scan(&cid, &forgotten, &extreme, &basic, &extremeVariation); err != nil {
+			return nil, err
+		}
+		if _, done := values[cid]; done || forgotten != 0 {
+			continue
+		}
+		if extreme != 0 {
+			values[cid] = mediumAttribute + extremeVariation
+		} else {
+			values[cid] = mediumAttribute + basic
+		}
+	}
+	return values, rows.Err()
+}
+
 func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season int) (int, error) {
 	rows, err := db.QueryContext(ctx, `
 		SELECT c.id,
@@ -203,22 +243,9 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 		return 0, err
 	}
 
-	// Preload ambitious traits for characters in this game.
-	ambitious := make(map[int64]float64)
-	tRows, err := db.QueryContext(ctx, `
-		SELECT character_id, COALESCE(trait_value, 3)
-		FROM character_x_traits
-		WHERE game_id = ? AND trait_id = ?
-	`, gameID, traitAmbitiousID)
-	if err == nil {
-		for tRows.Next() {
-			var cid int64
-			var val float64
-			if err := tRows.Scan(&cid, &val); err == nil {
-				ambitious[cid] = val
-			}
-		}
-		tRows.Close()
+	ambitious, err := characterTraitValues(ctx, db, gameID, traitAmbitiousID)
+	if err != nil {
+		return 0, err
 	}
 
 	// Preload edible food totals per character.

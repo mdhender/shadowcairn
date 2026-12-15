@@ -81,7 +81,7 @@ func ActionMove(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 
 	if objType == int(objects.Character) {
 		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s traveled %d area(s) to (%d/%d).", c.NameEN, stepsTaken, x, y),
 			fmt.Sprintf("%s reiste %d Gebiet(e) nach (%d/%d).", c.NameDE, stepsTaken, x, y),
 		)
@@ -185,7 +185,7 @@ func ActionMoveTo(ctx context.Context, env *orders.ExecEnv, args []orders.Value)
 
 	if objType == int(objects.Character) {
 		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s traveled toward (%d/%d) and reached (%d/%d).", c.NameEN, tx, ty, x, y),
 			fmt.Sprintf("%s reiste Richtung (%d/%d) und erreichte (%d/%d).", c.NameDE, tx, ty, x, y),
 		)

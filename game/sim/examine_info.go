@@ -52,7 +52,7 @@ func ActionExamineHabitation(ctx context.Context, env *orders.ExecEnv, args []or
 	_ = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM buildings WHERE game_id = ? AND habitation_id = ?`, gameID, hab.ID).Scan(&bldCount)
 	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, math.Min(c.TimeLeft, examineTimeCost))
 
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s examined %s (%d inhabitants, %d building(s)).", c.NameEN, hab.Name, hab.Inhabitants, bldCount),
 		fmt.Sprintf("%s untersuchte %s (%d Einwohner, %d Gebäude).", c.NameDE, hab.Name, hab.Inhabitants, bldCount),
 	)
@@ -99,7 +99,7 @@ func ActionExamineBuilding(ctx context.Context, env *orders.ExecEnv, args []orde
 	}
 
 	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, math.Min(c.TimeLeft, examineTimeCost))
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s examined %s (entry fee: %.1f).", c.NameEN, bld.NameEN, bld.EntryFee),
 		fmt.Sprintf("%s untersuchte %s (Eintritt: %.1f).", c.NameDE, bld.NameDE, bld.EntryFee),
 	)
@@ -142,7 +142,7 @@ func ActionExamineItem(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if magical != 0 {
 		magicEN, magicDE = "magical", "magisch"
 	}
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s examined %s (weight %.1f, value %.1f, %s).", c.NameEN, nameEN, weight, price, magicEN),
 		fmt.Sprintf("%s untersuchte %s (Gewicht %.1f, Wert %.1f, %s).", c.NameDE, nameDE, weight, price, magicDE),
 	)
@@ -215,7 +215,7 @@ func makeVisitTavernsAction(rng *random.RNG) orders.ActionFunc {
 		}
 
 		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, days)
-		_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 			fmt.Sprintf("%s visited local taverns for %.2f day(s) and picked up %d new rumor(s).", c.NameEN, days, rumorsLearned),
 			fmt.Sprintf("%s besuchte %.2f Tag(e) lokale Tavernen und hörte %d neue Gerüchte.", c.NameDE, days, rumorsLearned),
 		)
@@ -274,7 +274,7 @@ func ActionVisitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 	}
 
 	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, days)
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s visited %s for %.2f day(s) (learned %d story/stories).", c.NameEN, bld.NameEN, days, storiesLearned),
 		fmt.Sprintf("%s besuchte %s für %.2f Tag(e) (%d Geschichte(n) erfahren).", c.NameDE, bld.NameDE, days, storiesLearned),
 	)
@@ -313,7 +313,7 @@ func ActionChat(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	}
 
 	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, days)
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s spoke with %s for %.2f day(s).", c.NameEN, target.NameEN, days),
 		fmt.Sprintf("%s unterhielt sich %.2f Tag(e) mit %s.", c.NameDE, days, target.NameDE),
 	)
@@ -365,7 +365,7 @@ func ActionRevealKnowledge(ctx context.Context, env *orders.ExecEnv, args []orde
 
 	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), speakerID, days)
 	parts := []string{fmt.Sprintf("%d rumor(s)", n1), fmt.Sprintf("%d story/stories", n2)}
-	_ = insertCharacterEventReport(ctx, db, gameID, speakerID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, speakerID, env.Executor.Day,
 		fmt.Sprintf("%s shared knowledge with %s (%s).", speaker.NameEN, listener.NameEN, strings.Join(parts, ", ")),
 		fmt.Sprintf("%s teilte Wissen mit %s (%d Gerüchte, %d Geschichten).", speaker.NameDE, listener.NameDE, n1, n2),
 	)

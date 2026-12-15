@@ -86,7 +86,7 @@ func ActionQueryQuest(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	}
 
 	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, math.Min(c.TimeLeft, 0.25))
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s inquired about quests from #%d (%d quest(s) available).", c.NameEN, giverID, count),
 		fmt.Sprintf("%s erkundigte sich bei Nr. %d nach Aufträgen (%d Auftrag/Aufträge verfügbar).", c.NameDE, giverID, count),
 	)
@@ -165,7 +165,7 @@ func ActionClaimReward(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	}
 	_ = RecordDeedCommitted(ctx, db, gameID, deedID, charID, env.Executor.Day)
 
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s claimed reward for deed #%d (%d item reward(s)).", c.NameEN, deedID, rewardsGranted),
 		fmt.Sprintf("%s erhielt die Belohnung für Tat Nr. %d (%d Gegenstandsbelohnung(en)).", c.NameDE, deedID, rewardsGranted),
 	)

@@ -100,14 +100,14 @@ func makeHireAction(rng *random.RNG) orders.ActionFunc {
 			if err != nil {
 				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 			}
-			_ = insertCharacterEventReport(ctx, db, gameID, hirerID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, hirerID, env.Executor.Day,
 				fmt.Sprintf("%s hired %s for %.1f shilling(s) per month.", hirer.NameEN, target.NameEN, monthlyOffer),
 				fmt.Sprintf("%s heuerte %s für %.1f Schilling pro Monat an.", hirer.NameDE, target.NameDE, monthlyOffer),
 			)
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: hirerID}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, hirerID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, hirerID, env.Executor.Day,
 			fmt.Sprintf("%s failed to hire %s.", hirer.NameEN, target.NameEN),
 			fmt.Sprintf("%s konnte %s nicht anheuern.", hirer.NameDE, target.NameDE),
 		)
@@ -147,7 +147,7 @@ func ActionDismiss(ctx context.Context, env *orders.ExecEnv, args []orders.Value
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
-	_ = insertCharacterEventReport(ctx, db, gameID, employerID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, employerID, env.Executor.Day,
 		fmt.Sprintf("%s dismissed %s from service.", employer.NameEN, follower.NameEN),
 		fmt.Sprintf("%s entließ %s aus dem Dienst.", employer.NameDE, follower.NameDE),
 	)
@@ -215,14 +215,14 @@ func makeDiplomaticAction(code string, rng *random.RNG) orders.ActionFunc {
 			if bribe > 0 {
 				_ = AddItemToCharacter(ctx, db, gameID, targetID, ItemShilling, bribe)
 			}
-			_ = insertCharacterEventReport(ctx, db, gameID, actorID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, actorID, env.Executor.Day,
 				fmt.Sprintf("%s succeeded at %s with %s.", actor.NameEN, code, target.NameEN),
 				fmt.Sprintf("%s war bei %s gegenüber %s erfolgreich.", actor.NameDE, code, target.NameDE),
 			)
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: actorID}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, actorID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, actorID, env.Executor.Day,
 			fmt.Sprintf("%s failed at %s with %s.", actor.NameEN, code, target.NameEN),
 			fmt.Sprintf("%s scheiterte bei %s gegenüber %s.", actor.NameDE, code, target.NameDE),
 		)

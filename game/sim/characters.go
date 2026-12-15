@@ -522,7 +522,7 @@ func ActionRest(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	}
 
 	if objType == int(objects.Character) {
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s rested for %.2f day(s) and regained freshness.", strings.Join(namesEN, ", "), days),
 			fmt.Sprintf("%s ruhte %.2f Tag(e) lang und gewann Frische zurück.", strings.Join(namesDE, ", "), days),
 		)
@@ -607,7 +607,7 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusHalfSuccessful, ExecutorType: int(objects.Character), ExecutorID: healerID, Message: "no reachable patients"}
 		}
 		if totalLoss <= 0 {
-			_ = insertCharacterEventReport(ctx, db, gameID, healerID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
 				fmt.Sprintf("%s found no wounded patients to treat.", healer.NameEN),
 				fmt.Sprintf("%s fand keine Verwundeten zu behandeln.", healer.NameDE),
 			)
@@ -616,7 +616,7 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 
 		skillLevel := MultipleEffSkillLevel(ctx, db, gameID, healerID, SkillHealingMedicine, SkillAdventuring, adventuringToHealingModifier)
 		if skillLevel < minSkillLevelToHeal {
-			_ = insertCharacterEventReport(ctx, db, gameID, healerID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
 				fmt.Sprintf("%s lacked sufficient healing skill to treat wounds.", healer.NameEN),
 				fmt.Sprintf("%s fehlte die nötige Heilkunde-Fertigkeit, um Wunden zu behandeln.", healer.NameDE),
 			)
@@ -643,7 +643,7 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 			}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, healerID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
 			fmt.Sprintf("%s treated wounds (%d succeeded, %d failed).", healer.NameEN, successes, failures),
 			fmt.Sprintf("%s behandelte Wunden (%d erfolgreich, %d fehlgeschlagen).", healer.NameDE, successes, failures),
 		)

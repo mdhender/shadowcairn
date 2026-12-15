@@ -132,7 +132,7 @@ func ActionJoinGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		c, _ := LoadCharacterState(ctx, db, gameID, joinID)
-		_ = insertCharacterEventReport(ctx, db, gameID, joinID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, joinID, env.Executor.Day,
 			fmt.Sprintf("%s joined group %s (#%d).", c.NameEN, grp.NameEN, grp.ID),
 			fmt.Sprintf("%s schloss sich der Gruppe %s (Nr. %d) an.", c.NameDE, grp.NameDE, grp.ID),
 		)
@@ -188,7 +188,7 @@ func ActionLeaveGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 		`, gm, gx, gy, gm, gx, gy, gh, gh, gb, gb, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s left group #%d.", c.NameEN, c.GroupID),
 			fmt.Sprintf("%s verließ Gruppe Nr. %d.", c.NameDE, c.GroupID),
 		)
@@ -324,7 +324,7 @@ func ActionCreateGroup(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	}
 	_, _ = db.ExecContext(ctx, `UPDATE characters SET group_id = ?, soul_in_group_id = ? WHERE game_id = ? AND id = ?`, nextID, nextID, gameID, founderID)
 
-	_ = insertCharacterEventReport(ctx, db, gameID, founderID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, founderID, env.Executor.Day,
 		fmt.Sprintf("%s founded group %s (#%d).", founder.NameEN, name, nextID),
 		fmt.Sprintf("%s gründete die Gruppe %s (Nr. %d).", founder.NameDE, name, nextID),
 	)
@@ -486,7 +486,7 @@ func ActionSendMessage(ctx context.Context, env *orders.ExecEnv, args []orders.V
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "recipient not found"}
 	}
 
-	_ = insertCharacterEventReport(ctx, db, gameID, recipientID, recip.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, recipientID, env.Executor.Day,
 		fmt.Sprintf("Message from %s to %s: %s", sender.NameEN, recip.NameEN, msgText),
 		fmt.Sprintf("Nachricht von %s an %s: %s", sender.NameDE, recip.NameDE, msgText),
 	)

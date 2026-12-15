@@ -172,7 +172,7 @@ func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
 		_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days)
 		if reportCharID > 0 {
 			_, _ = GainSkillExperience(ctx, db, gameID, reportCharID, SkillAdventuring, days*3.0)
-			_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
 				fmt.Sprintf("%s explored %s (level %d) for %.2f day(s) and found %d treasure stack(s).", nameEN, dng.NameEN, levelID, days, lootFound),
 				fmt.Sprintf("%s erkundete %s (Ebene %d) für %.2f Tag(e) und fand %d Schatzfund(e).", nameDE, dng.NameDE, levelID, days, lootFound),
 			)

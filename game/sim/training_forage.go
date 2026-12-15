@@ -125,7 +125,7 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 			}
 			trained++
-			_ = insertCharacterEventReport(ctx, db, gameID, cid, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, cid, env.Executor.Day,
 				fmt.Sprintf("%s trained skill #%d for %.2f day(s) (effective level %.2f).", c.NameEN, skillID, days, newLvl),
 				fmt.Sprintf("%s trainierte Fertigkeit Nr. %d für %.2f Tag(e) (effektive Stufe %.2f).", c.NameDE, skillID, days, newLvl),
 			)
@@ -207,7 +207,7 @@ func ActionTeach(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 	}
 
 	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), teacherID, days)
-	_ = insertCharacterEventReport(ctx, db, gameID, teacherID, env.PositionID, env.Executor.Day,
+	_ = insertCharacterEventReport(ctx, db, gameID, teacherID, env.Executor.Day,
 		fmt.Sprintf("%s offered instruction in skill #%d for %.2f day(s).", teacher.NameEN, skillID, days),
 		fmt.Sprintf("%s bot Unterricht in Fertigkeit Nr. %d für %.2f Tag(e) an.", teacher.NameDE, skillID, days),
 	)
@@ -270,7 +270,7 @@ func makeOddJobsAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, days)
-		_ = insertCharacterEventReport(ctx, db, gameID, charID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 			fmt.Sprintf("%s worked odd jobs for %.2f day(s) and earned %.1f shilling(s).", c.NameEN, days, earned),
 			fmt.Sprintf("%s verrichtete Gelegenheitsarbeiten für %.2f Tag(e) und verdiente %.1f Schilling.", c.NameDE, days, earned),
 		)
@@ -366,7 +366,7 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 				_, _ = GainSkillExperience(ctx, db, gameID, cid, SkillForaging, days*2.0)
 				totalFood += yield
 			}
-			_ = insertCharacterEventReport(ctx, db, gameID, cid, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, cid, env.Executor.Day,
 				fmt.Sprintf("%s foraged for %.2f day(s) and gathered %.1f ration(s) of food.", c.NameEN, days, yield),
 				fmt.Sprintf("%s suchte %.2f Tag(e) nach Nahrung und sammelte %.1f Ration(en).", c.NameDE, days, yield),
 			)

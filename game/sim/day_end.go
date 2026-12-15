@@ -2,7 +2,10 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
+	"time"
 
 	"app/game/random"
 )
@@ -14,7 +17,7 @@ const (
 	defaultUpdateFrequency     = 1.0
 	healthLossStarving         = 1.0 / 30.0
 	healthLossStarvingVar      = 0.2
-	reportTypeCharacterEvents  = 1
+	reportTypeCharacterEvents  = 4
 )
 
 // DayEndSummary records counts of entities processed during end-of-day checks.
@@ -196,12 +199,17 @@ func applyPlayerCharacterSupply(ctx context.Context, db DB, gameID int64, module
 			LIMIT 1
 		`, gameID, c.id).Scan(&itemID, &amount)
 		if err == nil {
-			_, _ = db.ExecContext(ctx, `
+			if _, err := db.ExecContext(ctx, `
 				UPDATE character_x_items
 				SET amount = amount - 1
 				WHERE game_id = ? AND character_id = ? AND item_id = ?
-			`, gameID, c.id, itemID)
+			`, gameID, c.id, itemID); err != nil {
+				return checked, starving, err
+			}
 			continue
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return checked, starving, err
 		}
 
 		// Try buying a meal with coin if the character has money.
@@ -217,47 +225,58 @@ func applyPlayerCharacterSupply(ctx context.Context, db DB, gameID int64, module
 			LIMIT 1
 		`, gameID, c.id).Scan(&coinID, &coinAmt)
 		if err == nil {
-			_, _ = db.ExecContext(ctx, `
+			if _, err := db.ExecContext(ctx, `
 				UPDATE character_x_items
 				SET amount = amount - 1
 				WHERE game_id = ? AND character_id = ? AND item_id = ?
-			`, gameID, c.id, coinID)
+			`, gameID, c.id, coinID); err != nil {
+				return checked, starving, err
+			}
 			continue
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return checked, starving, err
 		}
 
 		// No food and no money: apply starvation health loss.
 		loss := healthLossStarving * random.RandomVariation(healthLossStarvingVar, rng.Rnd64())
 		newHealth := random.Clamp(c.health-loss, 0, 1)
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE characters SET current_health = ? WHERE game_id = ? AND id = ?
-		`, newHealth, gameID, c.id)
+		`, newHealth, gameID, c.id); err != nil {
+			return checked, starving, err
+		}
 		starving++
 
-		_ = insertCharacterEventReport(ctx, db, gameID, c.id, c.positionID, moduleDate,
+		if err := insertCharacterEventReport(ctx, db, gameID, c.id, moduleDate,
 			fmt.Sprintf("%s could not find enough food and suffered from hunger.", c.nameEN),
 			fmt.Sprintf("%s konnte nicht genug Nahrung finden und litt unter Hunger.", c.nameDE),
-		)
+		); err != nil {
+			return checked, starving, err
+		}
 	}
 
 	return checked, starving, nil
 }
 
-func insertCharacterEventReport(ctx context.Context, db DB, gameID, charID, posID int64, moduleDate int, textEN, textDE string) error {
+func insertCharacterEventReport(ctx context.Context, db DB, gameID, charID int64, moduleDate int, textEN, textDE string) error {
 	var nextID int64
 	if err := db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM reports WHERE game_id = ?`, gameID).Scan(&nextID); err != nil {
-		return err
+		return fmt.Errorf("next report id: %w", err)
 	}
 	if _, err := db.ExecContext(ctx, `
-		INSERT INTO reports (game_id, id, report_type_id, date, text, text_german)
-		VALUES (?, ?, ?, ?, ?, ?)
-	`, gameID, nextID, reportTypeCharacterEvents, moduleDate, textEN, textDE); err != nil {
-		return err
+		INSERT INTO reports (id, report_type_id, game_id, player_position_id, creation_date, public, module_day, text, text_german, non_proportional_font)
+		VALUES (?, ?, ?, 0, ?, 0, ?, ?, ?, 0)
+	`, nextID, reportTypeCharacterEvents, gameID, time.Now().UTC().Format("2006-01-02 15:04:05"), float64(moduleDate), textEN, textDE); err != nil {
+		return fmt.Errorf("insert character event report: %w", err)
 	}
-	_, err := db.ExecContext(ctx, `
-		INSERT INTO character_x_reports (game_id, character_id, report_id, position_id)
-		VALUES (?, ?, ?, ?)
-	`, gameID, charID, nextID, posID)
-	return err
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO report_x_characters (game_id, report_id, character_id)
+		VALUES (?, ?, ?)
+	`, gameID, nextID, charID); err != nil {
+		return fmt.Errorf("link report %d to character %d: %w", nextID, charID, err)
+	}
+	return nil
 }
 
 func removeUnusedTrainingRecords(ctx context.Context, db DB, gameID int64) (int64, error) {

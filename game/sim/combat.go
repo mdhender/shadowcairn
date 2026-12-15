@@ -131,7 +131,7 @@ func makeAttackAction(isAmbush bool, rng *random.RNG) orders.ActionFunc {
 		_, _ = db.ExecContext(ctx, `UPDATE characters SET current_health = ?, current_freshness = ? WHERE game_id = ? AND id = ?`, def.CurrentHealth, def.CurrentFreshness, gameID, def.ID)
 		_ = ReduceGOBTimeLeft(ctx, db, gameID, attType, attID, math.Min(avail, 0.5))
 
-		_ = insertCharacterEventReport(ctx, db, gameID, att.ID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, att.ID, env.Executor.Day,
 			fmt.Sprintf("%s engaged %s in combat (%d round(s); health %.0f%% vs %.0f%%).", att.NameEN, def.NameEN, outcome.Rounds, att.CurrentHealth*100, def.CurrentHealth*100),
 			fmt.Sprintf("%s kämpfte gegen %s (%d Runde(n); Gesundheit %.0f%% gegen %.0f%%).", att.NameDE, def.NameDE, outcome.Rounds, att.CurrentHealth*100, def.CurrentHealth*100),
 		)
@@ -180,7 +180,7 @@ func makeRaidAction(code string, rng *random.RNG) orders.ActionFunc {
 
 		if raiderType == int(objects.Character) {
 			c, _ := LoadCharacterState(ctx, db, gameID, raiderID)
-			_ = insertCharacterEventReport(ctx, db, gameID, raiderID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, raiderID, env.Executor.Day,
 				fmt.Sprintf("%s raided target #%d (%s) and seized %.1f shilling(s).", c.NameEN, targetID, code, lootShillings),
 				fmt.Sprintf("%s plünderte Ziel Nr. %d (%s) und erbeutete %.1f Schilling.", c.NameDE, targetID, code, lootShillings),
 			)

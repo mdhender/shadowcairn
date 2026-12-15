@@ -107,7 +107,7 @@ func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
 		_, _ = db.ExecContext(ctx, `UPDATE characters SET current_soul_health = ? WHERE game_id = ? AND id = ?`, newAura, gameID, casterID)
 
 		if rng.Rnd64() > UnopposedSkillTestProb(super*flux*abl, 2.0) {
-			_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.PositionID, env.Executor.Day,
+			_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.Executor.Day,
 				fmt.Sprintf("%s attempted to cast a spell, but the magic fizzled.", caster.NameEN),
 				fmt.Sprintf("%s versuchte einen Zauber zu wirken, doch die Magie verpuffte.", caster.NameDE),
 			)
@@ -125,7 +125,7 @@ func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.Executor.Day,
 			fmt.Sprintf("%s cast a spell (strength %.1f) on target #%d.", caster.NameEN, strength, targetID),
 			fmt.Sprintf("%s wirkte einen Zauber (Stärke %.1f) auf Ziel Nr. %d.", caster.NameDE, strength, targetID),
 		)
@@ -188,7 +188,7 @@ func makeCastItemSpellAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.PositionID, env.Executor.Day,
+		_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.Executor.Day,
 			fmt.Sprintf("%s invoked magical item #%d on target #%d.", caster.NameEN, itemID, targetID),
 			fmt.Sprintf("%s aktivierte den magischen Gegenstand Nr. %d auf Ziel Nr. %d.", caster.NameDE, itemID, targetID),
 		)
