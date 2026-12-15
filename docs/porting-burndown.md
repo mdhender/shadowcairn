@@ -243,7 +243,7 @@ the test that says it is done.
 
 ### Phase 1: Data foundation
 
-- [ ] 1.1 **Schema generator** (`legacy/schemagen`). Reads `legacy_columns`,
+- [x] 1.1 **Schema generator** (`legacy/schemagen`). Reads `legacy_columns`,
   `legacy_indexes`, and `legacy_foreign_keys` (from 0.3) and writes
   framework migrations for all 333 game tables, with the name mapping from
   decision 1 and `game_id` scoping from decision 6. Skip `dtproperties` and
@@ -485,13 +485,13 @@ them.
 | Phase | Items | Done | VBA left | PHP left |
 |---|---:|---:|---:|---:|
 | 0 Recover the data | 3 | 3 | 0 | 0 |
-| 1 Data foundation | 7 | 0 | (schema and data) | (schema and data) |
+| 1 Data foundation | 7 | 1 | (schema and data) | (schema and data) |
 | 2 Shared foundations | 4 | 0 | 18,600 | 0 |
 | 3 Reports | 2 | 0 | 9,000 | 0 |
 | 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
 | 5 Simulation day | 12 | 0 | 123,700 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 4 | ~177,000 | ~21,200 |
+| **Total** | 40 | 5 | ~177,000 | ~21,200 |
 
 ## Checkpoint log
 
