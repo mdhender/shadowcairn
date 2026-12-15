@@ -1,0 +1,79 @@
+package sim
+
+import (
+	"context"
+	"testing"
+
+	"app/game/orders"
+	"app/game/random"
+)
+
+func TestCriminalAndCustodyActions(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+
+	// Boost Gwynna (#93013) agility/strength/perception so stealth & custody tests succeed cleanly.
+	_, err := db.ExecContext(ctx, `
+		UPDATE characters
+		SET agility = 10.0, strength = 10.0, perception = 10.0, willpower = 10.0,
+		    time_left = 4.0, current_health = 1.0, current_freshness = 1.0
+		WHERE game_id = 10 AND id = 93013
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Give target #93016 low stats and some shillings.
+	_, err = db.ExecContext(ctx, `
+		UPDATE characters SET agility = 1.0, strength = 1.0, perception = 1.0, constitution = 1.0, current_health = 1.0
+		WHERE game_id = 10 AND id = 93016
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = AddItemToCharacter(ctx, db, 10, 93016, ItemShilling, 20)
+
+	_, err = db.ExecContext(ctx, `
+		INSERT INTO scheduled_orders (
+			game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+			module_day, retries_left, repeats_left, default_urgency,
+			condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+			failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+		) VALUES
+		(10, 99701, 5, 'STEL', 0, 0, 172, 0, 0, 0, '', 'STEL(172,0,0,"c#93013","c#93016",0.5)', 0, 3, 0, 0, 0, 0),
+		(10, 99702, 5, 'SPY',  0, 0, 172, 0, 0, 0, '', 'SPY(172,0,0,"c#93013","c#93016",0.5)', 0, 3, 0, 0, 0, 0),
+		(10, 99703, 5, 'CAPT', 0, 0, 172, 0, 0, 0, '', 'CAPT(172,0,0,"c#93013","c#93016")', 0, 3, 0, 0, 0, 0),
+		(10, 99704, 5, 'FREE', 0, 0, 172, 0, 0, 0, '', 'FREE(172,0,0,"c#93013","c#93016")', 0, 3, 0, 0, 0, 0),
+		(10, 99705, 5, 'ASS',  0, 0, 172, 0, 0, 0, '', 'ASS(172,0,0,"c#93013","c#93016")', 0, 3, 0, 0, 0, 0)
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cat, err := orders.LoadCatalog(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := orders.NewExecutor(cat, db, 10, 172)
+	RegisterAllActions(exec, random.NewSeeded(808))
+
+	summary, err := exec.ExecuteDay(ctx)
+	if err != nil {
+		t.Fatalf("ExecuteDay: %v", err)
+	}
+	for _, oid := range []int64{99701, 99702, 99703, 99704, 99705} {
+		if res := summary.Results[oid]; res.Status != orders.StatusSuccessful {
+			t.Errorf("order %d result = %+v, want StatusSuccessful", oid, res)
+		}
+	}
+
+	target, err := LoadCharacterState(ctx, db, 10, 93016)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target.Imprisoned {
+		t.Error("expected target to be freed after FREE")
+	}
+	if target.CurrentHealth >= 1.0 {
+		t.Errorf("target health after ASS = %v, expected < 1.0", target.CurrentHealth)
+	}
+}

@@ -394,6 +394,15 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("BRB", makeDiplomaticAction("BRB", rng))
 	exec.Register("THRT", makeDiplomaticAction("THRT", rng))
 	exec.Register("SEDC", makeDiplomaticAction("SEDC", rng))
+	exec.Register("STEL", makeStealAction(rng))
+	exec.Register("SPY", makeSpyAction(rng))
+	exec.Register("ASS", makeAssassinateAction(rng))
+	exec.Register("KIDN", makeCaptureAction("KIDN", rng))
+	exec.Register("CAPT", makeCaptureAction("CAPT", rng))
+	exec.Register("ARR", makeCaptureAction("ARR", rng))
+	exec.Register("ESC", makeEscapeAction(rng))
+	exec.Register("FREE", ActionFree)
+	exec.Register("RSC", makeRescueAction(rng))
 }
 
 // ActionRest implements myr_REST / msim_character_actions_healing.Rest.
