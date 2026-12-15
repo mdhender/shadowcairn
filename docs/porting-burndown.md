@@ -409,7 +409,8 @@ relevant `tdta_simulation_log` entries). Large items (5.2, 5.3, 5.4, 5.7,
   `mstd_habitation` (1,277), `mstd_building` (722), `mstd_estate` (80).
 - [ ] 5.4 **Character actions**: `msim_character_actions` (2,592),
   `_information` (6,940), `_examine` (2,000), `_training` (1,592),
-  `_healing` (359), `_diplomatic` (3,233), `_criminal` (7,002).
+  `_healing` (359), `_diplomatic` (3,233), `_criminal` (7,002),
+  `mstd_language` (255, deferred from 2.2).
 - [ ] 5.5 **Organisations**: `msim_organizational_actions` (1,335),
   `msim_organizational_actions_transfer` (996), `msim_set_parameter` (1,851),
   `mstd_group` (1,661), `mstd_alliance` (410), `mstd_title` (402),
@@ -503,9 +504,9 @@ them.
 | 2 Shared foundations | 4 | 4 | 0 | 0 |
 | 3 Reports | 2 | 0 | 9,000 | 0 |
 | 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
-| 5 Simulation day | 12 | 0 | 123,700 | 0 |
+| 5 Simulation day | 12 | 0 | 124,000 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 40 | 15 | ~158,800 | ~21,200 |
+| **Total** | 40 | 15 | ~159,100 | ~21,200 |
 
 ## Checkpoint log
 
@@ -519,4 +520,4 @@ changed in the plan.
 | 2026-12-15 | Extra: Plan & archive date review | `myr_nm_2008.sqlite` is frozen at Nov 21, 2004 (day 171, 0 queued orders); `tdta_report` holds 329 historical 2000–2003 snippets, not full turn reports; `Pos0005/Reports_Archive` has Nov 21 (`Runde039`) and Nov 22 (`Runde040`), giving a report oracle and a quiet-day step oracle, while `Moves_Archive` stops Nov 9, 2004. `legacy_columns` lacks PKs/indexes; `dtproperties` is the 334th table; `tfix_`/`trel_setup_soldier_experience_level` collide on prefix strip; `tkey_*` lacks `fi_game`. | Updated Phase 3 oracle to `Runde039.zip` and 5.1 oracle to `Runde040.zip`; added open Decision 6 (multi-game layout); added PK/index & collision requirements to 1.1; added auth/policies to 1.7; scoped Phase 2 to on-demand subset; added *done when* criteria across Phases 1–5; noted canonical expression evaluator in 4.6 and SQLite tick safety in 5.1 |
 | 2026-12-15 | Extra: Backup inspection & Decision 6 | `Myr_NM1.BAK` (Jan 28, 2004) is the live game DB (640 compiled orders, 7,486 reports, 6,089 explored areas, 6,744 + 2,294 simulation logs, 0 errors); `Myr_Mail.BAK` reads with 0 errors; `sysindexes` and `sysreferences` are directly readable in the `.BAK` files. | Settled Decision 6 (single SQLite DB with `game_id`); added item 0.3 to export `legacy_indexes`/`legacy_foreign_keys` and `Myr_NM1.BAK`; updated 1.1 to consume them |
 | 2026-12-15 | C1 | Phase 1 complete (11/40 items). Name mapping reads cleanly in `game/orders` and `game/calendar`; all 333 tables have PKs, indexes, `game_id` scoping, and non-PK defaults; 776,567 rows import for game 10 with 0 decode errors; `Myr_Mail.BAK` adds 134 embedded moves + 534 replies. `myr_setup.sql` has `games.current_module_date = 70` vs. snapshot day `171`. | Logged C1 passed; added note to sync `games.current_module_date` from the imported snapshot's max `simulation_logs.module_day`; added pre-3.1 step to inspect `Mys-Spiel010-Runde039.zip`'s `.mdb` before starting report generation |
-| 2026-12-15 | C2 | Phase 2 complete (15/40 items). VBA's 24-bit LCG (`Rnd`, `Rnd(-1)`, `Randomize`, `Random_Reset`) matched documented VBA sequences bit-for-bit (Decision 4 holds). Scoped `game/text` and `game/objects` strictly to the Reports/Orders call audit (~2,700 Go lines vs. ~18,600 raw VBA lines). `mstd_create_object` (15 lines) is empty; `mstd_language` (255 lines) is in-game fantasy language comprehension rather than EN/DE localization; `GOB_by_Name` lived in `morg_player_order_execution` and now resolves via `game/schema` metadata against game 10. | Ticked 2.1–2.4; deferred `mstd_language` to Phase 5 (Characters/Information); noted empty `mstd_create_object` stub. Paused at C2 for human review before Phase 3 |
+| 2026-12-15 | C2 | Phase 2 complete (15/40 items). VBA's 24-bit LCG (`Rnd`, `Rnd(-1)`, `Randomize`, `Random_Reset`) matched documented VBA sequences bit-for-bit (Decision 4 holds). Scoped `game/text` and `game/objects` strictly to the Reports/Orders call audit (~2,700 Go lines vs. ~18,600 raw VBA lines). `mstd_create_object` (15 lines) is empty; `mstd_language` (255 lines) is in-game fantasy language comprehension rather than EN/DE localization; `GOB_by_Name` lived in `morg_player_order_execution` and now resolves via `game/schema` metadata against game 10. | Ticked 2.1–2.4; moved `mstd_language` (255) into item 5.4 and updated Phase 5 burndown total; noted empty `mstd_create_object` stub. Paused at C2 for human review before Phase 3 |
