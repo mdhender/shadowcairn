@@ -57,6 +57,28 @@ The website notes that 40 disciplined elite soldiers may count as an army, while
 A group can sit inside another group, so a large army can be made of smaller groups that split off and rejoin.
 See [ownership and location]({{< relref "/handbook/explanation/ownership-and-location.md" >}}) for how groups hold characters, soldiers and items.
 
+### Sending a group to gather information
+
+Most orders that gather information can be given to a group instead of one of its characters.
+The whole group then spends its time on the order.
+In return, the order usually draws on the group's best member, so a group has a slightly better chance of learning more.
+It doesn't always help, though: a few checks take the group's average, and one order rewards a single character.
+
+| Order | What a group gains or loses |
+|---|---|
+| [visit_taverns]({{< relref "/handbook/reference/orders/visit-taverns.md" >}}) | Hears rumors with its best [spying]({{< relref "/handbook/reference/skills.md#spying" >}}) or [adventuring]({{< relref "/handbook/reference/skills.md#adventuring" >}}) skill and its best speaker of the local language, and everyone who is there learns each rumor. It describes the people it meets with its best [arcane lore]({{< relref "/handbook/reference/skills.md#arcane-lore" >}}), and spots a hidden dungeon entrance with its best spying. It meets no more people than a character would. |
+| [visit_building]({{< relref "/handbook/reference/orders/visit-building.md" >}}) | Understands the stories told with its best speaker, reads written ones if anyone in it can read the language, and sees through lies with its best adventuring or spying skill. |
+| [examine_habitation]({{< relref "/handbook/reference/orders/examine-habitation.md" >}}) | Learns the laws with its best speaker of the local language. When it describes the people in town, its average perception and arcane lore count, not its best. |
+| [market_prices]({{< relref "/handbook/reference/orders/market-prices.md" >}}) | Uses its best [trading]({{< relref "/handbook/reference/skills.md#trading" >}}) skill. |
+| [chart]({{< relref "/handbook/reference/orders/chart.md" >}}) | Uses its best [charting]({{< relref "/handbook/reference/skills.md#charting" >}}) and [navigation]({{< relref "/handbook/reference/skills.md#navigation" >}}) skills, but spots things with a searching skill that drops as the group grows, as for find. |
+| [find]({{< relref "/handbook/reference/orders/find.md" >}}) | Searches faster, because every member searches at once. Its searching skill is the members' total divided by their number to the power 1.25, so it drops a little with each member, and every soldier counts as a member while a whole soldier unit adds only one soldier's skill. |
+| [examine_building]({{< relref "/handbook/reference/orders/examine-building.md" >}}) | Reports the entry fee less exactly, because only a single character gets the bonus for exact reports. |
+| [query_quest]({{< relref "/handbook/reference/orders/query-quest.md" >}}) | Learns the same as a character. |
+
+Orders such as [chat]({{< relref "/handbook/reference/orders/chat.md" >}}), [spy]({{< relref "/handbook/reference/orders/spy.md" >}}) and [examine_item]({{< relref "/handbook/reference/orders/examine-item.md" >}}) take only a character.
+
+<!-- source: FAQ.txt ("Will I find more info if I use a group code ...?": "a slight chance of getting more info", at the cost of everyone's time). Executor types: tfix_order.fi_executor_parameter_type (14 = character or group, 7 = character). VBA, newest snapshots: Understand_Others_Level_GOL (mstd_game_object) takes each language's best speaker among Check_For_Ableness members; Filter_Rumors (mstd_rumor_and_story) uses the maximum spying/adventuring; Taverns_Tell_Rumor_Of_List calls Character_Knows_Rumor for each visitor; Taverns_Main_Event_Handling sets the number of events from tavern type and time only; Taverns_Meet_Other_Character uses Eff_Skill_Level_GOL(..., ARCANE_LORE, True); Enter_Dungeon_By_Accident uses Eff_Skill_Level_GOL(..., SPYING, True); Building_Knowledge_Gain (b_anyone_can_read; anti-lying maximum); Examine_Habitation passes the group to Description_Of_Long, where Arcane_Lore_Skill_Level_Lookup calls Eff_Skill_Level_GOB without b_use_maximum (average) and Recognize_Gob uses Perception_Of (mstd_game_object, group = average); Market_Prices uses Eff_Skill_Level_GOB(..., TRADING, True); Chart_Init (msim_chart) uses the maximum charting and navigation and Detect_Ability; Find_Main (msim_find): Detect_Ability divides the summed skills by number^cd_EXPONENT_INCREASING_GROUP_SIZE (1.25), counting Soldier_Unit_Size per unit, and Time_Searching_Modifier sums every searcher; Examine_Building adds Character_Report_Exactness_Bonus only for a character; Query_Quest has no skill test. -->
+
 ## Soldiers and characters
 
 A **character** is an individual with attributes, skills, equipment and a will of their own.
