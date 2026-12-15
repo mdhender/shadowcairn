@@ -3,41 +3,41 @@ title: "Delayed Deliverables"
 weight: 90
 ---
 
-<!-- Keep in step with plan.md. When a document here is converted, remove it from this page. -->
+<!-- Keep in step with the sub-issues of https://github.com/mdhender/shadowcairn/issues/10. When a document here is converted, remove it from this page. -->
 
-This handbook is converted from Mysticora's surviving sources in waves.
+This handbook is converted from Mysticora's surviving sources in stages.
 This page lists the sources and pages that are not converted yet, and why: some wait on the port, some on a decision, and some are left out on purpose.
 [Running Issues](../running-issues/) lists the open rule questions inside the pages that are already written.
 
-## Pushed to a later wave
+## Planned
 
-These are planned, and wait only on the work before them.
+These are planned, and each is tracked in the project's [issue tracker](https://github.com/mdhender/shadowcairn/issues).
 
-| Deliverable | Sources | Wave |
+| Deliverable | Sources | Issue |
 |---|---|---|
-| A reference page for each report type | the example reports in `examrpts/` and Channing's report code (`morg_player_report_generate_all`); the new server's reports leave out many fields | 2 |
-| Tutorial lesson 2 rewritten around the real reports, which give numbers | the example reports in `examrpts/` | 2 |
-| Lesson 1's setup steps on the new server | the new server's registration and setup pages (Phase 6) | 2 |
-| Ailments, building types, special abilities, character traits and advancements | the `tfix_*` tables, through the reference generator | 3 |
-| Soldier types, races, items, languages and titles | the `tkey_*` tables, through the reference generator | 3 |
-| A FAQ page | `FAQ.txt` and the FAQ app's questions | 4 |
-| Checks of the generated pages | `skilltab.html`, `skill_info_table.html`, `ordconst.html`, `player_orders.rtf` | 4 |
+| A reference page for each report type | the example reports in `examrpts/` and Channing's report code (`morg_player_report_generate_all`); the new server's reports leave out many fields | [#11](https://github.com/mdhender/shadowcairn/issues/11) |
+| Tutorial lesson 2 rewritten around the real reports, which give numbers | the example reports in `examrpts/` | [#12](https://github.com/mdhender/shadowcairn/issues/12) |
+| Lesson 1's setup steps on the new server | the new server's registration and setup pages (Phase 6) | [#13](https://github.com/mdhender/shadowcairn/issues/13) |
+| Ailments, building types, special abilities, character traits and advancements | the `tfix_*` tables, through the reference generator | [#14](https://github.com/mdhender/shadowcairn/issues/14) |
+| Soldier types, races, items, languages and titles | the `tkey_*` tables, through the reference generator | [#14](https://github.com/mdhender/shadowcairn/issues/14) |
+| A FAQ page | `FAQ.txt` and the FAQ app's questions | [#22](https://github.com/mdhender/shadowcairn/issues/22) |
+| Checks of the generated pages | `skilltab.html`, `skill_info_table.html`, `ordconst.html`, `player_orders.rtf` | [#23](https://github.com/mdhender/shadowcairn/issues/23) |
 
 ## To convert from Channing's code
 
 These design notes describe parts of the engine whose rules now need converting.
 The new server has a new version of each (phase 5 of its port), but it is a much shorter rewrite that leaves many rules out, so the rules have to come from Channing's own code, with the design notes as background.
 
-| Topic | Design notes | Channing's code |
-|---|---|---|
-| Dungeon adventures and lairs | `Dungeon_Adventure`, `Dungeon_Adventure_Tables`, `Lair_Auto-Texts` | `msim_dungeon_adventure` |
-| Rumors and stories | `Rumors` | `mstd_rumor_and_story` |
-| Hiring, including new characters the game creates | `Hiring` | `msim_character_actions_diplomatic` |
-| Movement and travel times | `Movement`, `Movement_Texts` | `msim_movement`, `mstd_terrain_and_area` |
-| Character combat | | `msim_character_combat` |
-| Warrants, justice and quests | | `mstd_warrant_and_justice`, `msim_quest`, `msim_query_quest` |
+| Topic | Design notes | Channing's code | Issue |
+|---|---|---|---|
+| Dungeon adventures and lairs | `Dungeon_Adventure`, `Dungeon_Adventure_Tables`, `Lair_Auto-Texts` | `msim_dungeon_adventure` | [#15](https://github.com/mdhender/shadowcairn/issues/15) |
+| Rumors and stories | `Rumors` | `mstd_rumor_and_story` | [#16](https://github.com/mdhender/shadowcairn/issues/16) |
+| Hiring, including new characters the game creates | `Hiring` | `msim_character_actions_diplomatic` | [#17](https://github.com/mdhender/shadowcairn/issues/17) |
+| Movement and travel times | `Movement`, `Movement_Texts` | `msim_movement`, `mstd_terrain_and_area` | [#18](https://github.com/mdhender/shadowcairn/issues/18) |
+| Character combat | | `msim_character_combat` | [#19](https://github.com/mdhender/shadowcairn/issues/19) |
+| Warrants, justice and quests | | `mstd_warrant_and_justice`, `msim_quest`, `msim_query_quest` | [#20](https://github.com/mdhender/shadowcairn/issues/20) |
 
-The explanation pages also still rest partly on the 2001 rules and the design drafts, such as healing times and the amateur skill levels.
+The explanation pages also still rest partly on the 2001 rules and the design drafts, such as healing times and the amateur skill levels ([#21](https://github.com/mdhender/shadowcairn/issues/21)).
 Each of those claims needs checking against Channing's code in the same way.
 
 ## Left out

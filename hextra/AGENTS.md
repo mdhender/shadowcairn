@@ -233,6 +233,11 @@ Build after changing content or config, fix any warnings, then run the check and
 
 - Lindahl's PBM list entry: https://www.pbm.com/~lindahl/pbm_list/descriptions/mysticora.html
 
+## Tracking work
+
+The remaining docs work is tracked in [issue #10](https://github.com/mdhender/shadowcairn/issues/10) and its sub-issues.
+Close a sub-issue from the commit that finishes it (`Fixes #N`), and keep `content/handbook/explanation/delayed-deliverables.md` in step.
+
 ## Bugs in the application
 
 Record any bug found in the application as a [GitHub issue](https://github.com/mdhender/shadowcairn/issues), with evidence and a way to reproduce it.
