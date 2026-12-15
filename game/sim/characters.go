@@ -357,6 +357,8 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("TEAC", ActionTeach)
 	exec.Register("ODDJ", makeOddJobsAction(rng))
 	exec.Register("FOR", makeForageAction(rng))
+	exec.Register("MOV", ActionMove)
+	exec.Register("MOVT", ActionMoveTo)
 }
 
 // ActionRest implements myr_REST / msim_character_actions_healing.Rest.
