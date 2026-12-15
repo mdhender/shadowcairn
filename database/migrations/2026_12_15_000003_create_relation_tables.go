@@ -323,12 +323,12 @@ func createRelationTables(ctx context.Context) error {
 	if err := schema.Create(ctx, "character_std_pictures", func(table *schema.Blueprint) {
 		table.BigInteger("game_id").Default(0)
 		table.Integer("id")
-		table.Integer("picture_id")
-		table.Integer("character_class_id")
-		table.Integer("mutation_id")
-		table.Integer("people_id")
-		table.Integer("race_id")
-		table.Integer("sex_id")
+		table.Integer("picture_id").Default(0)
+		table.Integer("character_class_id").Default(0)
+		table.Integer("mutation_id").Default(0)
+		table.Integer("people_id").Default(0)
+		table.Integer("race_id").Default(0)
+		table.Integer("sex_id").Default(0)
 		table.Primary("game_id", "id")
 	}); err != nil {
 		return err
@@ -1304,8 +1304,8 @@ func createRelationTables(ctx context.Context) error {
 		table.BigInteger("game_id").Default(0)
 		table.String("order_code_id")
 		table.String("order_additional_parameter_id")
-		table.Integer("sequence")
-		table.Boolean("optional")
+		table.Integer("sequence").Default(0)
+		table.Boolean("optional").Default(false)
 		table.Primary("game_id", "order_code_id", "order_additional_parameter_id")
 	}); err != nil {
 		return err
@@ -1659,7 +1659,7 @@ func createRelationTables(ctx context.Context) error {
 		table.BigInteger("game_id").Default(0)
 		table.Integer("report_id")
 		table.Integer("picture_id")
-		table.Integer("sequence")
+		table.Integer("sequence").Default(0)
 		table.String("caption").Nullable()
 		table.String("caption_german").Nullable()
 		table.Primary("game_id", "report_id", "picture_id")

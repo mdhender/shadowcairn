@@ -324,6 +324,15 @@ func renderMigration(funcName string, specs []*tableSpec) ([]byte, error) {
 		if s.AddedGameID {
 			fmt.Fprintf(&buf, "\t\ttable.BigInteger(\"game_id\").Default(0)\n")
 		}
+		pkSet := make(map[string]bool)
+		for _, idx := range s.Indexes {
+			if idx.Primary {
+				for _, c := range idx.Columns {
+					pkSet[strings.ToLower(c)] = true
+				}
+				break
+			}
+		}
 		for _, c := range s.Columns {
 			newCol := s.ColMap[c.Name]
 			line := columnExpr(newCol, c)
@@ -332,6 +341,10 @@ func renderMigration(funcName string, specs []*tableSpec) ([]byte, error) {
 				line = fmt.Sprintf("table.BigInteger(%q).Default(0)", newCol)
 			} else if c.Nullable {
 				line += ".Nullable()"
+			} else if !pkSet[strings.ToLower(c.Name)] {
+				if def := zeroDefaultExpr(c); def != "" {
+					line += def
+				}
 			}
 			fmt.Fprintf(&buf, "\t\t%s\n", line)
 		}
@@ -403,6 +416,19 @@ func columnExpr(name string, c colInfo) string {
 			return fmt.Sprintf("table.Text(%q)", name)
 		}
 		return fmt.Sprintf("table.String(%q)", name)
+	}
+}
+
+func zeroDefaultExpr(c colInfo) string {
+	switch strings.ToLower(c.SQLType) {
+	case "bit":
+		return ".Default(false)"
+	case "tinyint", "smallint", "int", "bigint", "real", "float":
+		return ".Default(0)"
+	case "binary", "varbinary", "image", "timestamp":
+		return ""
+	default:
+		return `.Default("")`
 	}
 }
 
