@@ -17,6 +17,7 @@ import (
 
 	"app/game/calendar"
 	"app/game/orders"
+	"app/game/sim"
 	"app/models"
 )
 
@@ -203,6 +204,11 @@ func Store(r *web.Request) *web.Response {
 	game, err := model.Find[models.Game](r, gameID)
 	if err != nil {
 		return web.Fail(err)
+	}
+	if game.SimulationStatusID != sim.StatusIdle {
+		var errs validation.Errors
+		errs.Add("raw_move", "Game simulation is currently running; please submit your move once the tick finishes.")
+		return web.InvalidErrors(errs)
 	}
 	scen, err := model.Find[models.Scenario](r, game.ScenarioID)
 	if err != nil {

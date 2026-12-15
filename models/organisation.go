@@ -33,9 +33,13 @@ type Game struct {
 	SimulationStatusID  int64      `json:"simulation_status_id" db:",default"`
 	TestMode            bool       `json:"test_mode" db:",default"`
 	RealDateStart       *string    `json:"real_date_start"`
-	ScenarioDateStart   int64      `json:"scenario_date_start" db:",default"`
-	CurrentModuleDate   int64      `json:"current_module_date" db:",default"`
-	Postclimax          bool       `json:"postclimax" db:",default"`
+	ScenarioDateStart        int64      `json:"scenario_date_start" db:",default"`
+	CurrentModuleDate        int64      `json:"current_module_date" db:",default"`
+	CurrentModuleDateUpdated bool       `json:"current_module_date_updated" db:",default"`
+	RandomSeedUsed           int64      `json:"random_seed_used" db:",default"`
+	LastProductionModuleDate int64      `json:"last_production_module_date" db:",default"`
+	LockedAt                 *time.Time `json:"locked_at"`
+	Postclimax               bool       `json:"postclimax" db:",default"`
 	AcceptNewPositions  bool       `json:"accept_new_positions" db:",default"`
 	SetupPoints         float64    `json:"setup_points" db:",default"`
 	ProductionCycle     int64      `json:"production_cycle" db:",default"`
