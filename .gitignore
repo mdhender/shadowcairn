@@ -1,0 +1,33 @@
+# Channing's original material: never commit (contains personal and financial data).
+# Each folder also has its own .gitignore that ignores everything.
+/archives/
+/channing/
+# Data exported from Channing's material (same rule).
+/data/
+
+# Local SQLite database (including WAL and shared-memory files)
+/storage/*.sqlite
+/storage/*.sqlite-*
+
+# Laravel for Go
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.vite
+/.vscode
+/.zed
+/app
+/app.exe
+/bootstrap/ssr
+/node_modules
+/public/build
+/public/hot
+/storage/framework/air
+/storage/framework/air-queue
+Thumbs.db
