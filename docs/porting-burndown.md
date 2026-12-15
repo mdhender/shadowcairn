@@ -456,22 +456,31 @@ observed player order frequency across `Moves_Archive` (1,362 calls) and
   `msim_character_actions_examine` (2,000) and
   `msim_character_actions_information` (6,940) — covering `EXAH`, `EXAB`,
   `EXAI`, `VTAV`, `VBUI`, `CHAT`, and `RVKN`.
-- [ ] 5.5b **Character actions (diplomatic & criminal)**:
-  `msim_character_actions_diplomatic` (3,233),
-  `msim_character_actions_criminal` (7,002), and `mstd_language` (255, deferred
-  from 2.2) — covering `HIRE`, `STEL`, `SPY`, `SEDC`, `BFR`, `CONV`, `BRB`,
-  `THRT`, `DISM`, `ASS`, `KIDN`, `ESC`, `ARR`, `FREE`, `RSC`, `CAPT`.
-- [ ] 5.6 **Economy**: `msim_economy` (7,786), `mstd_money` (140), and
-  `mstd_item_and_possession_list` (1,335) — covering `TRIT`, `MARK`, `BUY`,
-  `SELL`, `EQUP`, `DITM`, `CRIT`.
+- [ ] 5.5b1 **Character actions (diplomatic & language)**:
+  `msim_character_actions_diplomatic` (3,233) and `mstd_language` (255,
+  deferred from 2.2) — covering `HIRE`, `BFR`, `CONV`, `BRB`, `THRT`, `DISM`,
+  and `SEDC`.
+- [ ] 5.5b2 **Character actions (criminal & custody)**:
+  `msim_character_actions_criminal` (7,002) — covering `STEL`, `SPY`, `ASS`,
+  `KIDN`, `ESC`, `ARR`, `FREE`, `RSC`, and `CAPT`.
+- [ ] 5.6a **Economy (inventory, equipment & trading)**: `mstd_money` (140),
+  `mstd_item_and_possession_list` (1,335), and the player-action subset of
+  `msim_economy` (~3,800) — covering `TRIT`, `EQUP`, `DITM`, `CRIT`, `BUY`,
+  `SELL`, and `MARK`.
+- [ ] 5.6b **Economy (market & supply cycle)**: `Economy_Main` production
+  cycle in `msim_economy` (~3,986) plus the full `Effects_Of_Supply`
+  tavern/auto-odd-job/rural-and-urban population supply checks deferred from
+  5.1.
 - [ ] 5.7 **Dungeons**: `msim_dungeon_adventure` (9,961) — covering `EXDU` and
   `EXID`.
 - [ ] 5.8 **Law, lore and quests**: `mstd_warrant_and_justice` (2,876),
   `mstd_rumor_and_story` (1,869), `mstd_deed` (284), `msim_quest` (1,004),
   `msim_query_quest` (975; last changed 2001, check whether live), and
   `msim_justice` (13) — covering `QUQU`, `CLRW`.
-- [ ] 5.9 **Combat**: `msim_character_combat` (7,886) and `msim_combat`
-  (3,461) — covering `TACT`, `ATK`, `AMBU`, `STRP`, `PLND`.
+- [ ] 5.9a **Combat (character combat & ambushes)**: `msim_character_combat`
+  (7,886) — covering `TACT`, `ATK`, and `AMBU`.
+- [ ] 5.9b **Combat (raiding & plunder)**: `msim_combat` (3,461) — covering
+  `STRP` and `PLND`.
 - [ ] 5.10 **Military**: `msim_military` (899), `msim_military_battle` (4,149),
   and `mstd_soldier` (1,370).
 - [ ] 5.11 **Magic**: `msim_magic_generator_energy` (1,214),
@@ -547,9 +556,9 @@ them.
 | 2 Shared foundations | 4 | 4 | 0 | 0 |
 | 3 Reports | 2 | 2 | 0 | 0 |
 | 4 Orders end to end | 6 | 6 | 0 | 0 |
-| 5 Simulation day | 15 | 5 | 81,200 | 0 |
+| 5 Simulation day | 18 | 5 | 81,200 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 43 | 27 | ~91,300 | ~20,100 |
+| **Total** | 46 | 27 | ~91,300 | ~20,100 |
 
 ## Checkpoint log
 
@@ -566,4 +575,4 @@ changed in the plan.
 | 2026-12-15 | C2 | Phase 2 complete (15/40 items). VBA's 24-bit LCG (`Rnd`, `Rnd(-1)`, `Randomize`, `Random_Reset`) matched documented VBA sequences bit-for-bit (Decision 4 holds). Scoped `game/text` and `game/objects` strictly to the Reports/Orders call audit (~2,700 Go lines vs. ~18,600 raw VBA lines). `mstd_create_object` (15 lines) is empty; `mstd_language` (255 lines) is in-game fantasy language comprehension rather than EN/DE localization; `GOB_by_Name` lived in `morg_player_order_execution` and now resolves via `game/schema` metadata against game 10. | Ticked 2.1–2.4; moved `mstd_language` (255) into item 5.4 and updated Phase 5 burndown total; noted empty `mstd_create_object` stub. Paused at C2 for human review before Phase 3 |
 | 2026-12-15 | C3 | Phase 3 complete (17/40 items). Inspected `Mys-Spiel010-Runde039.mdb` (17 non-empty report tables). Confirmed `morg_player_report` (1,790) is dead/replaced by `morg_player_report_generate_all`, and `morg_player_report_std` is mostly Windows printer plumbing. `game/reports.Generate` matched `Pos0005`'s 6 characters, 3 groups, 9 summary rows, localized German/English attributes, appearance texts, and group members. Noted snapshot deltas: `myr_nm_2008.sqlite` is day 171 vs. `Runde039.mdb` day 172 (group `90000` at `Perditia (23/17)` vs. `(24/18)`); `#93014` had `ordering_game_position=0` (resolved via `controlling_character_id` tree); `myr_setup.sql`'s 2003 `positions` row for pos 5 (`"Voldemort"`, main char `6`) lags 2004 live `Pos0005` (`"Sir Carian of Oakbridge und Freunde"`, main char `93012`). Map/chart graphics remain deferred to 5.12. | Ticked 3.1–3.2; updated burndown (~150,100 VBA left); kept Phase 4 next, added minimal web login/logout flow (`sessions` + `Login.tsx`) to 4.5, and added Phase 4 note to refresh game 10's `positions` row 5 metadata from `Runde039.mdb`. Paused at C3 for human review before Phase 4 |
 | 2026-12-15 | C4 | Phase 4 complete (22/43 items). Generated compile-time parameter specs for 70/72 `myr_*` orders via `legacy/ordergen` (+ hand-written `CASP`/`CAIS`); all 100 `Moves_Archive` files compile cleanly (1,116 orders; remaining errors are genuine player typos). Confirmed `morg_player_order_execution2` (1,620) is a dead Nov 2000 backup copy. Web-authenticated submissions bypass legacy plaintext header passwords via session auth + `SubmitPositionOrders` policy (`VerifyWebAuthenticated`), while `VerifyLegacyHeader` preserves legacy email-style verification. Refreshed game 10 position 5 metadata in `storage/database.sqlite`. Counted action frequency across `Moves_Archive` (100 files, 1,362 calls: `TRN` 251, `ODDJ` 160, `MOVT` 94, `TRIT` 85, `EXAH` 84, `EXDU` 77, `FOR` 74, `STEL` 67, `EXAI` 65, `JOGR` 60, `REOR` 52, `LEGR` 34, `VTAV` 33) and `Myr_NM1.BAK` (640 live orders: `MOV` 47, `FOR` 40, `TRN` 37, `JOGR` 30, `HIRE` 30, `EXAH` 26, `CHAT` 26, `REOR` 25, `LEGR` 23, `EXAB` 23). | Ticked 4.2–4.6; updated burndown (~134,100 VBA, ~20,100 PHP left); reordered and sub-sliced Phase 5 into 15 slices (`5.1`, `5.2a/b`, `5.3a/b`, `5.4` Organisations, `5.5a/b` Character actions, `5.6` Economy, `5.7` Dungeons, `5.8` Law/lore/quests, `5.9` Combat, `5.10` Military, `5.11` Magic, `5.12` Charts) and aligned C5 after `5.1`, `5.2a/b`, and `5.3a/b` |
-| 2026-12-15 | C5 | Phase 5.1–5.3b complete (27/43 items; ~42,800 VBA lines ported to ~4,915 Go lines incl. tests, ~8.7x compression). Quiet-day step (`Runde039` → `Runde040`) verified against `Mys-Spiel010-Runde040.mdb`: hired character `payments_made` delta (`-50/30 = -1.6667/day`), age increment (`+1/360`), freshness/health/time resets, WAL mode, `VACUUM INTO` backup, game lock guard, `workflows.SimulateDay`, and `Pos0005` report generation all pass. Implemented 13 core action handlers (`REST`, `TRWO`, `TRN`, `TEAC`, `ODDJ`, `FOR`, `MOV`, `MOVT`, `ENTH`, `EXIH`, `ENTB`, `EXIB`, `FIND`) + refined `HAST`/`HASA`. Two key engineering findings: (1) `sim.DB` interface (`*sql.DB` & `*db.DB`) avoids deadlocking Laravel's single-connection test transactions; (2) rewriting `subtractTimeForDuties` to `UPDATE ... FROM` and scoping report generation to active positions cut full-game day step from 353s to 3.6s. Documented deferrals: tavern/rural-population supply & auto-odd-job to 5.6, ship/river-current multi-day travel to follow-up, and habitation watch/bribe/toll gate checks to 5.5b/5.8. | Ticked 5.1, 5.2a/b, 5.3a/b; updated burndown (~81,200 Phase 5 VBA, ~91,300 total VBA left). Paused at C5 for human review and confirmation on splitting remaining large items (`5.5b`, `5.6`, `5.9`) before proceeding to `5.4` |
+| 2026-12-15 | C5 | Phase 5.1–5.3b complete (27/46 items; ~42,800 VBA lines ported to ~4,915 Go lines incl. tests, ~8.7x compression). Quiet-day step (`Runde039` → `Runde040`) verified against `Mys-Spiel010-Runde040.mdb`: hired character `payments_made` delta (`-50/30 = -1.6667/day`), age increment (`+1/360`), freshness/health/time resets, WAL mode, `VACUUM INTO` backup, game lock guard, `workflows.SimulateDay`, and `Pos0005` report generation all pass. Implemented 13 core action handlers (`REST`, `TRWO`, `TRN`, `TEAC`, `ODDJ`, `FOR`, `MOV`, `MOVT`, `ENTH`, `EXIH`, `ENTB`, `EXIB`, `FIND`) + refined `HAST`/`HASA`. Two key engineering findings: (1) `sim.DB` interface (`*sql.DB` & `*db.DB`) avoids deadlocking Laravel's single-connection test transactions; (2) rewriting `subtractTimeForDuties` to `UPDATE ... FROM` and scoping report generation to active positions cut full-game day step from 353s to 3.6s. Documented deferrals: tavern/rural-population supply & auto-odd-job to 5.6b, ship/river-current multi-day travel to follow-up, and habitation watch/bribe/toll gate checks to 5.5b2/5.8. | Ticked 5.1, 5.2a/b, 5.3a/b; updated burndown (~81,200 Phase 5 VBA, ~91,300 total VBA left); split `5.5b` into `5.5b1`/`5.5b2`, `5.6` into `5.6a`/`5.6b`, and `5.9` into `5.9a`/`5.9b` (Phase 5 now 18 slices, total 46 items); kept `5.7` as one slice |
