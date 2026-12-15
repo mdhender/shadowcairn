@@ -414,6 +414,8 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("SELL", ActionSell)
 	exec.Register("EXDU", makeExploreDungeonAction(rng))
 	exec.Register("EXID", ActionExitDungeon)
+	exec.Register("QUQU", ActionQueryQuest)
+	exec.Register("CLRW", ActionClaimReward)
 }
 
 // ActionRest implements myr_REST / msim_character_actions_healing.Rest.
