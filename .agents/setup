@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb: Go, Hugo, sqlite3, npm and Go dependencies, and Channing's
+# sanitized sources in ../mysticora. Safe to rerun on a restored snapshot.
+set -euo pipefail
+
+GO_VERSION=1.27.5
+HUGO_VERSION=0.172.3
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+step() {
+  local name=$1
+  shift
+  local start=$SECONDS
+  echo "==> $name"
+  "$@"
+  echo "    $name took $((SECONDS - start))s"
+}
+
+install_apt_packages() {
+  if command -v sqlite3 >/dev/null; then
+    return
+  fi
+  sudo apt-get update -qq
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends sqlite3
+}
+
+install_go() {
+  if [[ "$(/usr/local/go/bin/go env GOVERSION 2>/dev/null)" != "go$GO_VERSION" ]]; then
+    local tmp
+    tmp="$(mktemp -d)"
+    curl -fsSL --compressed "https://go.dev/dl/go$GO_VERSION.linux-amd64.tar.gz" -o "$tmp/go.tar.gz"
+    sudo rm -rf /usr/local/go
+    sudo tar -C /usr/local -xzf "$tmp/go.tar.gz"
+    rm -rf "$tmp"
+  fi
+  sudo ln -sf /usr/local/go/bin/go /usr/local/bin/go
+  sudo ln -sf /usr/local/go/bin/gofmt /usr/local/bin/gofmt
+}
+
+install_hugo() {
+  if hugo version 2>/dev/null | grep -q "^hugo v$HUGO_VERSION-"; then
+    return
+  fi
+  local tmp
+  tmp="$(mktemp -d)"
+  curl -fsSL --compressed "https://github.com/gohugoio/hugo/releases/download/v$HUGO_VERSION/hugo_extended_${HUGO_VERSION}_linux-amd64.tar.gz" -o "$tmp/hugo.tar.gz"
+  tar -C "$tmp" -xzf "$tmp/hugo.tar.gz" hugo
+  sudo install -m 0755 "$tmp/hugo" /usr/local/bin/hugo
+  rm -rf "$tmp"
+}
+
+install_npm_dependencies() {
+  npm ci --no-audit --no-fund --prefer-offline
+}
+
+# Building warms the Go build cache, so the first test or dev server run in a thread is quick.
+build_go_modules() {
+  go build -o /dev/null ./...
+  go -C hextra/tools/genref build -o /dev/null ./...
+  go -C hextra/tools/checkdocs build -o /dev/null ./...
+  # npm run dev runs air with go run; installing it caches its build.
+  go install github.com/air-verse/air@v1.67.4
+}
+
+# Feature tests read DATABASE_URL (SQLite) from .env; the dev server also needs APP_KEY.
+# Don't migrate here: the game tests skip without storage/database.sqlite and fail on one
+# that lacks Channing's imported game data.
+prepare_env() {
+  if [[ ! -f .env ]]; then
+    cp -- .env.example .env
+  fi
+  if ! grep -q '^APP_KEY=.' .env; then
+    go run . key:generate --quiet
+  fi
+}
+
+download_hugo_modules() {
+  # Resolving the module graph downloads Hextra into Hugo's module cache.
+  (cd hextra && hugo mod graph >/dev/null)
+}
+
+# AGENTS.md reads Channing's VBA, schema and websites from ../mysticora, with full history.
+clone_mysticora() {
+  local dir="$repo_root/../mysticora"
+  if [[ -d "$dir/.git" ]]; then
+    git -C "$dir" pull --ff-only --quiet || echo "    warning: could not update $dir"
+  else
+    git clone --quiet https://github.com/mdhender/mysticora.git "$dir"
+  fi
+}
+
+step "apt packages" install_apt_packages
+step "Go $GO_VERSION" install_go
+step "Hugo $HUGO_VERSION" install_hugo
+step "npm dependencies" install_npm_dependencies
+step "Go builds" build_go_modules
+step "app .env" prepare_env
+step "Hugo modules" download_hugo_modules
+step "mysticora" clone_mysticora

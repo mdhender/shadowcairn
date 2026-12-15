@@ -10,6 +10,9 @@
 /storage/*.sqlite
 /storage/*.sqlite-*
 
+# Amp orb portal registrations
+/.amp/portals/*
+
 # Laravel for Go
 *.log
 .DS_Store
