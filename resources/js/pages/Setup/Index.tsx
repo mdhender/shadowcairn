@@ -33,14 +33,21 @@ export default function Index({ positions, games }: Props) {
                         <div>
                             <h1 className="text-2xl font-semibold tracking-tight">Position Setup System</h1>
                             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                                Spend setup points to design your starting characters, groups, habitations, estates, buildings, and soldiers.
+                                Spend setup points to design your starting characters, groups, habitations, estates,
+                                buildings, and soldiers.
                             </p>
                         </div>
                         <div className="flex items-center gap-2 text-sm">
-                            <Link href="/account" className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
+                            <Link
+                                href="/account"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                            >
                                 Account
                             </Link>
-                            <Link href="/reports" className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
+                            <Link
+                                href="/reports"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                            >
                                 Reports
                             </Link>
                         </div>
@@ -107,7 +114,8 @@ export default function Index({ positions, games }: Props) {
                                         <div>
                                             <p className="font-medium">{p.name || p.name_german || `Draft #${p.id}`}</p>
                                             <p className="text-xs text-zinc-500">
-                                                Game #{p.game_id} · {p.setup_points_used.toFixed(1)} / {p.max_setup_points.toFixed(1)} pts ·{' '}
+                                                Game #{p.game_id} · {p.setup_points_used.toFixed(1)} /{' '}
+                                                {p.max_setup_points.toFixed(1)} pts ·{' '}
                                                 {p.downloaded ? 'Imported' : p.submitted ? 'Submitted' : 'Draft'}
                                             </p>
                                         </div>

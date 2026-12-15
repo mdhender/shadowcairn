@@ -88,12 +88,15 @@ export default function Show({ draft, checks, has_errors }: Props) {
                         <div>
                             <h1 className="text-2xl font-semibold tracking-tight">{draft.name}</h1>
                             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                                Game #{draft.game_id} · Used {draft.setup_points_used.toFixed(2)} / {draft.max_setup_points.toFixed(2)} pts (Remaining:{' '}
-                                {remaining.toFixed(2)})
+                                Game #{draft.game_id} · Used {draft.setup_points_used.toFixed(2)} /{' '}
+                                {draft.max_setup_points.toFixed(2)} pts (Remaining: {remaining.toFixed(2)})
                             </p>
                         </div>
                         <div className="flex items-center gap-2 text-sm">
-                            <Link href="/setup" className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700">
+                            <Link
+                                href="/setup"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700"
+                            >
                                 All Drafts
                             </Link>
                             {!draft.submitted ? (
@@ -154,12 +157,21 @@ export default function Show({ draft, checks, has_errors }: Props) {
                         <h2 className="text-base font-semibold">Characters ({draft.characters.length})</h2>
                         <ul className="mt-3 flex flex-col gap-2 text-sm">
                             {draft.characters.map((c) => (
-                                <li key={c.id} className="flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                                <li
+                                    key={c.id}
+                                    className="flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800"
+                                >
                                     <span>
-                                        {c.first_name} {c.family_name} {c.is_main ? '(Main)' : ''} · Lv {c.class_level} · {c.setup_cost.toFixed(1)} pts
+                                        {c.first_name} {c.family_name} {c.is_main ? '(Main)' : ''} · Lv {c.class_level}{' '}
+                                        · {c.setup_cost.toFixed(1)} pts
                                     </span>
                                     {!draft.submitted && (
-                                        <Link href={`/setup/${draft.id}/entities/character/${c.id}`} method="delete" as="button" className="text-xs text-red-600">
+                                        <Link
+                                            href={`/setup/${draft.id}/entities/character/${c.id}`}
+                                            method="delete"
+                                            as="button"
+                                            className="text-xs text-red-600"
+                                        >
                                             Remove
                                         </Link>
                                     )}
@@ -167,14 +179,37 @@ export default function Show({ draft, checks, has_errors }: Props) {
                             ))}
                         </ul>
                         {!draft.submitted && (
-                            <Form action={`/setup/${draft.id}/entities`} method="post" className="mt-3 flex flex-wrap gap-2">
+                            <Form
+                                action={`/setup/${draft.id}/entities`}
+                                method="post"
+                                className="mt-3 flex flex-wrap gap-2"
+                            >
                                 {({ processing }) => (
                                     <>
                                         <input type="hidden" name="kind" value="character" />
-                                        <input name="first_name" required placeholder="First name" className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700" />
-                                        <input name="family_name" placeholder="Family name" className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700" />
-                                        <input name="class_level" type="number" defaultValue="1" min={1} className="w-20 rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700" />
-                                        <button type="submit" disabled={processing} className="rounded-md bg-[#1b1b18] px-3 py-1 text-xs font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]">
+                                        <input
+                                            name="first_name"
+                                            required
+                                            placeholder="First name"
+                                            className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700"
+                                        />
+                                        <input
+                                            name="family_name"
+                                            placeholder="Family name"
+                                            className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700"
+                                        />
+                                        <input
+                                            name="class_level"
+                                            type="number"
+                                            defaultValue="1"
+                                            min={1}
+                                            className="w-20 rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="rounded-md bg-[#1b1b18] px-3 py-1 text-xs font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                                        >
                                             Add Character
                                         </button>
                                     </>
@@ -193,7 +228,12 @@ export default function Show({ draft, checks, has_errors }: Props) {
                                             {g.name} · {g.setup_cost.toFixed(1)} pts
                                         </span>
                                         {!draft.submitted && (
-                                            <Link href={`/setup/${draft.id}/entities/group/${g.id}`} method="delete" as="button" className="text-xs text-red-600">
+                                            <Link
+                                                href={`/setup/${draft.id}/entities/group/${g.id}`}
+                                                method="delete"
+                                                as="button"
+                                                className="text-xs text-red-600"
+                                            >
                                                 Remove Group
                                             </Link>
                                         )}
@@ -201,7 +241,8 @@ export default function Show({ draft, checks, has_errors }: Props) {
                                     <ul className="mt-2 ml-4 flex flex-col gap-1 text-xs text-zinc-600 dark:text-zinc-400">
                                         {g.soldier_units.map((u) => (
                                             <li key={u.id}>
-                                                Unit #{u.id}: {u.amount} soldiers (type {u.soldier_type_id}, exp {u.experience_level_id}) · {u.setup_cost.toFixed(1)} pts
+                                                Unit #{u.id}: {u.amount} soldiers (type {u.soldier_type_id}, exp{' '}
+                                                {u.experience_level_id}) · {u.setup_cost.toFixed(1)} pts
                                             </li>
                                         ))}
                                     </ul>
@@ -209,12 +250,25 @@ export default function Show({ draft, checks, has_errors }: Props) {
                             ))}
                         </ul>
                         {!draft.submitted && (
-                            <Form action={`/setup/${draft.id}/entities`} method="post" className="mt-3 flex flex-wrap gap-2">
+                            <Form
+                                action={`/setup/${draft.id}/entities`}
+                                method="post"
+                                className="mt-3 flex flex-wrap gap-2"
+                            >
                                 {({ processing }) => (
                                     <>
                                         <input type="hidden" name="kind" value="group" />
-                                        <input name="name" required placeholder="Group name" className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700" />
-                                        <button type="submit" disabled={processing} className="rounded-md bg-[#1b1b18] px-3 py-1 text-xs font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]">
+                                        <input
+                                            name="name"
+                                            required
+                                            placeholder="Group name"
+                                            className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="rounded-md bg-[#1b1b18] px-3 py-1 text-xs font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                                        >
                                             Add Group
                                         </button>
                                     </>

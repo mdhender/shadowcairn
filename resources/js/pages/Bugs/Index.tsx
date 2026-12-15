@@ -36,10 +36,16 @@ export default function Index({ bugs, current_user_id, is_admin }: Props) {
                             </p>
                         </div>
                         <div className="flex items-center gap-2 text-sm">
-                            <Link href="/news" className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700">
+                            <Link
+                                href="/news"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700"
+                            >
                                 News
                             </Link>
-                            <Link href="/account" className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700">
+                            <Link
+                                href="/account"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700"
+                            >
                                 Account
                             </Link>
                         </div>
@@ -63,7 +69,11 @@ export default function Index({ bugs, current_user_id, is_admin }: Props) {
                                             placeholder="Short summary"
                                             className="sm:col-span-2 rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
                                         />
-                                        <select name="severity" defaultValue="medium" className="rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700">
+                                        <select
+                                            name="severity"
+                                            defaultValue="medium"
+                                            className="rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
+                                        >
                                             <option value="low">Low severity</option>
                                             <option value="medium">Medium severity</option>
                                             <option value="high">High severity</option>
@@ -98,7 +108,10 @@ export default function Index({ bugs, current_user_id, is_admin }: Props) {
                             <p className="text-sm text-zinc-500">No bugs reported yet.</p>
                         ) : (
                             bugs.map((b) => (
-                                <article key={b.id} className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161615]">
+                                <article
+                                    key={b.id}
+                                    className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161615]"
+                                >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <h3 className="font-medium">
                                             #{b.id} · {b.title}
@@ -109,13 +122,23 @@ export default function Index({ bugs, current_user_id, is_admin }: Props) {
                                     </div>
                                     <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{b.description}</p>
                                     {b.resolution_notes && (
-                                        <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-400">Resolution: {b.resolution_notes}</p>
+                                        <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-400">
+                                            Resolution: {b.resolution_notes}
+                                        </p>
                                     )}
                                     {(is_admin || b.user_id === current_user_id) && b.status !== 'closed' && (
-                                        <Form action={`/bugs/${b.id}`} method="patch" className="mt-3 flex flex-wrap items-center gap-2">
+                                        <Form
+                                            action={`/bugs/${b.id}`}
+                                            method="patch"
+                                            className="mt-3 flex flex-wrap items-center gap-2"
+                                        >
                                             {({ processing }) => (
                                                 <>
-                                                    <select name="status" defaultValue={b.status} className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700">
+                                                    <select
+                                                        name="status"
+                                                        defaultValue={b.status}
+                                                        className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700"
+                                                    >
                                                         <option value="open">Open</option>
                                                         <option value="in_progress">In Progress</option>
                                                         <option value="resolved">Resolved</option>

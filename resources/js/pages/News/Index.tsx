@@ -37,13 +37,22 @@ export default function Index({ posts, move_news }: Props) {
                             </p>
                         </div>
                         <div className="flex items-center gap-2 text-sm">
-                            <a href="/feed.xml" className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700">
+                            <a
+                                href="/feed.xml"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700"
+                            >
                                 RSS Feed
                             </a>
-                            <Link href="/faq" className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700">
+                            <Link
+                                href="/faq"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700"
+                            >
                                 FAQ
                             </Link>
-                            <Link href="/login" className="rounded-md bg-[#1b1b18] px-3 py-1.5 font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]">
+                            <Link
+                                href="/login"
+                                className="rounded-md bg-[#1b1b18] px-3 py-1.5 font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                            >
                                 Sign in
                             </Link>
                         </div>
@@ -55,10 +64,15 @@ export default function Index({ posts, move_news }: Props) {
                             <p className="text-sm text-zinc-500">No news announcements published yet.</p>
                         ) : (
                             posts.map((p) => (
-                                <article key={p.id} className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161615]">
+                                <article
+                                    key={p.id}
+                                    className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161615]"
+                                >
                                     <h3 className="text-base font-semibold">{p.title}</h3>
                                     {p.title_german && <p className="text-xs text-zinc-500">{p.title_german}</p>}
-                                    <p className="mt-2 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">{p.body}</p>
+                                    <p className="mt-2 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">
+                                        {p.body}
+                                    </p>
                                 </article>
                             ))
                         )}
@@ -71,11 +85,16 @@ export default function Index({ posts, move_news }: Props) {
                         ) : (
                             <ul className="mt-3 flex flex-col gap-2 text-sm">
                                 {move_news.map((m, idx) => (
-                                    <li key={idx} className="flex justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                                    <li
+                                        key={idx}
+                                        className="flex justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800"
+                                    >
                                         <span>
                                             Game #{m.game_id} · Day {m.game_date}
                                         </span>
-                                        <span className="font-mono text-zinc-500">{m.moves_sent_out} moves processed</span>
+                                        <span className="font-mono text-zinc-500">
+                                            {m.moves_sent_out} moves processed
+                                        </span>
                                     </li>
                                 ))}
                             </ul>

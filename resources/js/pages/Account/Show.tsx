@@ -114,7 +114,9 @@ export default function Show({ account, positions, transactions }: Props) {
                         </div>
                         <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161615]">
                             <p className="text-xs uppercase tracking-wide text-zinc-500">Billing Status</p>
-                            <p className={`mt-1 text-lg font-medium ${account.balance_ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'}`}>
+                            <p
+                                className={`mt-1 text-lg font-medium ${account.balance_ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'}`}
+                            >
                                 {account.balance_ok ? 'Good standing' : 'Below credit limit'}
                             </p>
                         </div>
@@ -204,7 +206,9 @@ export default function Show({ account, positions, transactions }: Props) {
                                                 placeholder="2026-07-01"
                                                 className="rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
                                             />
-                                            {errors.holiday_start && <p className="text-xs text-red-600">{errors.holiday_start}</p>}
+                                            {errors.holiday_start && (
+                                                <p className="text-xs text-red-600">{errors.holiday_start}</p>
+                                            )}
                                         </div>
                                         <div className="flex flex-col gap-1">
                                             <label htmlFor="holiday_end" className="text-sm font-medium">
@@ -217,7 +221,9 @@ export default function Show({ account, positions, transactions }: Props) {
                                                 placeholder="2026-07-14"
                                                 className="rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
                                             />
-                                            {errors.holiday_end && <p className="text-xs text-red-600">{errors.holiday_end}</p>}
+                                            {errors.holiday_end && (
+                                                <p className="text-xs text-red-600">{errors.holiday_end}</p>
+                                            )}
                                         </div>
                                     </div>
 
@@ -253,7 +259,8 @@ export default function Show({ account, positions, transactions }: Props) {
                                                 {pos.name || pos.name_german || `Position #${pos.id}`}
                                             </p>
                                             <p className="text-xs text-zinc-500">
-                                                Game {pos.game_id} · Position #{pos.id} · Moves sent: {pos.moves_sent_in}
+                                                Game {pos.game_id} · Position #{pos.id} · Moves sent:{' '}
+                                                {pos.moves_sent_in}
                                                 {pos.free_mode ? ' · Free mode' : ''}
                                             </p>
                                         </div>
@@ -264,11 +271,27 @@ export default function Show({ account, positions, transactions }: Props) {
                                                     <input type="hidden" name="position_game_id" value={pos.game_id} />
                                                     <input type="hidden" name="first_name" value={account.first_name} />
                                                     <input type="hidden" name="last_name" value={account.last_name} />
-                                                    <input type="hidden" name="setup_language_id" value={account.setup_language_id} />
-                                                    <input type="hidden" name="holiday_start" value={account.holiday_start} />
-                                                    <input type="hidden" name="holiday_end" value={account.holiday_end} />
+                                                    <input
+                                                        type="hidden"
+                                                        name="setup_language_id"
+                                                        value={account.setup_language_id}
+                                                    />
+                                                    <input
+                                                        type="hidden"
+                                                        name="holiday_start"
+                                                        value={account.holiday_start}
+                                                    />
+                                                    <input
+                                                        type="hidden"
+                                                        name="holiday_end"
+                                                        value={account.holiday_end}
+                                                    />
                                                     {account.allow_holiday_substitute && (
-                                                        <input type="hidden" name="allow_holiday_substitute" value="1" />
+                                                        <input
+                                                            type="hidden"
+                                                            name="allow_holiday_substitute"
+                                                            value="1"
+                                                        />
                                                     )}
                                                     <input
                                                         name="holiday_substitute_account_id"
@@ -296,7 +319,9 @@ export default function Show({ account, positions, transactions }: Props) {
                     <section className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#161615]">
                         <h2 className="text-lg font-semibold">Billing Ledger</h2>
                         {transactions.length === 0 ? (
-                            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">No transactions recorded yet.</p>
+                            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+                                No transactions recorded yet.
+                            </p>
                         ) : (
                             <div className="mt-4 overflow-x-auto">
                                 <table className="w-full text-left text-sm">
@@ -312,12 +337,18 @@ export default function Show({ account, positions, transactions }: Props) {
                                     <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                                         {transactions.map((tx) => (
                                             <tr key={tx.id}>
-                                                <td className="py-2 pr-4 whitespace-nowrap text-zinc-500">{tx.created_at}</td>
+                                                <td className="py-2 pr-4 whitespace-nowrap text-zinc-500">
+                                                    {tx.created_at}
+                                                </td>
                                                 <td className="py-2 pr-4">{tx.type_label}</td>
-                                                <td className={`py-2 pr-4 text-right font-mono ${tx.amount >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'}`}>
+                                                <td
+                                                    className={`py-2 pr-4 text-right font-mono ${tx.amount >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'}`}
+                                                >
                                                     {tx.amount >= 0 ? `+${tx.amount.toFixed(2)}` : tx.amount.toFixed(2)}
                                                 </td>
-                                                <td className="py-2 pr-4 text-right font-mono">{tx.new_balance.toFixed(2)}</td>
+                                                <td className="py-2 pr-4 text-right font-mono">
+                                                    {tx.new_balance.toFixed(2)}
+                                                </td>
                                                 <td className="py-2 text-zinc-600 dark:text-zinc-400">{tx.remark}</td>
                                             </tr>
                                         ))}

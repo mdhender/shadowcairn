@@ -105,7 +105,8 @@ export default function Dashboard({ games, tasks, simulation_logs, game_move_log
                                                 Game #{g.id} (Scenario #{g.scenario_id}) · Day {g.current_module_date}
                                             </p>
                                             <p className="text-xs text-zinc-500">
-                                                Status: {g.locked ? 'Locked / Running' : 'Idle'} · Setup points: {g.setup_points}
+                                                Status: {g.locked ? 'Locked / Running' : 'Idle'} · Setup points:{' '}
+                                                {g.setup_points}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -195,14 +196,20 @@ export default function Dashboard({ games, tasks, simulation_logs, game_move_log
                                         <div className="flex flex-col gap-0.5">
                                             <span className="font-medium">
                                                 #{t.id} (Game {t.game_id}, Day {t.module_day}){' '}
-                                                <span className={t.task_completed ? 'text-emerald-600' : 'text-amber-600'}>
+                                                <span
+                                                    className={t.task_completed ? 'text-emerald-600' : 'text-amber-600'}
+                                                >
                                                     [{t.task_completed ? 'Completed' : 'Open'}]
                                                 </span>
                                             </span>
                                             <span className="text-zinc-600 dark:text-zinc-400">{t.task_text}</span>
                                         </div>
                                         {!t.task_completed && (
-                                            <Form action={`/gm/games/${t.game_id}/tasks/${t.id}`} method="patch" className="flex items-center gap-2">
+                                            <Form
+                                                action={`/gm/games/${t.game_id}/tasks/${t.id}`}
+                                                method="patch"
+                                                className="flex items-center gap-2"
+                                            >
                                                 {({ processing }) => (
                                                     <>
                                                         <input
@@ -237,11 +244,16 @@ export default function Dashboard({ games, tasks, simulation_logs, game_move_log
                                     <li className="text-zinc-500">No simulation logs yet.</li>
                                 ) : (
                                     simulation_logs.map((l) => (
-                                        <li key={`${l.game_id}-${l.id}`} className="border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                                        <li
+                                            key={`${l.game_id}-${l.id}`}
+                                            className="border-b border-zinc-100 pb-2 dark:border-zinc-800"
+                                        >
                                             <span className="font-mono text-zinc-500">
                                                 G{l.game_id} D{l.module_day}
                                             </span>{' '}
-                                            <span className={l.is_error ? 'font-semibold text-red-600' : ''}>{l.entry_text}</span>
+                                            <span className={l.is_error ? 'font-semibold text-red-600' : ''}>
+                                                {l.entry_text}
+                                            </span>
                                             {l.procedure && <span className="ml-1 text-zinc-400">({l.procedure})</span>}
                                         </li>
                                     ))
@@ -256,7 +268,10 @@ export default function Dashboard({ games, tasks, simulation_logs, game_move_log
                                     <li className="text-zinc-500">No game move logs yet.</li>
                                 ) : (
                                     game_move_logs.map((m) => (
-                                        <li key={m.id} className="flex justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                                        <li
+                                            key={m.id}
+                                            className="flex justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800"
+                                        >
                                             <span>
                                                 Game #{m.game_id} · Day {m.game_date}
                                             </span>

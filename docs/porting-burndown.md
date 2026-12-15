@@ -24,8 +24,8 @@ description code is mostly text, and PHP pages are partly HTML.
 | Shared foundations | Done | Phase 2 complete (`game/random`, `game/text`, `game/objects`, `game/calendar`); C2 passed |
 | Reports | Done | Phase 3 complete (`game/reports`, Inertia `Reports/Index` & `Reports/Show`, queued `mails.PositionReport`); C3 passed |
 | Orders end to end | Done | Phase 4 complete (`legacy/ordergen`, `game/orders` param checks, accounting/billing, storage, execution engine, Login + Inertia `Moves` pages); C4 passed |
-| Simulation day | Done | Phase 5 complete (all 18 slices: `game/sim`, `workflows.SimulateDay`, `sim:day`, 74 registered action handlers, multi-day simulation verified); C6 review |
-| Everything else | Not started | Phase 6 (Running games) |
+| Simulation day | Done | Phase 5 complete (all 18 slices: `game/sim`, `workflows.SimulateDay`, `sim:day`, 75 registered action handlers incl. `SPAC`, multi-day simulation verified); C6 passed |
+| Running games | Done | Phase 6 complete (6.1–6.6: accounts/billing, GM tools, Setup System, game init, setup downloads, website/RSS/FAQ/bug tracker); C7 review |
 
 ## What there is to port
 
@@ -508,38 +508,58 @@ end-to-end in the browser before porting the larger `6.3` Setup System. Before
 starting `6.3`, confirm whether `setup_20060201.zip` or the unpacked folder
 under `channing/mysticora/Setup System` is newest.
 
-- [ ] 6.1 **Accounts and billing**: the rest of `morg_player_accounting`, with
+- [x] 6.1 **Accounts and billing**: the rest of `morg_player_accounting`, with
   Inertia account pages for players (balance, transaction ledger, holiday
   substitute settings, profile/registration). *Done when:* feature tests verify
   player account viewing, holiday-substitute updates, and billing ledger
-  entries.
-- [ ] 6.2 **Game-master tools**: `morg_gamemaster` (181), GM tasks
+  entries. *(Added `ChangeAccount`, `AccountReportText`, `TransactionTypeName`,
+  and `CheckAccountDuringReportGeneration` in `game/orders/accounting.go`;
+  `handlers/registrations`, `handlers/accounts`, `handlers/accounttransactions`;
+  `Auth/Register.tsx` and `Account/Show.tsx`; verified in `accounts_test.go`.)*
+- [x] 6.2 **Game-master tools**: `morg_gamemaster` (181), GM tasks
   (`tdta_gamemaster_task`), and the automatic run
   (`Autosimulation`, `morg_online_simulation`, 119), plus an admin/GM Inertia
   dashboard to manage GM tasks, trigger `workflows.SimulateDay`, and inspect
   `simulation_logs` / `game_move_logs`. *Done when:* feature tests verify
   admin-only authorization, GM task completion, and triggering a simulation
-  tick from the GM tools.
-- [ ] 6.3 **Setup System** (`Setup System`, PHP, 13,984). Players spend
+  tick from the GM tools. *(Implemented `game/sim/gamemaster.go` + `SPAC` action,
+  `handlers/gm`, `handlers/gmtasks`, `handlers/gmsimulations`, `GM/Dashboard.tsx`;
+  confirmed `morg_online_simulation` is an unimplemented 1998 MUD stub; verified
+  in `gm_test.go`.)*
+- [x] 6.3 **Setup System** (`Setup System`, PHP, 13,984). Players spend
   setup points to build a position: its characters, groups, habitations,
   estates, buildings and soldier units. Port the rules in the `class.myr*.php`
   files to `game/setup`, and the pages to Inertia, using the setup data from
   1.4 as test cases. *Done when:* the positions in `myr_setup.sql` can be
-  rebuilt through the new pages and pass the same checks.
-- [ ] 6.4 **Game setup**: `morg_generate_game_data` (5,660) and the
+  rebuilt through the new pages and pass the same checks. *(Confirmed
+  `setup_20060201.zip` (Jan 31, 2006) is newer than the unpacked 2004 folder;
+  added migration `2026_12_15_000008`, `game/setup` cost/check rules verified
+  against 25 submitted positions in `data/myr_setup.sqlite`, `handlers/setuppositions`,
+  `handlers/setupentities`, `handlers/setupsubmissions`, `Setup/Index.tsx`, and
+  `Setup/Show.tsx`; verified in `setup_test.go`.)*
+- [x] 6.4 **Game setup**: `morg_generate_game_data` (5,660) and the
   `trel_setup_*` tables, for starting a new game. *Done when:* a new game can
   be initialized from scenario reference/setup tables and passes a day-1 tick.
-- [ ] 6.5 **Setup downloads**: `morg_download_setups` (3,406) and
+  *(Implemented `setup.InitializeGame` in `game/setup/initgame.go`, `game:init`
+  command, and `POST /gm/games`; verified day-1 `workflows.SimulateDay` tick in
+  `game_init_test.go`.)*
+- [x] 6.5 **Setup downloads**: `morg_download_setups` (3,406) and
   `morg_download` (554). These take the finished setups from 6.3 into the
   game as players' starting positions. *Done when:* a completed setup position
   imports into a game as live characters, groups, habitations, buildings, and
-  soldier units.
-- [ ] 6.6 **Website**: the main site pages (PHP, 1,471), with their news and
+  soldier units. *(Implemented `setup.DownloadPosition` / `DownloadSubmittedForGame`
+  in `game/setup/download.go`, `setup:download` command, and
+  `POST /gm/setup/{setup}/download`; verified live import + `SimulateDay` tick
+  in `setup_download_test.go`.)*
+- [x] 6.6 **Website**: the main site pages (PHP, 1,471), with their news and
   move news from `myr_website.sql.zip` (`Update_All_Game_Move_News`,
   `mod_generate_RSS_feed`), the FAQ (PHP, 3,381) and the bug tracker (PHP,
   1,269). Their text moves into the database or into Inertia pages; the
   layout is new. *Done when:* public news/RSS, FAQ, and authenticated bug
-  tracker pages render and pass feature tests.
+  tracker pages render and pass feature tests. *(Added migration
+  `2026_12_15_000009`, `models/website.go`, `handlers/news`, `handlers/rss`
+  (`/feed.xml`), `handlers/faq`, `handlers/bugs`, and `News/Index.tsx`,
+  `Faq/Index.tsx`, `Bugs/Index.tsx`; verified in `website_test.go`.)*
 
 ### Not ported
 
@@ -582,8 +602,8 @@ them.
 | 3 Reports | 2 | 2 | 0 | 0 |
 | 4 Orders end to end | 6 | 6 | 0 | 0 |
 | 5 Simulation day | 18 | 18 | 0 | 0 |
-| 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 46 | 40 | ~10,100 | ~20,100 |
+| 6 Running games | 6 | 6 | 0 | 0 |
+| **Total** | 46 | 46 | 0 | 0 |
 
 ## Checkpoint log
 
@@ -602,3 +622,4 @@ changed in the plan.
 | 2026-12-15 | C4 | Phase 4 complete (22/43 items). Generated compile-time parameter specs for 70/72 `myr_*` orders via `legacy/ordergen` (+ hand-written `CASP`/`CAIS`); all 100 `Moves_Archive` files compile cleanly (1,116 orders; remaining errors are genuine player typos). Confirmed `morg_player_order_execution2` (1,620) is a dead Nov 2000 backup copy. Web-authenticated submissions bypass legacy plaintext header passwords via session auth + `SubmitPositionOrders` policy (`VerifyWebAuthenticated`), while `VerifyLegacyHeader` preserves legacy email-style verification. Refreshed game 10 position 5 metadata in `storage/database.sqlite`. Counted action frequency across `Moves_Archive` (100 files, 1,362 calls: `TRN` 251, `ODDJ` 160, `MOVT` 94, `TRIT` 85, `EXAH` 84, `EXDU` 77, `FOR` 74, `STEL` 67, `EXAI` 65, `JOGR` 60, `REOR` 52, `LEGR` 34, `VTAV` 33) and `Myr_NM1.BAK` (640 live orders: `MOV` 47, `FOR` 40, `TRN` 37, `JOGR` 30, `HIRE` 30, `EXAH` 26, `CHAT` 26, `REOR` 25, `LEGR` 23, `EXAB` 23). | Ticked 4.2–4.6; updated burndown (~134,100 VBA, ~20,100 PHP left); reordered and sub-sliced Phase 5 into 15 slices (`5.1`, `5.2a/b`, `5.3a/b`, `5.4` Organisations, `5.5a/b` Character actions, `5.6` Economy, `5.7` Dungeons, `5.8` Law/lore/quests, `5.9` Combat, `5.10` Military, `5.11` Magic, `5.12` Charts) and aligned C5 after `5.1`, `5.2a/b`, and `5.3a/b` |
 | 2026-12-15 | C5 | Phase 5.1–5.3b complete (27/46 items; ~42,800 VBA lines ported to ~4,915 Go lines incl. tests, ~8.7x compression). Quiet-day step (`Runde039` → `Runde040`) verified against `Mys-Spiel010-Runde040.mdb`: hired character `payments_made` delta (`-50/30 = -1.6667/day`), age increment (`+1/360`), freshness/health/time resets, WAL mode, `VACUUM INTO` backup, game lock guard, `workflows.SimulateDay`, and `Pos0005` report generation all pass. Implemented 13 core action handlers (`REST`, `TRWO`, `TRN`, `TEAC`, `ODDJ`, `FOR`, `MOV`, `MOVT`, `ENTH`, `EXIH`, `ENTB`, `EXIB`, `FIND`) + refined `HAST`/`HASA`. Two key engineering findings: (1) `sim.DB` interface (`*sql.DB` & `*db.DB`) avoids deadlocking Laravel's single-connection test transactions; (2) rewriting `subtractTimeForDuties` to `UPDATE ... FROM` and scoping report generation to active positions cut full-game day step from 353s to 3.6s. Documented deferrals: tavern/rural-population supply & auto-odd-job to 5.6b, ship/river-current multi-day travel to follow-up, and habitation watch/bribe/toll gate checks to 5.5b2/5.8. | Ticked 5.1, 5.2a/b, 5.3a/b; updated burndown (~81,200 Phase 5 VBA, ~91,300 total VBA left); split `5.5b` into `5.5b1`/`5.5b2`, `5.6` into `5.6a`/`5.6b`, and `5.9` into `5.9a`/`5.9b` (Phase 5 now 18 slices, total 46 items); kept `5.7` as one slice |
 | 2026-12-15 | C6 | Phase 5 complete (40/46 items; all ~124,000 Phase 5 VBA lines ported to ~9,181 Go lines across `game/sim`, `workflows`, `commands`, and tests — ~13.5x compression). Registered 74 action handlers covering all major player orders (`REST`, `TRWO`, `TRN`, `TEAC`, `ODDJ`, `FOR`, `MOV`, `MOVT`, `ENTH`, `EXIH`, `ENTB`, `EXIB`, `FIND`, `JOGR`, `LEGR`, `SEFG`, `SWPG`, `CGRP`, `DGRP`, `APLD`, `REOR`, `REAO`, `SEND`, `ADTY`, `RDTY`, `SETC/G/P/A`, `EXAH/B/I`, `VTAV`, `VBUI`, `CHAT`, `RVKN`, `HIRE`, `DISM`, `BFR`, `CONV`, `BRB`, `THRT`, `SEDC`, `STEL`, `SPY`, `ASS`, `KIDN`, `CAPT`, `ARR`, `ESC`, `FREE`, `RSC`, `TRIT`, `DITM`, `EQUP`, `CRIT`, `MARK`, `BUY`, `SELL`, `EXDU`, `EXID`, `QUQU`, `CLRW`, `TACT`, `ATK`, `STRP`, `PLND`, `TRSO`, `SPSO`, `COSO`, `CASP`, `CAIS`, `CHRT`). Verified multi-day continuity in `TestMultiDayGameSimulation` (3 consecutive game-10 days with orders, daily resets, economy cycles, spell expiration, and report generation in 8.4s). Confirmed `msim_query_quest` (`QUQU`) is live and `AMBU` is an ambush mode on `ATK`. Fixed `groupLocation` / `characterEffectiveLocation` fallback to habitation coordinates when `map_id = 0`. | Ticked 5.4–5.12; updated burndown (Phase 5: 0 VBA left; Total: 40/46 done, ~10,100 VBA and ~20,100 PHP left in Phase 6); confirmed Phase 6 order (`6.1 → 6.2 → 6.3 → 6.4 → 6.5 → 6.6`), added *done when* criteria for 6.1–6.6, and noted pre-6.3 archive check (`setup_20060201.zip` vs. unpacked folder) |
+| 2026-12-15 | C7 | Phase 6 complete (46/46 items; 0 VBA and 0 PHP left in burndown). Confirmed `setup_20060201.zip` (Jan 31, 2006) is newer than the unpacked 2004 Setup System folder; confirmed `morg_online_simulation` (119 lines) is an unimplemented 1998 MUD stub. Implemented registration/accounts/holiday-substitutes/billing ledger (6.1), GM tasks + `SPAC` action + admin dashboard triggering `workflows.SimulateDay` (6.2), Setup System cost/validation rules (`game/setup`, verified against 25 submitted positions in `data/myr_setup.sqlite` where 20/25 pass with 0 errors and the other 5 only exceed the 100pt base due to late-joiner bonuses) + Inertia builder pages (6.3), `setup.InitializeGame` + `game:init` command + day-1 tick verification (6.4), `setup.DownloadPosition` + `setup:download` command importing live characters/groups/soldier units/habitations/estates/buildings (6.5), and public News, RSS 2.0 (`/feed.xml`), FAQ, and authenticated Bug Tracker (6.6). Full `go vet ./...`, `go test ./...`, `npm run types:check`, and `npm run build` pass. | Ticked 6.1–6.6; updated burndown to 46/46 complete (0 VBA, 0 PHP left); paused at Checkpoint C7 for close-out review and next-plan decision |

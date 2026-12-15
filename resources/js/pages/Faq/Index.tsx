@@ -27,10 +27,16 @@ export default function Index({ entries }: Props) {
                             </p>
                         </div>
                         <div className="flex items-center gap-2 text-sm">
-                            <Link href="/news" className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700">
+                            <Link
+                                href="/news"
+                                className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700"
+                            >
                                 News
                             </Link>
-                            <Link href="/login" className="rounded-md bg-[#1b1b18] px-3 py-1.5 font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]">
+                            <Link
+                                href="/login"
+                                className="rounded-md bg-[#1b1b18] px-3 py-1.5 font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                            >
                                 Sign in
                             </Link>
                         </div>
@@ -38,13 +44,18 @@ export default function Index({ entries }: Props) {
 
                     <div className="flex flex-col gap-4">
                         {entries.map((item) => (
-                            <article key={item.id} className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161615]">
+                            <article
+                                key={item.id}
+                                className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161615]"
+                            >
                                 <span className="text-xs uppercase tracking-wide text-zinc-500">{item.category}</span>
                                 <h2 className="mt-1 text-base font-semibold">{item.question}</h2>
                                 <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">{item.answer}</p>
                                 {item.question_german && (
                                     <div className="mt-3 border-t border-zinc-100 pt-3 text-sm dark:border-zinc-800">
-                                        <h3 className="font-medium text-zinc-600 dark:text-zinc-400">{item.question_german}</h3>
+                                        <h3 className="font-medium text-zinc-600 dark:text-zinc-400">
+                                            {item.question_german}
+                                        </h3>
                                         <p className="mt-1 text-zinc-600 dark:text-zinc-400">{item.answer_german}</p>
                                     </div>
                                 )}
