@@ -253,6 +253,8 @@ func StepExecuteOrders(ctx context.Context, db DB, gameID int64, moduleDate int,
 	exec := orders.NewExecutor(cat, db, gameID, moduleDate)
 	if registerActions != nil {
 		registerActions(exec)
+	} else {
+		RegisterAllActions(exec, random.New())
 	}
 	summary, err := exec.ExecuteDay(ctx)
 	_ = SetSimulationStatus(ctx, db, gameID, StatusRunning)

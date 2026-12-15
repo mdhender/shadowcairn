@@ -3,6 +3,7 @@ package orders
 import (
 	"context"
 	"database/sql"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -192,27 +193,33 @@ func objectCoords(ctx context.Context, db DBExecer, gameID int64, v Value) (m, x
 	return m, x, y, true
 }
 
-// exprHasTimeLeft implements myr_HaS_Time_left (HAST).
+// exprHasTimeLeft implements myr_HaS_Time_left (HAST) for characters, groups, and soldier units.
 func exprHasTimeLeft(ctx context.Context, env *ExecEnv, args []Value) (Value, error) {
 	if len(args) < 1 {
 		return NumberValue(0), nil
 	}
-	_, id := parseRefID(args[0])
+	p1, id := parseRefID(args[0])
 	if id <= 0 {
 		return NumberValue(0), nil
 	}
 	var t float64
-	err := env.Executor.DB.QueryRowContext(ctx,
-		`SELECT COALESCE(time_left, 0) FROM characters WHERE game_id = ? AND id = ?`,
-		env.Executor.GameID, id,
-	).Scan(&t)
+	var query string
+	switch p1 {
+	case "g":
+		query = `SELECT COALESCE(MIN(COALESCE(time_left, 0)), 0) FROM characters WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0`
+	case "u", "su":
+		query = `SELECT COALESCE(time_left, 0) FROM soldier_units WHERE game_id = ? AND id = ?`
+	default:
+		query = `SELECT COALESCE(time_left, 0) FROM characters WHERE game_id = ? AND id = ?`
+	}
+	err := env.Executor.DB.QueryRowContext(ctx, query, env.Executor.GameID, id).Scan(&t)
 	if err != nil {
 		return NumberValue(0), nil
 	}
 	return NumberValue(t), nil
 }
 
-// exprHasAbleness implements myr_HAS_Ableness (HASA).
+// exprHasAbleness implements myr_HAS_Ableness (HASA) matching mstd_character.Current_Ableness.
 func exprHasAbleness(ctx context.Context, env *ExecEnv, args []Value) (Value, error) {
 	if len(args) < 1 {
 		return NumberValue(0), nil
@@ -221,16 +228,44 @@ func exprHasAbleness(ctx context.Context, env *ExecEnv, args []Value) (Value, er
 	if id <= 0 {
 		return NumberValue(0), nil
 	}
-	// Baseline ableness from character's remaining hitpoints / condition; refined in Phase 5.2.
-	var hp float64
-	err := env.Executor.DB.QueryRowContext(ctx,
-		`SELECT COALESCE(time_left, 0) FROM characters WHERE game_id = ? AND id = ?`,
-		env.Executor.GameID, id,
-	).Scan(&hp)
+	var health, freshness, soulHealth, age, maturityAge float64
+	var sep, mat int
+	err := env.Executor.DB.QueryRowContext(ctx, `
+		SELECT COALESCE(c.current_health, 0), COALESCE(c.current_freshness, 0),
+		       COALESCE(c.current_soul_health, 1), COALESCE(c.age, 20),
+		       COALESCE(r.maturity_age, 16), COALESCE(c.separated_soul, 0),
+		       COALESCE(c.soul_materializing, 0)
+		FROM characters c
+		LEFT JOIN races r ON r.game_id = c.game_id AND r.id = c.race_id
+		WHERE c.game_id = ? AND c.id = ?
+	`, env.Executor.GameID, id).Scan(&health, &freshness, &soulHealth, &age, &maturityAge, &sep, &mat)
 	if err != nil {
 		return NumberValue(0), nil
 	}
-	return NumberValue(hp), nil
+	if sep == 0 && health <= 0 {
+		return NumberValue(0), nil
+	}
+	ableness := 1.0
+	if maturityAge > 0 && age < maturityAge {
+		ableness *= math.Max(0, age/maturityAge)
+	}
+	if freshness < 0 {
+		freshness = 0
+	}
+	if sep == 0 && mat == 0 {
+		ableness *= math.Sqrt(freshness) * health
+	} else {
+		if soulHealth <= 0 {
+			return NumberValue(0), nil
+		}
+		ableness *= math.Sqrt(freshness) * soulHealth
+	}
+	if ableness < 0 {
+		ableness = 0
+	} else if ableness > 1 {
+		ableness = 1
+	}
+	return NumberValue(ableness), nil
 }
 
 // exprHasItem implements myr_HAS_Item (HASI).
