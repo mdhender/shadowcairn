@@ -17,7 +17,7 @@ description code is mostly text, and PHP pages are partly HTML.
 
 | Area | Status | Notes |
 |---|---|---|
-| Recovering the data | Done | `legacy/mssql2000`, `legacy/bakdump`; see [bakdump.md](bakdump.md) |
+| Recovering the data | In progress | `legacy/mssql2000`, `legacy/bakdump`; see [bakdump.md](bakdump.md). Export of `sysindexes`/`sysreferences` and `Myr_NM1.BAK` remaining (0.3) |
 | Calendar | Done | `game/calendar` |
 | Order compiler | Core done | `game/orders`, `legacy/movec`; see [order-compiler.md](order-compiler.md) |
 | Everything else | Not started | |
@@ -51,7 +51,9 @@ The Setup System comes in two versions: the folder, and
 before porting it.
 
 The game database export (`data/myr_nm_2008.sqlite`, from the May 2008
-backup) has 334 tables:
+backup of `Myr_NM_orig`) has 333 game tables (plus SQL Server's
+`dtproperties` metadata table, which is skipped, and `legacy_columns`,
+written by `bakdump`):
 
 | Prefix | Tables | Holds |
 |---|---:|---|
@@ -59,6 +61,21 @@ backup) has 334 tables:
 | `tkey_` | 41 | World entities: characters, groups, habitations, items, areas |
 | `trel_` | 169 | Relations between entities, and the setup tables (`trel_setup_*`) |
 | `tdta_` | 28 | Running data: reports, movements, spells in effect, simulation log |
+
+Although the backup file was taken on May 11, 2008, the game state inside it
+is frozen at **November 21, 2004** (game 10, `dl_module_day = 171`,
+`tdta_order_to_be_executed` empty, only early positions `0`–`14` present).
+SQL Server kept taking nightly backups of `Myr_NM_orig` after simulation
+stopped using it.
+
+By contrast, `channing/mysproj/Myr_NM1.BAK` (Jan 28, 2004) is the **live
+running game database** (0 decode errors): it holds 640 compiled player
+orders in `tdta_order_to_be_executed` (with `fi_execution_report` links),
+7,486 bilingual in-game reports in `tdta_report`, 6,089 explored areas, 349
+maps, 7,399 area sightings, 28,580 character duties, 61,560 equipment rows,
+and 6,744 + 2,294 simulation log rows. Exporting `Myr_NM1.BAK` alongside
+`myr_nm_2008.sqlite` provides rich live data for testing orders, reports,
+and simulation slices.
 
 ### Data that is missing
 
@@ -93,15 +110,27 @@ The game ran on more databases than the ones that survive:
 port's output with something the legacy system really produced. Sources of
 expected output:
 
-- The 2008 backup is a snapshot taken *after* a simulated day: its
-  `tdta_report` table holds that day's 329 player reports in English and
-  German. Generating reports from the snapshot must reproduce them. This lets
-  reports be ported, and checked, before the simulation.
-- `channing/mysproj/Games/Game010/Positions/*/Reports_Archive` holds players'
-  move files and reports. These are the golden inputs and outputs for the
-  compiler, and possibly for replaying whole days.
-- `tdta_simulation_log` and `tdta_simulation_log_archive` record what the
-  simulation did.
+- `channing/mysproj/Games/Game010/Positions/Pos0005/Reports_Archive/` holds
+  daily archived report zips (PDFs, HTML and an Access `.mdb` of the
+  generated report tables) through late 2004 and beyond.
+  `Mys-Spiel010-Runde039.zip` is dated **Nov 21, 2004**—the exact date of
+  the last simulation in `data/myr_nm_2008.sqlite`—making it the golden
+  oracle for report generation before the simulation is ported.
+  `Mys-Spiel010-Runde040.zip` (**Nov 22, 2004**) provides a zero-player-move
+  next-day oracle for stepping the snapshot forward one quiet day.
+- `tdta_report` holds 329 historical event/knowledge snippets (from
+  2000–2003, across games 1 and 10, mostly days 1–5)—not a full turn's
+  player reports—useful for checking individual report-text templates, not
+  full-turn report assembly.
+- `channing/mysproj/Games/Game010/Positions/*/Moves_Archive/` holds 165
+  archived move files (`Pos0005` through Nov 9, 2004; `Pos0091` Sep–Oct
+  2003; `Pos0196`/`Pos0199` Dec 2007–Feb 2008). These are golden inputs for
+  the order compiler, but none fall on Nov 21–22, 2004, so active-move
+  simulation slices will be tested with targeted unit/integration tests and
+  `tdta_simulation_log` rather than full-day archive diffs.
+- `tdta_simulation_log` (906 rows, through Nov 21, 2004) records what the
+  simulation ran. (`tdta_simulation_log_archive` is empty in the 2008
+  export.)
 
 **Port the library on demand.** The `mstd_*` modules are not a phase of their
 own. Port a library routine when the first slice that needs it is ported, into
@@ -135,13 +164,22 @@ the evidence written down in the [checkpoint log](#checkpoint-log).
    framework sends mail but does not receive it.
 4. **Faithfulness: port VBA's random-number generator.** The legacy code
    reseeded VBA's `Rnd` from a stored seed each day (`Random_Reset`). VBA's
-   generator is a documented 24-bit LCG, so a matching port (item 2.1) lets
-   days be replayed and compared with archived output. **If it cannot be
-   matched, stop and hold a design talk with the human** before porting any
-   code that draws random numbers. The talk decides how faithful the
-   simulation must be, and how it will be tested instead.
+   generator is a documented 24-bit LCG, so a matching port (item 2.1) is
+   cheap and keeps random rolls faithful. Note that matching `Rnd` math
+   alone does not guarantee identical full-day replay—unordered SQL queries
+   (SQL Server 2000 vs. SQLite) can change iteration order and desync the
+   RNG stream—and we only have a quiet-day archive pair (`Runde039` →
+   `Runde040`), not an active-move day pair. **If `Rnd` cannot be matched,
+   stop and hold a design talk with the human** before porting any code that
+   draws random numbers.
 5. **Languages: both English and German**, for reports and the order
    language. The texts are already in the database.
+6. **Multi-game isolation: single SQLite database with `game_id`.** Legacy
+   `tdta_*` tables already carry `fi_game`, while `tkey_*` and `trel_*`
+   world tables do not (each game had its own SQL Server database).
+   `schemagen` (1.1) adds `game_id` (and composite primary/unique keys where
+   needed) to all `tkey_`, `trel_` (non-setup) and `tdta_` tables so
+   multiple games live cleanly in the single SQLite database.
 
 ## Checkpoints
 
@@ -173,11 +211,11 @@ At each checkpoint:
 
 | Checkpoint | When | Questions to settle |
 |---|---|---|
-| C1 | After phase 1 | Does the name mapping read well in real queries? Is the organisation schema (1.5), built from the setup data, good enough to run game 10? What did the import show about the quality of the data? |
-| C2 | After phase 2 | Does the VBA generator port match? If not, hold the design talk (decision 4) here. Is the text layer good enough for German grammar? |
-| C3 | After phase 3 | Did the reports reproduce `tdta_report` exactly? Explain any lines that differ. Do the archived moves and reports support replaying whole days? |
-| C4 | After phase 4 | Can players submit orders and see compilation reports? Which order codes do players use most? Use that count to set the order of items 5.2–5.12. |
-| C5 | After 5.1 and the first two areas of phase 5 | Is a day of simulation reproducible? How fast is the port going against the line counts? Re-estimate the rest of phase 5. |
+| C1 | After phase 1 | Does the name mapping read well in real queries? Are primary keys and indexes complete? Is the organisation schema (1.5), built from the setup data, good enough to run game 10? What did the import show about the quality of the data? |
+| C2 | After phase 2 | Does the VBA generator port match? If not, hold the design talk (decision 4) here. Is the text layer good enough for German grammar? Did we keep Phase 2 scoped to what Reports and Orders actually need? |
+| C3 | After phase 3 | Did report generation reproduce `Pos0005`'s `Mys-Spiel010-Runde039.zip` (Nov 21, 2004)? Explain any differences, including any `mstd_*` helpers pulled forward from Phase 5 or map/chart sections deferred to 5.12. |
+| C4 | After phase 4 | Can authenticated players submit orders for their own positions and see compilation reports? Which order codes do players use most in `Moves_Archive`? Use that count to order and sub-slice items 5.2–5.12. |
+| C5 | After 5.1 and the first two areas of phase 5 | Does a quiet day step (`Runde039` → `Runde040`) match the archive? How fast is the port going against the line counts? Re-estimate and split the remaining large items in phase 5. |
 | C6 | After phase 5 | Can a game run day after day? What is left before real players could use it? |
 | C7 | After phase 6 | Close out: review what remains, and retire this plan or write the next one. |
 
@@ -190,19 +228,32 @@ the phase.
 Each item names its legacy source and size, the Go package it becomes, and
 the test that says it is done.
 
-### Phase 0: Recover the data — done
+### Phase 0: Recover the data
 
 - [x] 0.1 SQL Server 2000 backup reader and export (`legacy/mssql2000`,
   `legacy/bakdump`).
 - [x] 0.2 Export the 2008 game database to `data/myr_nm_2008.sqlite`.
+- [ ] 0.3 **Export keys, indexes, and `Myr_NM1.BAK`.** Extend `bakdump` to
+  decode `sysindexes` and `sysreferences` into `legacy_indexes` and
+  `legacy_foreign_keys`, re-export `data/myr_nm_2008.sqlite` with that
+  metadata, and export `channing/mysproj/Myr_NM1.BAK` to
+  `data/myr_nm1_2004.sqlite`. *Done when:* both exports contain
+  `legacy_indexes` and `legacy_foreign_keys` with 0 decode errors and match
+  SQL Server's primary keys, unique indexes, and foreign keys.
 
 ### Phase 1: Data foundation
 
-- [ ] 1.1 **Schema generator** (`legacy/schemagen`). Reads `legacy_columns` and
-  writes framework migrations for all 334 tables, with the name mapping from
-  decision 1. Building it as a tool, not by hand, follows TOOLING.md and makes
-  it cheap to regenerate. *Done when:* `laravel migrate` builds the schema and
-  every exported column has a home.
+- [ ] 1.1 **Schema generator** (`legacy/schemagen`). Reads `legacy_columns`,
+  `legacy_indexes`, and `legacy_foreign_keys` (from 0.3) and writes
+  framework migrations for all 333 game tables, with the name mapping from
+  decision 1 and `game_id` scoping from decision 6. Skip `dtproperties` and
+  `legacy_*` metadata tables, and handle the one prefix-stripping collision
+  (`tfix_setup_soldier_experience_level` vs.
+  `trel_setup_soldier_experience_level`). Building it as a tool, not by
+  hand, follows TOOLING.md and makes it cheap to regenerate. *Done when:*
+  `laravel migrate` builds the schema, every exported game column has a
+  home, and every table has its primary key, `game_id` scoping, and key
+  indexes.
 - [ ] 1.2 **Reference data.** Seeders for the 95 `tfix_` tables and the
   `trel_setup_*` tables, loaded from the export. *Done when:* `game/orders`
   builds its catalog from the application database instead of from the
@@ -223,37 +274,57 @@ the test that says it is done.
   start from its scenario, and every game-10 position the compiler needs is
   present.
 - [ ] 1.6 **Mail export.** Export `Myr_Mail.BAK`, for archived moves and their
-  replies.
-- [ ] 1.7 **Models** for the tables the next phases touch first: characters,
-  groups, habitations, items, reports, orders. Add others as they are needed.
+  replies. *Done when:* all user tables from `Myr_Mail.BAK` export cleanly
+  to `data/` and are checked for additional archived moves.
+- [ ] 1.7 **Models & auth foundation** for the tables the next phases touch
+  first: characters, groups, habitations, items, reports, orders, plus
+  user login and position-ownership authorization policies (linking users to
+  accounts and positions from 1.5). Add other models as they are needed.
+  *Done when:* feature tests confirm a logged-in user can access only their
+  own positions and model CRUD works against the migrated SQLite schema.
 
 ### Phase 2: Shared foundations
+
+Keep items 2.2–2.4 scoped to the minimal subset needed by Phase 3 (Reports)
+and Phase 4 (Orders); pull the rest of `mstd_*` on demand in Phase 5 rather
+than porting all 18,600 lines upfront without tests.
 
 - [ ] 2.1 **Random numbers** (`game/random`): VBA's `Rnd`/`Randomize`, and the
   dice and distribution helpers in `mstd_math` (1,851). *Done when:*
   sequences match VBA's for known seeds. If they cannot be made to match,
   stop: hold the design talk from decision 4 before going on.
-- [ ] 2.2 **Text** (`game/text`): `mstd_string_and_text` (4,416),
-  `mstd_grammar` (660), `mstd_language` (255). These are the text helpers,
-  articles, plurals and German grammar that reports need.
-- [ ] 2.3 **Game objects** (`game/objects`): `mstd_game_object` (8,536),
-  `mstd_game_object_list` (2,382), `mstd_create_object` (15). Object
-  references such as `c#93011`, and finding and creating objects.
+- [ ] 2.2 **Text** (`game/text`): the subset of `mstd_string_and_text`
+  (4,416), `mstd_grammar` (660), and `mstd_language` (255) that reports and
+  orders need (formatting, articles, plurals, German grammar). *Done when:*
+  unit tests cover English and German grammar/formatting cases verified
+  against archived report strings.
+- [ ] 2.3 **Game objects** (`game/objects`): the lookup, reference parsing
+  (`c#93011`), and display subset of `mstd_game_object` (8,536),
+  `mstd_game_object_list` (2,382), and `mstd_create_object` (15). Defer
+  simulation-only mutation helpers to Phase 5. *Done when:* object
+  references and `GOB_by_Name` lookups resolve accurately against game 10.
 - [ ] 2.4 **Calendar:** the remainder of `mstd_date` (490): seasons, daytime,
-  and the current game date.
+  and the current game date. *Done when:* unit tests match legacy date,
+  season, and daytime calculations for game 10.
 
 ### Phase 3: Reports
 
-Ported before the simulation, because the snapshot's reports check them.
+Ported before the simulation, because the archived Nov 21, 2004 report zip
+(`Mys-Spiel010-Runde039.zip`) checks them against `data/myr_nm_2008.sqlite`.
+Expect this phase to pull forward read/describe helpers from `mstd_*`
+modules budgeted in Phase 5; note any map/chart sections deferred to 5.12.
 
 - [ ] 3.1 **Report generation** (`game/reports`):
   `morg_player_report_generate_all` (3,260), `morg_player_report_std` (304),
   `mstd_report` (1,369), and the descriptions in `mstd_description` (4,055).
   Check whether the top-level `morg_player_report` (1,790) is still used.
-  *Done when:* generating from the 2008 snapshot reproduces the 329 reports
-  in `tdta_report`, in both languages.
-- [ ] 3.2 **Report delivery:** an Inertia page showing a position's reports,
-  and mail sending reports to players.
+  *Done when:* generating `Pos0005`'s report from the Nov 21, 2004 snapshot
+  matches `Mys-Spiel010-Runde039.zip` (`.mdb` tables / text) in both
+  languages, with any intentional differences documented.
+- [ ] 3.2 **Report delivery:** an authenticated Inertia page showing a
+  player's position reports, and mail sending reports to players. *Done
+  when:* feature tests verify position authorization, report rendering, and
+  queued mail via `mailtest`.
 
 ### Phase 4: Orders end to end
 
@@ -261,12 +332,19 @@ Ported before the simulation, because the snapshot's reports check them.
 - [ ] 4.2 **Per-order parameter checks**: the compile branches of the 72
   `myr_*` routines in `morg_player_order_code` (10,523, shared with 4.6).
   Extract the repeated `Check_Parameters_Correctness`/`GOB_by_Name` patterns
-  with a generator, and port the roughly 10 variadic ones by hand.
+  with a generator, and port the roughly 10 variadic ones by hand. *Done
+  when:* all archived moves in `Moves_Archive` compile with expected
+  diagnostics and parameter errors match legacy checks.
 - [ ] 4.3 **Header verification and billing** (`morg_player_accounting`, 602):
   `Account_Can_Play_Position`, `Check_Account_during_Compilation`,
   `Is_Free_Move` and `Bill_Position`, plus compiling a move later. Needs 1.5.
+  Decide how web-authenticated submissions bypass or map legacy plaintext
+  header passwords. *Done when:* feature tests cover valid/invalid headers,
+  free vs. billed moves, and postponed compilation.
 - [ ] 4.4 **Storing orders.** Write `Scheduled` orders to the table that
-  replaces `tdta_order_to_be_executed`, and store compilation reports.
+  replaces `tdta_order_to_be_executed`, and store compilation reports. *Done
+  when:* compiling a move persists the scheduled orders and compilation
+  report in the application database.
 - [ ] 4.5 **Submitting orders**: port the Moves page
   (`mysticora.com/moves`, PHP, 1,113; its `doku.txt` describes the flow) to
   Inertia (decision 3). The legacy page let a player build each order from a
@@ -274,15 +352,17 @@ Ported before the simulation, because the snapshot's reports check them.
   parameters. The parameter names come from
   `trel_order_x_order_parameter`. Keep that form, and also accept pasted
   move-file text. Both go through the compiler, and the player sees the
-  compilation report. *Done when:* a player can build, compile and submit a
-  move in either language.
+  compilation report. *Done when:* an authenticated player can build,
+  compile and submit a move for their own position in either language.
 - [ ] 4.6 **Order execution** (`morg_player_order_execution`, 2,330; runtime
   branches of `morg_player_order_code` and
-  `morg_player_expression_code`, 900). Run each day's orders in order,
+  `morg_player_expression_code`, 900). Build the parser/evaluator for the
+  compiler's canonical condition/order syntax (replacing VBA `Eval()`, see
+  [order-compiler.md](order-compiler.md)), run each day's orders in order,
   evaluate conditions, apply retries and repeats, and dispatch to the action
   routines. Check whether `morg_player_order_execution2` (1,620) is live.
-  *Done when:* orders that call ported actions run, and the rest are
-  reported as not yet available.
+  *Done when:* orders that call ported actions run, conditions evaluate
+  correctly, and unported orders are reported as not yet available.
 
 ### Phase 5: The simulation day
 
@@ -292,9 +372,19 @@ beginning-of-day resets, execute orders, end-of-day checks, generate reports,
 log the move. Port it as a framework workflow, with one step per stage, so a
 failed day can be resumed.
 
+Each slice in 5.2–5.12 is *done when* its ported orders and passive daily
+rules pass targeted Go tests against the migrated game-10 state (and any
+relevant `tdta_simulation_log` entries). Large items (5.2, 5.3, 5.4, 5.7,
+5.11) will be split into smaller slices at checkpoints C4 and C5.
+
 - [ ] 5.1 **Cycle skeleton**: `msim_main` as a workflow and a scheduled
   command, plus `msim_day_begin` (1,012), `msim_day_end` (3,301) and
-  `mstd_current_game_status` (408).
+  `mstd_current_game_status` (408). Include SQLite operational safety: WAL
+  mode, pre-day SQLite backup (replacing `mod_database_backup`), and locking
+  a game during its tick so concurrent web order submissions cannot mutate
+  state mid-day. *Done when:* stepping the Nov 21, 2004 snapshot forward one
+  quiet day matches `Mys-Spiel010-Runde040.zip` (Nov 22, 2004) for ported
+  daily steps.
 - [ ] 5.2 **Characters**: `mstd_character` (10,133),
   `mstd_character_constants` (388), `mstd_generic_character` (74),
   `mstd_advancement` (228), `mstd_character_actions` (1,274),
@@ -394,14 +484,14 @@ them.
 
 | Phase | Items | Done | VBA left | PHP left |
 |---|---:|---:|---:|---:|
-| 0 Recover the data | 2 | 2 | 0 | 0 |
+| 0 Recover the data | 3 | 2 | 0 | 0 |
 | 1 Data foundation | 7 | 0 | (schema and data) | (schema and data) |
 | 2 Shared foundations | 4 | 0 | 18,600 | 0 |
 | 3 Reports | 2 | 0 | 9,000 | 0 |
 | 4 Orders end to end | 6 | 1 | 16,000 | 1,100 |
 | 5 Simulation day | 12 | 0 | 123,700 | 0 |
 | 6 Running games | 6 | 0 | 10,100 | 20,100 |
-| **Total** | 39 | 3 | ~177,000 | ~21,200 |
+| **Total** | 40 | 3 | ~177,000 | ~21,200 |
 
 ## Checkpoint log
 
@@ -412,3 +502,5 @@ changed in the plan.
 |---|---|---|---|
 | 2026-12-15 | Plan written | Decisions 1–5 made | Decisions recorded; checkpoints C1–C7 added |
 | 2026-12-15 | Extra: PHP review | The plan covered only the VBA. The PHP web side (about 21,000 lines worth porting) has its own business logic in the Setup System, and a Moves page for building orders on the web. `myr_setup.sql` holds game, scenario, account and position data that was thought lost. | Added the PHP inventory; new item 1.4 (setup data import), and 1.5 reworked to start from it; 4.5 ports the Moves page; new item 6.3 (Setup System); 6.6 covers the main site, FAQ and bug tracker; forum and PHP plumbing added to "not ported"; PHP column in the burndown |
+| 2026-12-15 | Extra: Plan & archive date review | `myr_nm_2008.sqlite` is frozen at Nov 21, 2004 (day 171, 0 queued orders); `tdta_report` holds 329 historical 2000–2003 snippets, not full turn reports; `Pos0005/Reports_Archive` has Nov 21 (`Runde039`) and Nov 22 (`Runde040`), giving a report oracle and a quiet-day step oracle, while `Moves_Archive` stops Nov 9, 2004. `legacy_columns` lacks PKs/indexes; `dtproperties` is the 334th table; `tfix_`/`trel_setup_soldier_experience_level` collide on prefix strip; `tkey_*` lacks `fi_game`. | Updated Phase 3 oracle to `Runde039.zip` and 5.1 oracle to `Runde040.zip`; added open Decision 6 (multi-game layout); added PK/index & collision requirements to 1.1; added auth/policies to 1.7; scoped Phase 2 to on-demand subset; added *done when* criteria across Phases 1–5; noted canonical expression evaluator in 4.6 and SQLite tick safety in 5.1 |
+| 2026-12-15 | Extra: Backup inspection & Decision 6 | `Myr_NM1.BAK` (Jan 28, 2004) is the live game DB (640 compiled orders, 7,486 reports, 6,089 explored areas, 6,744 + 2,294 simulation logs, 0 errors); `Myr_Mail.BAK` reads with 0 errors; `sysindexes` and `sysreferences` are directly readable in the `.BAK` files. | Settled Decision 6 (single SQLite DB with `game_id`); added item 0.3 to export `legacy_indexes`/`legacy_foreign_keys` and `Myr_NM1.BAK`; updated 1.1 to consume them |
