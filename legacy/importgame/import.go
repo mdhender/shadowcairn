@@ -10,25 +10,27 @@ import (
 )
 
 type importStats struct {
-	Tables int
-	Rows   int64
-	Counts map[string]int64
+	Tables          int
+	Rows            int64
+	Counts          map[string]int64
+	SyncedModuleDay int64
 }
 
 type execQuerier interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 	PrepareContext(ctx context.Context, query string) (*sql.Stmt, error)
 }
 
-func importGame(ctx context.Context, src *sql.DB, dst *sql.DB, gameID int64) (importStats, error) {
+func importGame(ctx context.Context, src *sql.DB, dst *sql.DB, gameID int64, syncDate bool) (importStats, error) {
 	tx, err := dst.BeginTx(ctx, nil)
 	if err != nil {
 		return importStats{}, err
 	}
 	defer tx.Rollback()
 
-	stats, err := importGameTx(ctx, src, tx, gameID)
+	stats, err := importGameTx(ctx, src, tx, gameID, syncDate)
 	if err != nil {
 		return stats, err
 	}
@@ -38,7 +40,7 @@ func importGame(ctx context.Context, src *sql.DB, dst *sql.DB, gameID int64) (im
 	return stats, nil
 }
 
-func importGameTx(ctx context.Context, src *sql.DB, dst execQuerier, gameID int64) (importStats, error) {
+func importGameTx(ctx context.Context, src *sql.DB, dst execQuerier, gameID int64, syncDate bool) (importStats, error) {
 	mapping := schema.Load()
 	srcTables, err := existingTables(ctx, src)
 	if err != nil {
@@ -62,7 +64,34 @@ func importGameTx(ctx context.Context, src *sql.DB, dst execQuerier, gameID int6
 		stats.Rows += n
 		stats.Counts[t.Name] = n
 	}
+
+	if syncDate {
+		day, err := syncCurrentModuleDate(ctx, dst, gameID)
+		if err != nil {
+			return stats, fmt.Errorf("sync games.current_module_date: %w", err)
+		}
+		stats.SyncedModuleDay = day
+	}
 	return stats, nil
+}
+
+func syncCurrentModuleDate(ctx context.Context, dst execQuerier, gameID int64) (int64, error) {
+	var maxDay sql.NullInt64
+	if err := dst.QueryRowContext(ctx, `SELECT MAX(module_day) FROM simulation_logs WHERE game_id = ?`, gameID).Scan(&maxDay); err != nil {
+		return 0, err
+	}
+	if !maxDay.Valid {
+		return 0, nil
+	}
+	res, err := dst.ExecContext(ctx, `UPDATE games SET current_module_date = ? WHERE id = ?`, maxDay.Int64, gameID)
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return 0, nil
+	}
+	return maxDay.Int64, nil
 }
 
 func copyScopedTable(ctx context.Context, src *sql.DB, dst execQuerier, t *schema.Table, gameID int64) (int64, error) {

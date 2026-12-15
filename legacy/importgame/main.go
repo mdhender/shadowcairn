@@ -17,8 +17,9 @@ import (
 
 func main() {
 	gameID := flag.Int64("game", 10, "game ID to import into")
+	syncDate := flag.Bool("sync-date", true, "sync games.current_module_date from max simulation_logs.module_day")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: importgame [-game N] EXPORT.sqlite APP.sqlite")
+		fmt.Fprintln(os.Stderr, "usage: importgame [-game N] [-sync-date=true] EXPORT.sqlite APP.sqlite")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -26,13 +27,13 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if err := run(flag.Arg(0), flag.Arg(1), *gameID); err != nil {
+	if err := run(flag.Arg(0), flag.Arg(1), *gameID, *syncDate); err != nil {
 		fmt.Fprintln(os.Stderr, "importgame:", err)
 		os.Exit(1)
 	}
 }
 
-func run(exportPath, appPath string, gameID int64) error {
+func run(exportPath, appPath string, gameID int64, syncDate bool) error {
 	src, err := sql.Open("sqlite", "file:"+exportPath+"?mode=ro")
 	if err != nil {
 		return fmt.Errorf("open export: %w", err)
@@ -45,10 +46,14 @@ func run(exportPath, appPath string, gameID int64) error {
 	}
 	defer dst.Close()
 
-	stats, err := importGame(context.Background(), src, dst, gameID)
+	stats, err := importGame(context.Background(), src, dst, gameID, syncDate)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("imported game %d: %d tables, %d rows\n", gameID, stats.Tables, stats.Rows)
+	if stats.SyncedModuleDay > 0 {
+		fmt.Printf("imported game %d: %d tables, %d rows (games.current_module_date = %d)\n", gameID, stats.Tables, stats.Rows, stats.SyncedModuleDay)
+	} else {
+		fmt.Printf("imported game %d: %d tables, %d rows\n", gameID, stats.Tables, stats.Rows)
+	}
 	return nil
 }

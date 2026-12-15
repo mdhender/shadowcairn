@@ -28,7 +28,12 @@ func TestImportGame10MatchesExportCounts(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
 
-	stats, err := importGameTx(ctx, src, db.From(ctx), 10)
+	// Seed a games row at day 70 (as in myr_setup.sql) to verify -sync-date updates it to day 171.
+	if _, err := db.From(ctx).ExecContext(ctx, `INSERT INTO games (id, scenario_id, current_module_date) VALUES (10, 1, 70)`); err != nil {
+		t.Fatalf("seed game 10: %v", err)
+	}
+
+	stats, err := importGameTx(ctx, src, db.From(ctx), 10, true)
 	if err != nil {
 		t.Fatalf("importGameTx: %v", err)
 	}
@@ -37,6 +42,16 @@ func TestImportGame10MatchesExportCounts(t *testing.T) {
 	}
 	if stats.Rows == 0 {
 		t.Fatal("expected non-zero imported rows")
+	}
+	if stats.SyncedModuleDay != 171 {
+		t.Errorf("SyncedModuleDay = %d, want 171", stats.SyncedModuleDay)
+	}
+	var curDay int64
+	if err := db.From(ctx).QueryRowContext(ctx, `SELECT current_module_date FROM games WHERE id = 10`).Scan(&curDay); err != nil {
+		t.Fatal(err)
+	}
+	if curDay != 171 {
+		t.Errorf("games.current_module_date = %d, want 171", curDay)
 	}
 
 	// Verify row counts in the app DB match the export for key tables.
