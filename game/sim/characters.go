@@ -434,6 +434,7 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("CASP", makeCastSpellAction(rng))
 	exec.Register("CAIS", makeCastItemSpellAction(rng))
 	exec.Register("CHRT", ActionChart)
+	exec.Register("SPAC", ActionSpecialAction)
 }
 
 // ActionRest implements myr_REST / msim_character_actions_healing.Rest.

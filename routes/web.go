@@ -10,6 +10,9 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/accounttransactions"
+	"app/handlers/gm"
+	"app/handlers/gmsimulations"
+	"app/handlers/gmtasks"
 	"app/handlers/moves"
 	"app/handlers/registrations"
 	"app/handlers/reportdeliveries"
@@ -39,6 +42,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/moves", moves.Index).Name("moves.index")
 		route.Get("/games/{game}/positions/{position}/moves", moves.Show).Name("moves.show")
 		route.Post("/games/{game}/positions/{position}/moves", moves.Store).Name("moves.store")
+		route.Get("/gm", gm.Index).Name("gm.index")
+		route.Post("/gm/tasks", gmtasks.Store).Name("gm.tasks.store")
+		route.Patch("/gm/games/{game}/tasks/{task}", gmtasks.Update).Name("gm.tasks.update")
+		route.Post("/gm/games/{game}/simulate", gmsimulations.Store).Name("gm.simulations.store")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {
