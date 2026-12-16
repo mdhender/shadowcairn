@@ -188,13 +188,6 @@ tables:
     54:
       set: {ds_advancement_name: magical artifacts}
       reason: Typo "artificats".
-    69:
-      set: {fi_prerequisite_advancement: "68"}
-      reason: >-
-        Advanced close combat weapons names itself as its prerequisite. The
-        advancement it builds on is close combat weapons (68), which the other
-        "advanced" advancements follow (advanced armor making needs armor
-        making). The 2008 engine never reads prerequisites, so no rule changes.
 
   tfix_building_type:
     16:
@@ -306,35 +299,6 @@ tables:
     90102:
       set: {ds_soldier_type_name: Thelarian legionnaires}
       reason: Typo "legionaires".
-    # The weapon columns hold tkey_item ids (msim_character_actions_training and
-    # mstd_item_and_possession_list join them to tkey_item). For these types
-    # they hold tfix_weapon_type ids instead, so the table arms dwarves with
-    # "test item3" and semiprecious gems. Weapon type n is item 100 + n for
-    # types 1 to 109; dragonpike (110) and heinzchen-bow (112) have no item.
-    6507:
-      set: {fi_melee_weapon: "128", fi_secondary_melee_weapon: "129"}
-      reason: Weapon type ids 28 and 29 (dwarven war axe and war hammer) stand where item ids belong.
-    6508:
-      set: {fi_melee_weapon: "128", fi_ranged_weapon: "121"}
-      reason: Weapon type ids 28 and 21 (dwarven war axe and crossbow) stand where item ids belong.
-    6509:
-      set: {fi_melee_weapon: "126", fi_secondary_melee_weapon: "128", fi_ranged_weapon: "140"}
-      reason: Weapon type ids 26, 28 and 40 (dwarven great axe, dwarven war axe, hand axe) stand where item ids belong.
-    6510:
-      set: {fi_melee_weapon: "0", fi_secondary_melee_weapon: "127", fi_ranged_weapon: "140"}
-      reason: Weapon type ids 110, 27 and 40 (dragonpike, dwarven great hammer, hand axe) stand where item ids belong; there is no dragonpike item.
-    6511:
-      set: {fi_melee_weapon: "140", fi_ranged_weapon: "102"}
-      reason: Weapon type ids 40 and 2 (hand axe and bardiche) stand where item ids belong.
-    7002:
-      set: {fi_clinch_weapon: "145", fi_ranged_weapon: "0"}
-      reason: Weapon type ids 45 and 112 (knife and heinzchen-bow) stand where item ids belong; there is no heinzchen-bow item.
-    11000:
-      set: {fi_mutation: "11", fi_melee_weapon: "110"}
-      reason: >-
-        The Schreckenskaarst skeletons have mutation 1, "test mutant", where every other skeleton type has
-        mutation 11, skeleton; and their melee weapon is weapon type id 10 (broad axe), which as an item id
-        is "magic test item".
 
   tkey_item:
     53:

@@ -214,6 +214,12 @@ The [game world]({{< relref "/handbook/explanation/the-game-world.md#peoples-fai
 - Civilizations are the ones the table links the advancement to.
   Every people of a civilization in bold has the advancement; the engine ignores the other links.
 
+{{< callout type="info" >}}
+The 2008 data lists **advanced close combat weapons** as its own prerequisite alongside iron working.
+The likely prerequisite is **close combat weapons**, just as advanced armor making lists armor making.
+This apparent error has no effect because the engine ignores prerequisites.
+{{< /callout >}}
+
 | Advancement | German | Requires | Enables | Description and effects | Civilizations |
 |---|---|---|---|---|---|
 `)

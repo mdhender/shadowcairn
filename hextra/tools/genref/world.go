@@ -153,6 +153,31 @@ The [armies and war]({{< relref "/handbook/explanation/armies-and-war.md#soldier
 - Ferocity, discipline, endurance and loyalty are ratings on which most soldier types have 3.
 - Daily pay is in shillings per soldier.
 
+<!-- source: tkey_soldier_type 6507–6511, 7002 and 11000; tkey_item; tfix_weapon_type; tkey_mutation; msim_character_actions_training and mstd_item_and_possession_list (VBA) -->
+
+{{< callout type="info" >}}
+The category tables show the items the 2008 engine looked up, including test items and gems.
+Seven soldier types appear to use weapon type numbers where the engine expects item numbers.
+For example, item 21 is semiprecious gems, while weapon type 21 is a crossbow.
+The Schreckenskaarst skeletons also have the mutation “test mutant” where other skeletons have “skeleton”.
+{{< /callout >}}
+
+{{% details title="Likely intended equipment for the seven soldier types" %}}
+
+| Soldier type | Equipment inferred from weapon types |
+|---|---|
+| North Dwarven axefighters | dwarven war axe, dwarven war hammer |
+| North Dwarven crossbowmen | dwarven war axe, crossbow |
+| rocksmashers | dwarven great axe, dwarven war axe, hand axe |
+| dragonslayers | dragonpike, dwarven great hammer, hand axe |
+| battle engineers | hand axe, bardiche |
+| Heinzchen Militia | knife, heinzchen-bow |
+| Schreckenskaarst skeletons | broad axe |
+
+The 2008 game lists the dragonpike and heinzchen-bow as weapon types but has no corresponding items.
+
+{{% /details %}}
+
 `)
 	byCat := map[int64][]row{}
 	for _, r := range sortByName(types.rows, "ds_soldier_type_name") {
