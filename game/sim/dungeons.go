@@ -97,6 +97,9 @@ func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Dungeon, ID: dungeonID}, exploreDungeonCheck, StatusCheck{}); !ok {
+			return res
+		}
 
 		dng, err := LoadDungeon(ctx, db, gameID, dungeonID)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -135,7 +138,7 @@ func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
 			if err != nil && !errors.Is(err, sql.ErrNoRows) {
 				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 			}
-			if err != nil || c.CurrentHealth <= 0 {
+			if err != nil {
 				return orders.ActionResult{Status: orders.StatusUserError, Message: "explorer unavailable"}
 			}
 			perception = c.Perception

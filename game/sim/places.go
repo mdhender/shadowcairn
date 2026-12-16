@@ -150,6 +150,9 @@ func ActionEnterHabitation(ctx context.Context, env *orders.ExecEnv, args []orde
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Habitation, ID: habID}, habitationCheck, StatusCheck{}); !ok {
+		return res
+	}
 
 	hab, err := LoadHabitation(ctx, db, gameID, habID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -241,6 +244,9 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, habitationCheck, StatusCheck{}); !ok {
+		return res
+	}
 
 	switch objType {
 	case int(objects.Character):
@@ -326,6 +332,9 @@ func ActionEnterBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Building, ID: bldID}, enterBuildingCheck, StatusCheck{}); !ok {
+		return res
 	}
 
 	bld, err := LoadBuilding(ctx, db, gameID, bldID)
@@ -449,6 +458,9 @@ func ActionExitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders.
 	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, exitBuildingCheck, StatusCheck{}); !ok {
+		return res
 	}
 
 	switch objType {

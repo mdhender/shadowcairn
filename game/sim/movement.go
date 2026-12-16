@@ -44,6 +44,9 @@ func ActionMove(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, movementCheck, StatusCheck{}); !ok {
+		return res
+	}
 
 	dirs, err := ParseDirections(args[idx+1].String())
 	if err != nil {
@@ -148,6 +151,9 @@ func ActionMoveTo(ctx context.Context, env *orders.ExecEnv, args []orders.Value)
 	}
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, movementCheck, StatusCheck{}); !ok {
+		return res
 	}
 
 	useRoads := true
