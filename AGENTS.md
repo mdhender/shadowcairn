@@ -27,6 +27,10 @@ Read Channing Jones's original code from the sanitized reference repository `../
 
 mysticora holds no data. Read table rows, including the `tfix_*` rules tables, from the recovered databases in `data/*.sqlite`. Use the raw, gitignored `channing/` archive only for the rest of what mysticora drops: `.BAK` backups, rules and design documents (`.doc`, `.rtf`, `.pdf`), move and report archives, and the FAQ. Never copy files from `channing/` or `data/` into this repository; they hold personal and financial data.
 
+### Building Channing's intended game
+
+Build the game Channing was working towards, not a copy of what his code did. The VBA, game logs and archived reports show what he implemented, which was sometimes incomplete or incorrect. His notes, design documents, rules and handbook show what he intended, sometimes a different direction. Follow the implementation where the two agree. Where the evidence clearly shows a different intent, follow the intent without asking: mark the code `// INTENT:` with the source, cite it in the test, and add the divergence to the list on [issue #24](https://github.com/mdhender/shadowcairn/issues/24). Where the evidence is unclear, ask the owner on an issue instead of guessing. Mark simplifications and deferrals `// SIMPLIFIED:` and list them there too.
+
 ## Commands
 
 - Run tests: `go test ./...` (filter by name, e.g. `go test ./tests/feature -run Posts`)
