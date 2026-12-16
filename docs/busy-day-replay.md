@@ -10,7 +10,7 @@ go test ./legacy/importgame -run TestBusyDayReplay -count=1 -v
 ```
 
 The test needs the gitignored `data/myr_nm1_2004.sqlite`, `data/myr_nm_2008.sqlite`, `data/myr_setup.sqlite` and `channing/mysproj/Games/Game010/Positions`, and skips when any is missing or under `-short`.
-It takes about 20 seconds.
+It takes about 35 seconds.
 
 A discrepancy count above its baseline in [`testdata/busy_day_baseline.json`](../legacy/importgame/testdata/busy_day_baseline.json) fails the test as a regression.
 A count below it is logged as an improvement.
@@ -31,6 +31,7 @@ The test builds day 141's starting state as follows:
 4. It rewrites order and condition lines from legacy's stored form to the port's. It strips Channing's `myr_` prefix and turns legacy's single-quoted strings, which use `''` for a quote, into double-quoted ones. Without that, the port's parser reads `'c#93012'` as unquoted text, quotes included.
 5. It resets every order except the 124 revoked ones to pending. The archived statuses are what legacy recorded the last time each order ran, on days 0–140.
 6. It sets the game to resume after day 140 and runs one `sim.RunDay` with seed 1, the seed legacy logged on day 140, without backups and with reports.
+7. Before each action, it gives the replayed positions' characters and soldier units back the time they had after day begin. Legacy ran most executors' orders one to three a day, at most 17. The replay puts up to 57 on one executor's single day, so without the reset most orders after an executor's first few end in "not enough time" whatever the port's rules do. Health, places and group membership are not reset, so orders still affect one another through the world.
 
 ## Sources of difference
 
@@ -38,27 +39,28 @@ The replay is deterministic: the seed, the clock and the order of execution are 
 Its results still differ from legacy for reasons that are not port bugs:
 
 - Each order runs against the world as it stood after day 140, not the world of the day legacy ran it.
-- Every order runs on the same day, so orders compete for time and objects that legacy spread over many days.
+- Every order runs on the same day, so orders compete for objects that legacy spread over many days. For example, an attack can kill a character before its own later orders run.
+- Each order gets a fresh day's time, so the port runs orders that legacy may have failed for lack of time. The archive does not record which user error legacy gave, and legacy writes no report line for "not enough time".
 - The rules tables come from 2008, not 2004.
 - Positions 2 and 16 have no setup details beyond their ID.
 
 ## Baseline
 
-Day 141 examines 514 orders, executes 495 and skips 19 on their condition, with no unported actions and no simulation log errors.
-252 orders end with their legacy status and 124 revoked orders stay unrun.
-The other 259 differ:
+Day 141 examines 514 orders, executes 498 and skips 16 on their condition, with no unported actions and no simulation log errors.
+240 orders end with their legacy status and 123 revoked orders stay unrun.
+The other 272 differ:
 
 | Difference | Orders |
 | --- | ---: |
-| Legacy ran the order; the port ends in a user error | 141 |
-| Legacy ended in a user error; the port runs the order | 62 |
-| Both ran it, with a different degree of success | 40 |
-| The port revokes the order before it runs | 15 |
+| Legacy ran the order; the port ends in a user or system error | 69 |
+| Legacy ended in a user error; the port runs the order | 117 |
+| Both ran it, with a different degree of success | 72 |
+| The port revokes the order before it runs | 13 |
 | The port leaves the order pending | 1 |
 
-Most of the port's user errors come from replaying every order on one day.
-169 of its 279 user and system errors are "not enough time", because orders that legacy ran on different days now share one day's time.
-Another 71 reject an executor or target, or, for `CHAT`, find no one to talk to because the speaker stands in the open.
-In the cases checked, the name matches nothing in the 2004 data, which suggests a renamed or removed object, or the order leaves blank an argument the port's action requires.
+The port gives 153 user and system errors.
+73 reject an executor or target, or, for `CHAT`, find no one to talk to.
+31 are "not enough time" from five executors: a character killed by its own group's attack earlier in the day, a group emptied by an earlier order, two groups that are already empty in the 2004 data, and a group whose characters are already dead.
+The last three show a port gap: legacy `Get_GOBs_Time_Left` counts every character in a group and its subgroups, living or dead, plus their soldier units, and gives an empty group one second, while the port counts only the group's own living characters.
 
 Rerun the replay at checkpoints P2–P5 and record what changed on [#48](https://github.com/mdhender/shadowcairn/issues/48).

@@ -19,6 +19,7 @@ import (
 
 	"app/database/seeders"
 	"app/game/orders"
+	"app/game/random"
 	"app/game/sim"
 	"app/tests"
 )
@@ -94,10 +95,11 @@ func TestBusyDayReplay(t *testing.T) {
 	prepareBusyDay(t, ctx, dst)
 
 	res, err := sim.RunDay(ctx, dst, sim.CycleOptions{
-		GameID:       busyDayGame,
-		SeedOverride: busyDaySeed,
-		SkipBackup:   true,
-		Now:          time.Date(2003, time.December, 16, 0, 0, 0, 0, time.UTC),
+		GameID:          busyDayGame,
+		SeedOverride:    busyDaySeed,
+		SkipBackup:      true,
+		Now:             time.Date(2003, time.December, 16, 0, 0, 0, 0, time.UTC),
+		RegisterActions: freshTimePerOrder(t, ctx),
 	})
 	if err != nil {
 		t.Fatalf("RunDay: %v", err)
@@ -116,6 +118,72 @@ func TestBusyDayReplay(t *testing.T) {
 		return
 	}
 	compareBaseline(t, got, readBaseline(t))
+}
+
+// The characters and soldier units that the replayed positions order, directly
+// or through a group they lead.
+const orderedTimeQueries = `
+	SELECT 'characters', id, COALESCE(time_left, 0) FROM characters
+	WHERE game_id = 10 AND (
+	      ordering_game_position IN (SELECT position_id FROM scheduled_orders WHERE game_id = 10)
+	   OR group_id IN (SELECT id FROM groups WHERE game_id = 10
+	                   AND ordering_game_position IN (SELECT position_id FROM scheduled_orders WHERE game_id = 10)))
+	UNION ALL
+	SELECT 'soldier_units', id, COALESCE(time_left, 0) FROM soldier_units
+	WHERE game_id = 10 AND group_id IN (SELECT id FROM groups WHERE game_id = 10
+	                   AND ordering_game_position IN (SELECT position_id FROM scheduled_orders WHERE game_id = 10))`
+
+type timeKey struct {
+	table string
+	id    int64
+}
+
+// freshTimePerOrder registers the day's actions so that each order starts with
+// the time its characters and soldier units had after day begin. Legacy ran
+// the archived orders over 140 days, most executors one to three a day, while
+// the replay runs them all on one day, giving one group 57 orders. Without the
+// reset, executors run out of time after their first few orders, and that
+// hides how the port judges each order.
+func freshTimePerOrder(t *testing.T, ctx context.Context) func(*orders.Executor) {
+	return func(exec *orders.Executor) {
+		sim.RegisterAllActions(exec, random.New())
+		start := readOrderedTime(t, ctx, exec.DB)
+		for code, act := range exec.Actions {
+			exec.Actions[code] = func(ctx context.Context, env *orders.ExecEnv, args []orders.Value) orders.ActionResult {
+				for k, now := range readOrderedTime(t, ctx, env.Executor.DB) {
+					if was, ok := start[k]; ok && was != now {
+						if _, err := env.Executor.DB.ExecContext(ctx,
+							fmt.Sprintf(`UPDATE %s SET time_left = ? WHERE game_id = 10 AND id = ?`, k.table), was, k.id); err != nil {
+							return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+						}
+					}
+				}
+				return act(ctx, env, args)
+			}
+		}
+	}
+}
+
+func readOrderedTime(t *testing.T, ctx context.Context, q orders.DBExecer) map[timeKey]float64 {
+	t.Helper()
+	rows, err := q.QueryContext(ctx, orderedTimeQueries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	out := map[timeKey]float64{}
+	for rows.Next() {
+		var k timeKey
+		var v float64
+		if err := rows.Scan(&k.table, &k.id, &v); err != nil {
+			t.Fatal(err)
+		}
+		out[k] = v
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
 
 // prepareBusyDay turns the archived end-of-day-140 state into the start of
