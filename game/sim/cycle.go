@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -51,7 +53,7 @@ type CycleResult struct {
 // acquires the game lock, enables WAL mode, advances current_module_date if the
 // previous day finished, takes a pre-day SQLite backup, and selects/stores the
 // daily RNG seed.
-func StepPrepare(ctx context.Context, db DB, opts CycleOptions) (PrepareResult, error) {
+func StepPrepare(ctx context.Context, db DB, opts CycleOptions) (_ PrepareResult, err error) {
 	now := opts.Now
 	if now.IsZero() {
 		now = time.Now()
@@ -63,10 +65,14 @@ func StepPrepare(ctx context.Context, db DB, opts CycleOptions) (PrepareResult, 
 	if err := AcquireGameLock(ctx, db, opts.GameID, now); err != nil {
 		return PrepareResult{}, err
 	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, ReleaseGameLock(ctx, db, opts.GameID))
+		}
+	}()
 
 	st, err := LoadGameStatus(ctx, db, opts.GameID)
 	if err != nil {
-		_ = ReleaseGameLock(ctx, db, opts.GameID)
 		return PrepareResult{}, err
 	}
 
@@ -82,7 +88,6 @@ func StepPrepare(ctx context.Context, db DB, opts CycleOptions) (PrepareResult, 
 		SET current_module_date = ?, current_module_date_updated = 0
 		WHERE id = ?
 	`, nextDate, opts.GameID); err != nil {
-		_ = ReleaseGameLock(ctx, db, opts.GameID)
 		return PrepareResult{}, fmt.Errorf("advance module date: %w", err)
 	}
 
@@ -90,10 +95,11 @@ func StepPrepare(ctx context.Context, db DB, opts CycleOptions) (PrepareResult, 
 	if !opts.SkipBackup && opts.BackupDir != "" {
 		backupPath = filepath.Join(opts.BackupDir, fmt.Sprintf("game_%03d_day_%05d.sqlite", opts.GameID, nextDate-1))
 		if err := BackupDatabase(ctx, db, backupPath); err != nil {
-			_ = ReleaseGameLock(ctx, db, opts.GameID)
 			return PrepareResult{}, err
 		}
-		_ = LogRemark(ctx, db, opts.GameID, nextDate, "Copied database backup to: "+backupPath, "sim: StepPrepare", now)
+		if err := LogRemark(ctx, db, opts.GameID, nextDate, "Copied database backup to: "+backupPath, "sim: StepPrepare", now); err != nil {
+			return PrepareResult{}, err
+		}
 	}
 
 	seed := st.RandomSeedUsed
@@ -104,13 +110,14 @@ func StepPrepare(ctx context.Context, db DB, opts CycleOptions) (PrepareResult, 
 		seed = (now.UnixMilli() % 8640000) + 1
 	}
 	if _, err := db.ExecContext(ctx, `UPDATE games SET random_seed_used = ? WHERE id = ?`, seed, opts.GameID); err != nil {
-		_ = ReleaseGameLock(ctx, db, opts.GameID)
 		return PrepareResult{}, fmt.Errorf("save random seed: %w", err)
 	}
 
-	_ = LogRemark(ctx, db, opts.GameID, nextDate,
+	if err := LogRemark(ctx, db, opts.GameID, nextDate,
 		fmt.Sprintf("Starting simulation cycle for module date #%d (seed %d)", nextDate, seed),
-		"sim: StepPrepare", now)
+		"sim: StepPrepare", now); err != nil {
+		return PrepareResult{}, err
+	}
 
 	return PrepareResult{
 		ModuleDate: nextDate,
@@ -145,12 +152,14 @@ func StepCompilePostponed(ctx context.Context, db DB, gameID int64, moduleDate i
 	for rows.Next() {
 		var s pendingSub
 		if err := rows.Scan(&s.id, &s.positionID, &s.accountID, &s.rawMove); err != nil {
-			rows.Close()
+			rows.Close() // the scan error is the one to report
 			return 0, err
 		}
 		subs = append(subs, s)
 	}
-	rows.Close()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return 0, err
+	}
 	if len(subs) == 0 {
 		return 0, nil
 	}
@@ -170,20 +179,27 @@ func StepCompilePostponed(ctx context.Context, db DB, gameID int64, moduleDate i
 		var altLang int
 		var defRetries int
 		var defUrgency int
-		_ = db.QueryRowContext(ctx, `
+		err := db.QueryRowContext(ctx, `
 			SELECT COALESCE(alternative_language, 0), COALESCE(default_retries, 3), COALESCE(default_order_urgency, 0)
 			FROM positions WHERE game_id = ? AND id = ?
 		`, gameID, s.positionID).Scan(&altLang, &defRetries, &defUrgency)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return compiledCount, fmt.Errorf("load position %d: %w", s.positionID, err)
+		}
 
-		mv, err := cat.ReadMove(s.rawMove)
-		if err != nil {
-			_, _ = db.ExecContext(ctx, `
+		mv, readErr := cat.ReadMove(s.rawMove)
+		if readErr != nil {
+			if _, err := db.ExecContext(ctx, `
 				UPDATE move_submissions SET status = 'rejected', rejection_reason = ? WHERE id = ?
-			`, err.Error(), s.id)
+			`, readErr.Error(), s.id); err != nil {
+				return compiledCount, fmt.Errorf("reject move submission %d: %w", s.id, err)
+			}
 			continue
 		}
 		var nextOrderID int
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM scheduled_orders WHERE game_id = ?`, gameID).Scan(&nextOrderID)
+		if err := db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM scheduled_orders WHERE game_id = ?`, gameID).Scan(&nextOrderID); err != nil {
+			return compiledCount, fmt.Errorf("next scheduled order id: %w", err)
+		}
 
 		res := comp.Compile(mv, orders.Position{
 			German:       altLang != 0,
@@ -194,7 +210,7 @@ func StepCompilePostponed(ctx context.Context, db DB, gameID int64, moduleDate i
 		})
 
 		for _, ord := range res.Orders {
-			_, _ = db.ExecContext(ctx, `
+			if _, err := db.ExecContext(ctx, `
 				INSERT INTO scheduled_orders (
 					game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
 					module_day, retries_left, repeats_left, default_urgency,
@@ -202,20 +218,24 @@ func StepCompilePostponed(ctx context.Context, db DB, gameID int64, moduleDate i
 					failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
 				) VALUES (?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, 0, ?, 0, 0, 0, 0)
 			`, gameID, ord.ID, s.positionID, ord.Code, ord.Day, ord.Retries, ord.Repeats,
-				boolToInt(ord.Urgent), ord.Condition, ord.Order, ord.FirstRuntimeParam)
+				boolToInt(ord.Urgent), ord.Condition, ord.Order, ord.FirstRuntimeParam); err != nil {
+				return compiledCount, fmt.Errorf("schedule order %d from move submission %d: %w", ord.ID, s.id, err)
+			}
 		}
 
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE move_submissions
 			SET status = 'compiled', compiled_on_day = ?, order_count = ?, syntax_errors = ?,
 			    report_english = ?, report_german = ?
 			WHERE id = ?
-		`, moduleDate, res.OrderCount, res.SyntaxErrors, joinOrderReport(res.Report, false), joinOrderReport(res.Report, true), s.id)
+		`, moduleDate, res.OrderCount, res.SyntaxErrors, joinOrderReport(res.Report, false), joinOrderReport(res.Report, true), s.id); err != nil {
+			return compiledCount, fmt.Errorf("mark move submission %d compiled: %w", s.id, err)
+		}
 		compiledCount++
 	}
 
-	_ = LogRemark(ctx, db, gameID, moduleDate, fmt.Sprintf("Compiled %d postponed move submission(s)", compiledCount), "sim: StepCompilePostponed", now)
-	return compiledCount, nil
+	err = LogRemark(ctx, db, gameID, moduleDate, fmt.Sprintf("Compiled %d postponed move submission(s)", compiledCount), "sim: StepCompilePostponed", now)
+	return compiledCount, err
 }
 
 // StepDayBegin runs beginning-of-day resets for the game.
@@ -223,21 +243,22 @@ func StepDayBegin(ctx context.Context, db DB, gameID int64, moduleDate int, now 
 	if now.IsZero() {
 		now = time.Now()
 	}
-	_ = SetSimulationStatus(ctx, db, gameID, StatusParallelDayBegin)
 	cal, err := calendar.LoadForGame(ctx, db, gameID)
 	if err != nil {
 		return DayBeginSummary{}, fmt.Errorf("load calendar: %w", err)
 	}
+	if err := SetSimulationStatus(ctx, db, gameID, StatusParallelDayBegin); err != nil {
+		return DayBeginSummary{}, err
+	}
 	summary, err := DayBegin(ctx, db, gameID, moduleDate, cal)
-	_ = SetSimulationStatus(ctx, db, gameID, StatusRunning)
-	if err != nil {
+	if err := errors.Join(err, SetSimulationStatus(ctx, db, gameID, StatusRunning)); err != nil {
 		return summary, err
 	}
-	_ = LogRemark(ctx, db, gameID, moduleDate,
+	err = LogRemark(ctx, db, gameID, moduleDate,
 		fmt.Sprintf("Beginning-of-day resets complete (%d characters, %d soldier units, %d duties)",
 			summary.CharactersReset, summary.SoldierUnitsReset, summary.DutiesApplied),
 		"sim: StepDayBegin", now)
-	return summary, nil
+	return summary, err
 }
 
 // StepExecuteOrders runs scheduled orders for moduleDate through orders.Executor.
@@ -249,7 +270,9 @@ func StepExecuteOrders(ctx context.Context, db DB, gameID int64, moduleDate int,
 	if err != nil {
 		return orders.DayExecutionSummary{}, fmt.Errorf("load order catalog: %w", err)
 	}
-	_ = SetSimulationStatus(ctx, db, gameID, StatusParallelOrderExec)
+	if err := SetSimulationStatus(ctx, db, gameID, StatusParallelOrderExec); err != nil {
+		return orders.DayExecutionSummary{}, err
+	}
 	exec := orders.NewExecutor(cat, db, gameID, moduleDate)
 	if registerActions != nil {
 		registerActions(exec)
@@ -257,18 +280,17 @@ func StepExecuteOrders(ctx context.Context, db DB, gameID int64, moduleDate int,
 		RegisterAllActions(exec, random.New())
 	}
 	summary, err := exec.ExecuteDay(ctx)
-	_ = SetSimulationStatus(ctx, db, gameID, StatusRunning)
-	if err != nil {
+	if err := errors.Join(err, SetSimulationStatus(ctx, db, gameID, StatusRunning)); err != nil {
 		if summary != nil {
 			return *summary, err
 		}
 		return orders.DayExecutionSummary{}, err
 	}
-	_ = LogRemark(ctx, db, gameID, moduleDate,
+	err = LogRemark(ctx, db, gameID, moduleDate,
 		fmt.Sprintf("Order execution complete (examined=%d, executed=%d, unported=%d)",
 			summary.Examined, summary.Executed, len(summary.Unported)),
 		"sim: StepExecuteOrders", now)
-	return *summary, nil
+	return *summary, err
 }
 
 // StepDayEnd runs end-of-day checks for the game with the deterministic daily RNG seed.
@@ -276,19 +298,20 @@ func StepDayEnd(ctx context.Context, db DB, gameID int64, moduleDate int, seed i
 	if now.IsZero() {
 		now = time.Now()
 	}
-	_ = SetSimulationStatus(ctx, db, gameID, StatusParallelDayEnd)
+	if err := SetSimulationStatus(ctx, db, gameID, StatusParallelDayEnd); err != nil {
+		return DayEndSummary{}, err
+	}
 	rng := random.New()
 	rng.Reset(float64(seed))
 	summary, err := DayEnd(ctx, db, gameID, moduleDate, rng)
-	_ = SetSimulationStatus(ctx, db, gameID, StatusRunning)
-	if err != nil {
+	if err := errors.Join(err, SetSimulationStatus(ctx, db, gameID, StatusRunning)); err != nil {
 		return summary, err
 	}
-	_ = LogRemark(ctx, db, gameID, moduleDate,
+	err = LogRemark(ctx, db, gameID, moduleDate,
 		fmt.Sprintf("End-of-day checks complete (payments=%d, aged=%d, supply=%d, starving=%d)",
 			summary.PaymentsProcessed, summary.CharactersAged, summary.SupplyCharactersChecked, summary.SupplyStarving),
 		"sim: StepDayEnd", now)
-	return summary, nil
+	return summary, err
 }
 
 // StepGenerateReports generates reports for active positions in gameID (or
@@ -323,7 +346,7 @@ func StepGenerateReports(ctx context.Context, db DB, gameID int64, moduleDate in
 		var p posLang
 		var alt int
 		if err := rows.Scan(&p.id, &alt); err != nil {
-			rows.Close()
+			rows.Close() // the scan error is the one to report
 			return 0, err
 		}
 		if len(filter) > 0 && !filter[p.id] {
@@ -332,7 +355,9 @@ func StepGenerateReports(ctx context.Context, db DB, gameID int64, moduleDate in
 		p.german = alt != 0
 		positions = append(positions, p)
 	}
-	rows.Close()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return 0, err
+	}
 
 	generated := 0
 	for _, p := range positions {
@@ -349,10 +374,10 @@ func StepGenerateReports(ctx context.Context, db DB, gameID int64, moduleDate in
 	if err := LogMove(ctx, db, gameID, moduleDate, generated, now); err != nil {
 		return generated, err
 	}
-	_ = LogRemark(ctx, db, gameID, moduleDate,
+	err = LogRemark(ctx, db, gameID, moduleDate,
 		fmt.Sprintf("Generated %d player report(s)", generated),
 		"sim: StepGenerateReports", now)
-	return generated, nil
+	return generated, err
 }
 
 // StepFinalize marks the module date as updated and releases the game lock.
@@ -367,19 +392,17 @@ func StepFinalize(ctx context.Context, db DB, gameID int64, moduleDate int, now 
 	`, StatusIdle, gameID); err != nil {
 		return fmt.Errorf("finalize simulation day: %w", err)
 	}
-	_ = LogRemark(ctx, db, gameID, moduleDate,
+	return LogRemark(ctx, db, gameID, moduleDate,
 		fmt.Sprintf("Simulation cycle for module date #%d finished successfully.", moduleDate),
 		"sim: StepFinalize", now)
-	return nil
 }
 
 // RunDay executes all 7 stages of a single simulation day synchronously.
-func RunDay(ctx context.Context, db DB, opts CycleOptions) (CycleResult, error) {
+func RunDay(ctx context.Context, db DB, opts CycleOptions) (out CycleResult, err error) {
 	now := opts.Now
 	if now.IsZero() {
 		now = time.Now()
 	}
-	var out CycleResult
 	out.GameID = opts.GameID
 
 	prep, err := StepPrepare(ctx, db, opts)
@@ -391,10 +414,9 @@ func RunDay(ctx context.Context, db DB, opts CycleOptions) (CycleResult, error) 
 	out.BackupPath = prep.BackupPath
 
 	// Ensure the game lock is always released if any later step fails.
-	failed := true
 	defer func() {
-		if failed {
-			_ = ReleaseGameLock(ctx, db, opts.GameID)
+		if err != nil {
+			err = errors.Join(err, ReleaseGameLock(ctx, db, opts.GameID))
 		}
 	}()
 
@@ -433,7 +455,6 @@ func RunDay(ctx context.Context, db DB, opts CycleOptions) (CycleResult, error) 
 	if err := StepFinalize(ctx, db, opts.GameID, prep.ModuleDate, now); err != nil {
 		return out, err
 	}
-	failed = false
 	return out, nil
 }
 

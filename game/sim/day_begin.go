@@ -3,6 +3,7 @@ package sim
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -227,7 +228,7 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 			&mag, &r.raceMinTemp, &r.raceMaxTemp,
 			&r.groupID, &r.habitationID, &r.mapID, &r.xCoord, &r.yCoord,
 		); err != nil {
-			rows.Close()
+			rows.Close() // the scan error is the one to report
 			return 0, err
 		}
 		r.separatedSoul = sep != 0
@@ -238,8 +239,7 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 		r.magical = mag != 0
 		chars = append(chars, r)
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return 0, err
 	}
 
@@ -249,43 +249,27 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 	}
 
 	// Preload edible food totals per character.
-	foodTotals := make(map[int64]float64)
-	fRows, err := db.QueryContext(ctx, `
+	foodTotals, err := queryTotalsByID(ctx, db, `
 		SELECT ci.character_id, COALESCE(SUM(ci.amount * COALESCE(ci.item_condition, 1)), 0)
 		FROM character_x_items ci
 		JOIN items i ON i.game_id = ci.game_id AND i.id = ci.item_id
 		WHERE ci.game_id = ? AND COALESCE(i.edible, 0) != 0
 		GROUP BY ci.character_id
 	`, gameID)
-	if err == nil {
-		for fRows.Next() {
-			var cid int64
-			var amt float64
-			if err := fRows.Scan(&cid, &amt); err == nil {
-				foodTotals[cid] = amt
-			}
-		}
-		fRows.Close()
+	if err != nil {
+		return 0, fmt.Errorf("load food totals: %w", err)
 	}
 
 	// Preload money totals per character.
-	moneyTotals := make(map[int64]float64)
-	mRows, err := db.QueryContext(ctx, `
+	moneyTotals, err := queryTotalsByID(ctx, db, `
 		SELECT ci.character_id, COALESCE(SUM((COALESCE(ci.amount, 0) + COALESCE(ci.fraction, 0)) * COALESCE(i.money_value, 0)), 0)
 		FROM character_x_items ci
 		JOIN items i ON i.game_id = ci.game_id AND i.id = ci.item_id
 		WHERE ci.game_id = ? AND COALESCE(i.money, 0) != 0
 		GROUP BY ci.character_id
 	`, gameID)
-	if err == nil {
-		for mRows.Next() {
-			var cid int64
-			var amt float64
-			if err := mRows.Scan(&cid, &amt); err == nil {
-				moneyTotals[cid] = amt
-			}
-		}
-		mRows.Close()
+	if err != nil {
+		return 0, fmt.Errorf("load money totals: %w", err)
 	}
 
 	// Preload race_x_terrain_types hostility.
@@ -296,15 +280,20 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 		FROM race_x_terrain_types
 		WHERE game_id = ?
 	`, gameID)
-	if err == nil {
-		for hRows.Next() {
-			var rid, tid int64
-			var h float64
-			if err := hRows.Scan(&rid, &tid, &h); err == nil {
-				hostility[raceTerrainKey{rid, tid}] = h
-			}
+	if err != nil {
+		return 0, fmt.Errorf("load terrain hostility: %w", err)
+	}
+	for hRows.Next() {
+		var rid, tid int64
+		var h float64
+		if err := hRows.Scan(&rid, &tid, &h); err != nil {
+			hRows.Close() // the scan error is the one to report
+			return 0, err
 		}
-		hRows.Close()
+		hostility[raceTerrainKey{rid, tid}] = h
+	}
+	if err := errors.Join(hRows.Err(), hRows.Close()); err != nil {
+		return 0, err
 	}
 
 	type areaInfo struct {
@@ -313,21 +302,24 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 		temp      int
 	}
 	areaCache := make(map[[3]int64]areaInfo)
-	lookupArea := func(mapID, x, y int64) areaInfo {
+	lookupArea := func(mapID, x, y int64) (areaInfo, error) {
 		key := [3]int64{mapID, x, y}
 		if info, ok := areaCache[key]; ok {
-			return info
+			return info, nil
 		}
 		var info areaInfo
-		_ = db.QueryRowContext(ctx, `
+		err := db.QueryRowContext(ctx, `
 			SELECT COALESCE(a.terrain_type_id, 0), COALESCE(a.magic_flux, 1), COALESCE(cs.temperature_id, 0)
 			FROM areas a
 			LEFT JOIN climate_zone_x_seasons cs
 			  ON cs.game_id = a.game_id AND cs.climate_zone_id = a.climate_zone_id AND cs.season_id = ?
 			WHERE a.game_id = ? AND a.map_id = ? AND a.x_coord_id = ? AND a.y_coord_id = ?
 		`, season, gameID, mapID, x, y).Scan(&info.terrainID, &info.magicFlux, &info.temp)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return areaInfo{}, err
+		}
 		areaCache[key] = info
-		return info
+		return info, nil
 	}
 
 	var execer DB = db
@@ -414,7 +406,10 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 				rate *= healthRegainPoorLivingOrMoving
 			}
 			if c.mapID > 0 {
-				ai := lookupArea(c.mapID, c.xCoord, c.yCoord)
+				ai, err := lookupArea(c.mapID, c.xCoord, c.yCoord)
+				if err != nil {
+					return 0, fmt.Errorf("load area for character %d: %w", c.id, err)
+				}
 				if c.magical {
 					rate *= ai.magicFlux
 				}
@@ -484,12 +479,14 @@ func resetSoldierUnitsDayBegin(ctx context.Context, db DB, gameID int64) (int, e
 	for rows.Next() {
 		var u suRow
 		if err := rows.Scan(&u.id, &u.timeLeft, &u.freshness, &u.unwounded); err != nil {
-			rows.Close()
+			rows.Close() // the scan error is the one to report
 			return 0, err
 		}
 		units = append(units, u)
 	}
-	rows.Close()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return 0, err
+	}
 
 	var execer DB = db
 	var tx *sql.Tx
@@ -572,9 +569,11 @@ func subtractTimeForDuties(ctx context.Context, db DB, gameID int64) (int, error
 	if err != nil {
 		return applied, err
 	}
-	if n, err := res.RowsAffected(); err == nil {
-		applied += int(n)
+	n, err := res.RowsAffected()
+	if err != nil {
+		return applied, err
 	}
+	applied += int(n)
 
 	// 2) Group duties applied to characters in the group.
 	res, err = db.ExecContext(ctx, `
@@ -591,9 +590,11 @@ func subtractTimeForDuties(ctx context.Context, db DB, gameID int64) (int, error
 	if err != nil {
 		return applied, err
 	}
-	if n, err := res.RowsAffected(); err == nil {
-		applied += int(n)
+	n, err = res.RowsAffected()
+	if err != nil {
+		return applied, err
 	}
+	applied += int(n)
 
 	// 3) Group duties applied to soldier units.
 	res, err = db.ExecContext(ctx, `
@@ -610,9 +611,30 @@ func subtractTimeForDuties(ctx context.Context, db DB, gameID int64) (int, error
 	if err != nil {
 		return applied, err
 	}
-	if n, err := res.RowsAffected(); err == nil {
-		applied += int(n)
+	n, err = res.RowsAffected()
+	if err != nil {
+		return applied, err
 	}
+	applied += int(n)
 
 	return applied, nil
+}
+
+// queryTotalsByID runs a query of (id, total) rows and returns the totals by ID.
+func queryTotalsByID(ctx context.Context, db DB, query string, args ...any) (map[int64]float64, error) {
+	rows, err := db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	totals := make(map[int64]float64)
+	for rows.Next() {
+		var id int64
+		var total float64
+		if err := rows.Scan(&id, &total); err != nil {
+			return nil, err
+		}
+		totals[id] = total
+	}
+	return totals, rows.Err()
 }

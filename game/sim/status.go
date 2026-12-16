@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -164,7 +165,10 @@ func BackupDatabase(ctx context.Context, db DB, destPath string) error {
 	if err := os.MkdirAll(filepath.Dir(destPath), 0o755); err != nil {
 		return fmt.Errorf("create backup dir: %w", err)
 	}
-	_ = os.Remove(destPath)
+	// VACUUM INTO refuses to overwrite an existing file.
+	if err := os.Remove(destPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("remove old backup: %w", err)
+	}
 	escaped := strings.ReplaceAll(destPath, "'", "''")
 	if _, err := db.ExecContext(ctx, fmt.Sprintf("VACUUM INTO '%s'", escaped)); err != nil {
 		return fmt.Errorf("sqlite vacuum backup to %s: %w", destPath, err)

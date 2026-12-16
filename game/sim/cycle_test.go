@@ -346,3 +346,25 @@ func TestMultiDayGameSimulation(t *testing.T) {
 		t.Errorf("final game status = (%+v, %v), want day=174 idle", st, err)
 	}
 }
+
+func TestRunDayReportsDatabaseErrorsAndReleasesLock(t *testing.T) {
+	for _, tc := range []struct{ setup, want string }{
+		{`CREATE TRIGGER fail_logs BEFORE INSERT ON simulation_logs
+		  BEGIN SELECT RAISE(ABORT, 'simulation log is read-only'); END;`, "simulation log is read-only"},
+		{`ALTER TABLE race_x_terrain_types RENAME COLUMN hostility TO hostility_old`, "hostility"},
+	} {
+		db, _ := copyAppDBToTemp(t)
+		ctx := context.Background()
+		if _, err := db.ExecContext(ctx, tc.setup); err != nil {
+			t.Fatal(err)
+		}
+		_, err := RunDay(ctx, db, CycleOptions{GameID: 10, SeedOverride: 12345, SkipBackup: true, SkipReports: true,
+			Now: time.Date(2004, 11, 22, 0, 5, 0, 0, time.UTC)})
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("RunDay error = %v, want one mentioning %q", err, tc.want)
+		}
+		if locked, err := IsGameLocked(ctx, db, 10); err != nil || locked {
+			t.Errorf("IsGameLocked after failed day = (%v, %v), want (false, nil)", locked, err)
+		}
+	}
+}

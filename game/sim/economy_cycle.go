@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 
@@ -74,7 +75,10 @@ func stepMarketsOnce(ctx context.Context, db DB, gameID int64, cycleDays float64
 	if err != nil {
 		return 0, err
 	}
-	n1, _ := res.RowsAffected()
+	n1, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
 
 	// 2) Habitation food baseline regrowth (msim_day_end: min(inhabitants*0.3, old + inhabitants*0.01)).
 	res2, err := db.ExecContext(ctx, `
@@ -94,7 +98,10 @@ func stepMarketsOnce(ctx context.Context, db DB, gameID int64, cycleDays float64
 	if err != nil {
 		return int(n1), err
 	}
-	n2, _ := res2.RowsAffected()
+	n2, err := res2.RowsAffected()
+	if err != nil {
+		return int(n1), err
+	}
 
 	// 3) Recompute scarcity-adjusted sale/buy prices for markets with defined limits.
 	rows, err := db.QueryContext(ctx, `
@@ -119,8 +126,9 @@ func stepMarketsOnce(ctx context.Context, db DB, gameID int64, cycleDays float64
 	for rows.Next() {
 		var mid, iid int64
 		var stored, minL, maxL, localF, baseP, minF, maxF float64
-		if rows.Scan(&mid, &iid, &stored, &minL, &maxL, &localF, &baseP, &minF, &maxF) != nil {
-			continue
+		if err := rows.Scan(&mid, &iid, &stored, &minL, &maxL, &localF, &baseP, &minF, &maxF); err != nil {
+			rows.Close() // the scan error is the one to report
+			return int(n1 + n2), err
 		}
 		if localF <= 0 {
 			localF = 1.0
@@ -142,13 +150,17 @@ func stepMarketsOnce(ctx context.Context, db DB, gameID int64, cycleDays float64
 			buyPrice:  math.Round(midPrice*0.9*100) / 100,
 		})
 	}
-	rows.Close()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return int(n1 + n2), err
+	}
 
 	for _, u := range updates {
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE market_x_items SET sale_price = ?, buy_price = ?
 			WHERE game_id = ? AND market_id = ? AND item_id = ?
-		`, u.salePrice, u.buyPrice, gameID, u.marketID, u.itemID)
+		`, u.salePrice, u.buyPrice, gameID, u.marketID, u.itemID); err != nil {
+			return int(n1 + n2), fmt.Errorf("update prices for market %d item %d: %w", u.marketID, u.itemID, err)
+		}
 	}
 
 	return int(n1 + n2), nil

@@ -97,9 +97,11 @@ func doPaymentsForHiredGOBs(ctx context.Context, db DB, gameID int64) (int, erro
 	if err != nil {
 		return processed, err
 	}
-	if n, err := res.RowsAffected(); err == nil {
-		processed += int(n)
+	n, err := res.RowsAffected()
+	if err != nil {
+		return processed, err
 	}
+	processed += int(n)
 
 	// Soldier units with non-zero daily_pay: payments_made -= daily_pay.
 	res, err = db.ExecContext(ctx, `
@@ -110,9 +112,11 @@ func doPaymentsForHiredGOBs(ctx context.Context, db DB, gameID int64) (int, erro
 	if err != nil {
 		return processed, err
 	}
-	if n, err := res.RowsAffected(); err == nil {
-		processed += int(n)
+	n, err = res.RowsAffected()
+	if err != nil {
+		return processed, err
 	}
+	processed += int(n)
 
 	return processed, nil
 }
@@ -128,7 +132,10 @@ func applyCharacterPassageOfTime(ctx context.Context, db DB, gameID int64) (int,
 	if err != nil {
 		return 0, err
 	}
-	n, _ := res.RowsAffected()
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
 
 	// Characters exceeding their race's life_span die of old age.
 	_, err = db.ExecContext(ctx, `
@@ -175,12 +182,14 @@ func applyPlayerCharacterSupply(ctx context.Context, db DB, gameID int64, module
 	for rows.Next() {
 		var c supplyChar
 		if err := rows.Scan(&c.id, &c.health, &c.positionID, &c.nameEN, &c.nameDE); err != nil {
-			rows.Close()
+			rows.Close() // the scan error is the one to report
 			return 0, 0, err
 		}
 		chars = append(chars, c)
 	}
-	rows.Close()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return 0, 0, err
+	}
 
 	checked := 0
 	starving := 0
@@ -293,9 +302,11 @@ func removeUnusedTrainingRecords(ctx context.Context, db DB, gameID int64) (int6
 		if err != nil {
 			return total, err
 		}
-		if n, err := res.RowsAffected(); err == nil {
-			total += n
+		n, err := res.RowsAffected()
+		if err != nil {
+			return total, err
 		}
+		total += n
 	}
 	return total, nil
 }
@@ -317,9 +328,11 @@ func removeZeroAmountItems(ctx context.Context, db DB, gameID int64) (int64, err
 		if err != nil {
 			return total, err
 		}
-		if n, err := res.RowsAffected(); err == nil {
-			total += n
+		n, err := res.RowsAffected()
+		if err != nil {
+			return total, err
 		}
+		total += n
 	}
 	return total, nil
 }

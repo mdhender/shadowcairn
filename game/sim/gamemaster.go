@@ -78,7 +78,10 @@ func CompleteGamemasterTask(ctx context.Context, db DB, gameID, taskID int64, mi
 	if err != nil {
 		return fmt.Errorf("complete gamemaster task: %w", err)
 	}
-	n, _ := res.RowsAffected()
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("complete gamemaster task: %w", err)
+	}
 	if n == 0 {
 		return fmt.Errorf("gamemaster task #%d not found in game %d", taskID, gameID)
 	}
