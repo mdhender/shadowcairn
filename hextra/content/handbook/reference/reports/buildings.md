@@ -40,8 +40,11 @@ If your position has no buildings, the report says "No Buildings".
 | Protective Magic Ward | The strength of its magical protection. |
 | Possession | Each item kept in the building, with its amount, condition and weight, how well it is hidden, and any extra trap on it with that trap's hiddeness. |
 
+The formatted status report ends with possessions.
+When a position also exports its reports as data tables, separate tables list the building's skills, spell symbols, traps, stories and rewarded deeds.
+
 <!-- TODO: the scale and effect of Watch Value, Reputation and Protective Magic Ward. The examples show watch value 0, reputation 3, hiddeness 0 to 1.5. -->
-<!-- TODO: the 2008 code also gathers a building's skills, spell symbols, traps, stories and the deeds it rewards (Fill_All_Report_Tables); the 2002 example does not show them. -->
+<!-- source: Myr_Exe.mdb (2004, 2006) MSysObjects has only rsub_building_x_item for buildings; Output_Tables_in_Format exports tbl_building_x_skill, tbl_building_x_spell_symbol, tbl_building_x_trap, tbl_building_x_story and tbl_building_rewarding_deed (Pos0172, Feb 2008). -->
 
 See [Ownership and Location]({{< relref "/handbook/explanation/ownership-and-location.md#land-and-titles" >}}) for personal and titular possession.
 

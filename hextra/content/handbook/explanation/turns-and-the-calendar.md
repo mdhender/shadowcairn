@@ -28,8 +28,8 @@ If you send a move in early, the game holds it until that time has passed, and o
 The 2006 rules give one week as the usual rhythm, and say a turn covered 5 game days in the test game and usually 15 in the full game.
 
 <!-- source: ../game/orders/accounting.go (VerifyMove: a move is compiled no earlier than the position's last move date plus the game's move cycle) -->
-In game 10, the last game in the recovered data, the minimum was 5 game days.
-<!-- source: myr_setup.sqlite tkey_stp_conf_game.dl_move_cycle (5 for games 1 and 10, 15 for game 2). TODO: give the move cycle of the restarted game once it is set. -->
+Both game 10 and the restarted game use a minimum of 5 game days between moves.
+<!-- source: myr_setup.sqlite tkey_stp_conf_game.dl_move_cycle (5 for games 1 and 10, 15 for game 2); restarted game set to 5 game days (#93). -->
 
 Because you choose the date of each order, you can also plan further ahead than one turn, so a player who wants to play more slowly can send fewer, longer moves.
 The 2006 rules suggested giving orders up to four weeks in advance, but the engine sets no limit.

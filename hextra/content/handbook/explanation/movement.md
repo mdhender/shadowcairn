@@ -332,10 +332,9 @@ Extreme weather, such as a storm, does: below each mode's threshold, the mode lo
 
 Weather also limits how far travelers can see.
 
-{{< callout type="info" >}}
-TODO: No surviving routine changes an area's weather from day to day.
-`New_Current_Weather` exists in the 2004 code but is never called, so whether weather changed during a game is unknown.
-{{< /callout >}}
+In practice, an area's weather never changed during a game: `New_Current_Weather` was never called, and every area kept its starting weather value.
+
+<!-- source: New_Current_Weather (mstd_terrain_and_area.bas) is never called; comparing all 88,446 tkey_area rows between myr_nm1_2004.sqlite (game 10, simulated through day 360) and myr_nm_2008.sqlite shows 0 differences in dn_current_weather. -->
 
 <!-- source: tfix_travel_mode.dn_bad_weather_threshold and dn_bad_weather_speed_bonus, Set_Terrain_Speed_Bonus; tkey_area.dn_current_weather (0.0 to 0.9 in the 2008 data). The design notes planned a storm penalty of -4 and a storm probability per area (dn_storm_frequency). -->
 

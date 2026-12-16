@@ -57,7 +57,7 @@ After either, the prisoner joins the captors' group, or a new group is formed fo
 In early years the website told players that only a single character could kidnap; the 2008 order accepts a group.
 
 <!-- source: Kidnap, Capture and Villain_Gets_Another_Person (msim_character_actions_criminal, Modules_2004_11_25_00): Villain_Sneak first, then "If (l_deed = gcl_STANDARD_DEED_CAPTURE) Or (b_success)"; on a failed check the kidnap victim attacks if Fear_Felt < cd_MAXIMUM_FEAR_FELT_TO_ATTACK, while the capture victim tries Villain_Runs_Away and otherwise Combat_Main; gcd_TIME_USED_TO_KIDNAP_SOMEONE = 30 min, gcd_TIME_USED_TO_CAPTURE_SOMEONE = 15 min; cd_KIDNAPPING_RUMOR_PROBABILITY = 0.9, cd_CAPTURE_RUMOR_PROBABILITY = 0.6, both divided by Maximum(skill level, 1); Captured_Character. myr_KIDNap and myr_CAPTure (morg_player_order_code, Modules_2008_02_04_00) accept a group or a character. -->
-<!-- TODO: Kidnap (Modules_2004_11_25_00, the newest copy) has a debugging "Stop" right after its declarations ("inserted for debugging by Alexis at 06.10.2001"); in an interactive run this halts the engine. Find out whether kidnap worked in the live game. -->
+<!-- source: Kidnap (Modules_2004_11_25_00) has a debugging "Stop" dated 06.10.2001 ("inserted for debugging by Alexis at 06.10.2001"), which halts an interactive run, but myr_nm1_2004.sqlite shows kidnap ran in game 10 on days 38 and 42 (reports #2669 on 2001-10-01 and #2717 on 2001-10-06, statuses 5 and 6). -->
 <!-- conflict: FAQ.txt (website, from 2001) says kidnap "can only be done by a single character"; the engine accepts groups. Followed the engine. -->
 
 ## Warrants
@@ -335,7 +335,7 @@ The optional quest number does not pick out one quest in the code.
 Without it, the report lists all of the giver's quests, including ones already done.
 With it, the report lists all of the giver's quests that nobody has done yet.
 <!-- source: Query_Quest (the l_deed branch selects tkey_deed.fi_character = 0 for the target, not id_deed = l_deed); FAQ.txt says the parameter "will probably almost never be used" -->
-<!-- conflict: the 2004 Query_Quest has a debugging "Stop" statement right after its parameter checks ("needs to be watched closely for a while", 14.07.2002). In an interactive run this halts the engine in the debugger. TODO: find out whether query_quest worked in the live game. -->
+<!-- source: Query_Quest (2004) has a debugging "Stop" statement dated 14.07.2002 ("needs to be watched closely for a while"), which halts an interactive run, but myr_nm1_2004.sqlite shows query_quest ran to completion in game 10 on days 64, 66 and 73 (reports #3460 on 2002-06-23, #3755, and #4130 on 2003-05-11, all status 7), including ten months after the Stop was added. -->
 
 ### Claiming a reward
 

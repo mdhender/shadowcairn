@@ -18,23 +18,10 @@ Where the new server's simulation differs, the difference is a gap in the port, 
 
 No source found so far settles these.
 
-- The minimum time between moves in the restarted game.
-  Game 10 used 5 game days.
-  ([Turns and the Calendar](../turns-and-the-calendar/))
-- What happens to a position when its main character dies.
-  The engine never handled death, though a 1990s draft and the German website's FAQ have an heir take over.
-  ([Characters](../characters/#condition-health-freshness-ailments-and-age))
 - Which words the group report used for its members' health; the example shows only "healthy".
   ([Attributes and Levels]({{< relref "/handbook/reference/attributes-and-levels.md#health-and-freshness" >}}))
-- How an area's weather changed from day to day; the routine for it is never called.
-  ([Movement and Travel](../movement/#weather-and-the-seasons))
-- How the bounties on the 2008 warrants, from about 110 to 9,800 shillings, were set, and whether `query_quest` ever worked, given the debugging stop in its code.
+- How the bounties on the 2008 warrants, from about 110 to 9,800 shillings, were set.
   ([Warrants, Justice and Quests](../warrants-justice-and-quests/))
-- How far from the starting place the setup locality knowledge reached; the table that holds it is not in the recovered databases.
-  ([Reports]({{< relref "/handbook/reference/reports/_index.md" >}}))
-- Whether the game master set laws, tolls and tax rates, or added players to alliances, when asked.
-  No order or engine code does either.
-  ([Economy](../economy/), [Ownership and Location](../ownership-and-location/#alliances))
 
 ## Conflicts settled for now
 
@@ -106,7 +93,7 @@ Bugs in Channing's code are tracked in the issue tracker, so the port can decide
 Other errors:
 
 - When the teacher of `train` is a building, the order hands its parameters to the training routine one place out, so the maximum salary is compared with the number of training days; see [train]({{< relref "/handbook/reference/orders/train.md#notes" >}}).
-- The 2004 `Kidnap` routine, the newest copy, starts with a debugging `Stop` from 2001, like `Query_Quest`; whether kidnapping ran in the live game is not known.
+- The 2004 `Kidnap` and `Query_Quest` routines both start with a debugging `Stop` from 2001–2002, though both ran in game 10 (the game master ran the engine interactively in Access).
 - `Has_Advancement_by_People` compares a people's civilization with the people's own id, so it checks the wrong civilization.
 - Some soldier types carry weapon type numbers where item numbers belong, and the Schreckenskaarst skeletons carry test data; the [Soldier Types]({{< relref "/handbook/reference/soldier-types.md" >}}) page shows the intended items.
 - The Gampelian crossbowmen are in the warband category rather than bows.

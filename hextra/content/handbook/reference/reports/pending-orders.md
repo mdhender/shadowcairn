@@ -1,6 +1,6 @@
 ---
 title: "Pending Orders"
-weight: 70
+weight: 80
 ---
 
 <!--

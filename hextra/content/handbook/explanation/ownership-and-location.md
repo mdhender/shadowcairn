@@ -135,4 +135,5 @@ For example, items can be handed to a character of another position more easily 
 
 No order creates or joins an alliance.
 Alliances were set up with the game world, and players could not form new ones themselves.
-<!-- source: tfix_order (2008) has no alliance order; mstd_alliance (VBA) only reads alliances; tkey_alliance rows (23) come from game-data generation (morg_generate_game_data). TODO: find out whether the game master added players to alliances on request. -->
+A player could only ask the game master through [`special_action`]({{< relref "/handbook/reference/orders/special-action.md" >}}), and in the surviving game 10 data no real player character belonged to an alliance.
+<!-- source: tfix_order (2008) has no alliance order; mstd_alliance (VBA) only reads alliances; tkey_alliance rows (23) come from game-data generation (morg_generate_game_data); in myr_nm1_2004.sqlite only test position 1's character (#1) has fi_primary_political_affiliation > 0, and tdta_gamemaster_task has no alliance requests. -->

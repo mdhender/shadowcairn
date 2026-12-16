@@ -78,8 +78,10 @@ The town's laws are checkboxes: whether the guards watch for known criminals, po
 | Have Exemption, For Tolls?, For Other Laws? | Exemptions from the tolls and laws. |
 | Habitation Map | A map of the town, if there is one. |
 
-<!-- TODO: the 2008 code also lists the town's population groups, with each one's people, race, faith, number, morale and loyalty (ttmp_rpt_urban_pop_group); the 2002 example does not show them. -->
-<!-- TODO: how a player changes the tax, tolls and laws; no order for them was found in tfix_order. -->
+When a position exports its reports as data tables, a separate table lists the town's urban population groups: people, race, faith, count, morale, loyalty, tax rate and whether the group is suppressed.
+No order changes a town's taxes, tolls or laws; see [Economy]({{< relref "/handbook/explanation/economy.md#design-and-reality" >}}).
+
+<!-- source: Myr_Exe.mdb (2004, 2006) defines rsub_habitation_pop_group, though the 2002 PDF example does not show it; Output_Tables_in_Format exports tbl_urban_pop_group (Pos0172, Feb 2008). -->
 
 ## Sample
 

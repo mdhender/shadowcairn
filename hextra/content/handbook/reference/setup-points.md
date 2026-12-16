@@ -11,10 +11,10 @@ Checked against setup.html (2001), which gives the same formulas and nearly all 
 What each purchase costs when you set up a position.
 [Create a Position]({{< relref "/guide/tutorial/01-create-a-position.md" >}}) walks through a setup.
 
-The prices are those of game 10, the last game in the recovered data.
-Each game sets its own prices, so a new game may differ.
+The restarted game uses the same prices as game 10, the last game in the recovered data.
+Each game sets its own prices, so a future game may differ.
 
-<!-- TODO: confirm these prices for the restarted game once its setup system exists. -->
+<!-- source: restarted game keeps game 10's setup point prices (#94). -->
 
 ## The budget
 

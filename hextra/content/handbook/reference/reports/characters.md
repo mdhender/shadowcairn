@@ -130,7 +130,10 @@ To change equipment, use [equip]({{< relref "/handbook/reference/orders/equip.md
 | Spell Symbols | The [spell symbols]({{< relref "/handbook/explanation/magic.md#spell-symbols-and-formulas" >}}) the character knows, with their level and memory cost. |
 | Titles | Each title held, with its type, prestige, power, period and expiry, and whether it is hereditary, renounceable, in guardianship or a prototype. |
 
-<!-- TODO: the 2008 report code also gathers each character's deeds, stories, rumors, advancements, magic use, dislikes, group tactics and tactics inside groups (Fill_All_Report_Tables). No example from 2008 shows how the report printed them. -->
+The formatted status report ends with titles.
+When a position also exports its reports as data tables, separate tables list each character's deeds, stories, rumors, advancements, magic use, dislikes and combat tactics.
+
+<!-- source: Myr_Exe.mdb (2004, 2006) MSysObjects has no subreports for these tables; Pos0172 Feb 2008 PDF ends at Titles while Output_Tables_in_Format exports tbl_character_deed, tbl_character_dislike, tbl_character_x_story, tbl_character_x_rumor, tbl_character_x_advancement, tbl_character_x_magic_use_event, tbl_character_x_group_tactic and tbl_character_tactic_inside_group. -->
 
 ## Sample
 

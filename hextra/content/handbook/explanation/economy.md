@@ -248,8 +248,9 @@ Habitations owned by no player are spared, and so are all estates, including pla
   The website describes rulers choosing tax rates, tolls on goods leaving town, bans on weapons or magic, head taxes and harbour fees.
   The database has fields for many of these, but no order in the 2008 order list lets a player change them.
   <!-- source: extract/de/popul.txt 1.4; tkey_habitation dn_toll_on_*, db_ban_*; tfix_order (no order sets habitation or estate parameters) -->
-  No code changes them either, so they could only have been changed by the game master by hand.
-  <!-- TODO: find out whether the game master set these on a player's request. msim_set_parameter (VBA) has no tax, toll or law parameter. -->
+  No code changes them either, so a player could only ask the game master through [`special_action`]({{< relref "/handbook/reference/orders/special-action.md" >}}).
+  In the surviving game 10 data, no player habitation's taxes, tolls or laws were ever changed that way.
+  <!-- source: msim_set_parameter (VBA) has no tax, toll or law parameter; myr_nm1_2004.sqlite tdta_gamemaster_task has no player special_action tasks for taxes, tolls or laws (only one test task from position 1); comparing tkey_habitation against myr_nm_2008.sqlite shows no changes on real player habitations, and all 9 player SPAC rows in tdta_order_to_be_executed failed with user error (status 2). -->
 - Collecting taxes by duty does nothing.
   [assign_duty]({{< relref "/handbook/reference/orders/assign-duty.md" >}}) accepts the duty "to collect taxes", and the engine records it, but no code was found that acts on it.
   The duty table still charges three quarters of a day for it.

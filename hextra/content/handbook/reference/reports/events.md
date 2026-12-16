@@ -102,9 +102,9 @@ These come up in most turns:
 ## Setup locality knowledge
 
 The first report holds one event of this kind: what your characters know about the land around their starting place.
-It covers the areas within a set distance of the main character.
+It covers the areas within 4 map areas (straight-line distance, about 40 km) of the main character.
 
-<!-- TODO: the knowledge radius (tkey_Mystic_Realms_game.dn_setup_location_knowledge_radius) is not in the recovered databases. -->
+<!-- source: SeaJay.mdb tkey_Mystic_Realms_game.di_setup_location_knowledge_radius = 4 for games 1, 2 and 10; Generate_Setup_Location_Knowledge_Report checks Sqr((x - cx)^2 + (y - cy)^2) <= n_radius. -->
 
 It lists:
 

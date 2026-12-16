@@ -20,13 +20,12 @@ Every turn brings the same set of reports, in this order.
 | Events | What happened to your characters, groups and buildings since your last report, told as letters and diary entries. | [Events]({{< relref "events.md" >}}) |
 | Status - Buildings | The current state of each of your buildings. | [Buildings]({{< relref "buildings.md" >}}) |
 | Status - Characters | The current state of each of your characters: attributes, skills, health, possessions and equipment. | [Characters]({{< relref "characters.md" >}}) |
-| Status - Estates | The current state of each of your estates. | none yet |
+| Status - Estates | The current state of each of your estates. | [Estates]({{< relref "estates.md" >}}) |
 | Status - Groups | The current state of each of your groups, with their members. | [Groups]({{< relref "groups.md" >}}) |
 | Status - Habitations | The current state of each of your habitations (towns), with their defenses and laws. | [Habitations]({{< relref "habitations.md" >}}) |
 | Status - Orders | Your orders that have not finished yet. | [Pending Orders]({{< relref "pending-orders.md" >}}) |
 | Status - Position | Your position's settings: its number, game, account and report options. | none yet |
 
-<!-- TODO: no example shows a filled-in estate report (the examples hold only an empty "Status Estates" page), so it has no page yet. The engine fills it from tkey_estate and tkey_rural_pop_group: ruler, bailiff, size, tillage, special produce, inhabitants, and each population group's people, race, faith, morale and loyalty. -->
 <!-- TODO: the Status - Position report (examrpts/public_play_position_01/turn000) mostly lists the old e-mail delivery settings. Its fields: Position ID, Game, Account, Holiday Replacement Player, Setup Points Used, Play Start Real Date, Play Start Module Date, Compression Format, Send Report Mode, Receive Move Mode, ZIP Password Protect Compressed, Language, Default Map, Translate Messages?, Free?, Default Order Urgency?, Default Retries, the Show Position/Character/Building/Habitation/Estate/Group Data? switches, Group Events By Object?, Sort Objects By Id?, Hold Report Until Move Sent In?, report and move counters, Current Turn Number, Main Character, Position Name, Community Link, Personal Message From Gamemaster and Coat Of Arms Text. -->
 
 A status report for buildings, characters, estates, groups or habitations only comes if your position's matching setting is on, such as **Show Building Data?** for buildings.
