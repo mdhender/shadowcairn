@@ -156,3 +156,23 @@ func TestOrganisationOrdersTellMissingRowsFromDatabaseErrors(t *testing.T) {
 		t.Errorf("JOGR when the group lookup fails = %+v, want StatusSystemError naming the missing column", res)
 	}
 }
+
+// Players name the objects in their orders; legacy looked the names up when
+// the order ran (GOB_by_Name), so the actions receive them as objects.
+func TestOrdersNameTheirExecutorAndTarget(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+
+	res, summary := runCompiledMove(t, db, `JOin_GRoup("Jeremy","Carian of Oakbridge and friends")`)
+	got := summary.Results[int64(res.Orders[0].ID)]
+	if got.Status != orders.StatusSuccessful || got.ExecutorID != 93015 {
+		t.Fatalf("JOGR by names = %+v, want character 93015 to succeed", got)
+	}
+	var groupID int64
+	if err := db.QueryRowContext(context.Background(),
+		`SELECT COALESCE(group_id, 0) FROM characters WHERE game_id = 10 AND id = 93015`).Scan(&groupID); err != nil {
+		t.Fatal(err)
+	}
+	if groupID != 93003 {
+		t.Errorf("character 93015 is in group %d, want 93003", groupID)
+	}
+}

@@ -144,6 +144,8 @@ type Executor struct {
 	Day         int
 	Actions     map[string]ActionFunc
 	Expressions map[string]ExprFunc
+
+	objectSlots map[string][]objectSlot // loaded on first use by resolveNames
 }
 
 // NewExecutor creates an Executor with built-in runtime expression handlers.
@@ -285,6 +287,9 @@ func (e *Executor) executeSingle(ctx context.Context, env *ExecEnv) ActionResult
 			return ActionResult{Status: StatusSystemError, Message: fmt.Sprintf("evaluate arg %d of %s: %v", i, code, err)}
 		}
 		args[i] = Value{v: v}
+	}
+	if err := e.resolveNames(ctx, env, code, args); err != nil {
+		return ActionResult{Status: StatusSystemError, Message: fmt.Sprintf("resolve names for %s: %v", code, err)}
 	}
 
 	res := fn(ctx, env, args)

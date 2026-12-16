@@ -237,7 +237,7 @@ func parseObjectArg(v orders.Value, defaultType int) (objType int, id int64) {
 			objType = int(objects.Character)
 		case "g":
 			objType = int(objects.Group)
-		case "u", "su", "s":
+		case "u", "su", "s", "so":
 			objType = int(objects.SoldierUnit)
 		case "h", "ha":
 			objType = int(objects.Habitation)

@@ -10,7 +10,7 @@ go test ./legacy/importgame -run TestBusyDayReplay -count=1 -v
 ```
 
 The test needs the gitignored `data/myr_nm1_2004.sqlite`, `data/myr_nm_2008.sqlite`, `data/myr_setup.sqlite` and `channing/mysproj/Games/Game010/Positions`, and skips when any is missing or under `-short`.
-It takes about 13 seconds.
+It takes about 20 seconds.
 
 A discrepancy count above its baseline in [`testdata/busy_day_baseline.json`](../legacy/importgame/testdata/busy_day_baseline.json) fails the test as a regression.
 A count below it is logged as an improvement.
@@ -45,19 +45,20 @@ Its results still differ from legacy for reasons that are not port bugs:
 ## Baseline
 
 Day 141 examines 514 orders, executes 495 and skips 19 on their condition, with no unported actions and no simulation log errors.
-245 orders end with their legacy status and 124 revoked orders stay unrun.
-The other 266 differ:
+251 orders end with their legacy status and 124 revoked orders stay unrun.
+The other 260 differ:
 
 | Difference | Orders |
 | --- | ---: |
-| Legacy ran the order; the port ends in a user error | 181 |
-| Legacy ended in a user error; the port runs the order | 43 |
-| Both ran it, with a different degree of success | 26 |
+| Legacy ran the order; the port ends in a user error | 142 |
+| Legacy ended in a user error; the port runs the order | 62 |
+| Both ran it, with a different degree of success | 40 |
 | The port revokes the order before it runs | 15 |
 | The port leaves the order pending | 1 |
 
-Most of the port's user errors reject an order's arguments.
-225 of its 338 user and system errors say an executor or target is invalid, mostly because order actions accept only object IDs and the archived orders name their objects.
-[#99](https://github.com/mdhender/shadowcairn/issues/99) tracks resolving names at run time.
+Most of the port's user errors come from replaying every order on one day.
+164 of its 280 user and system errors are "not enough time", because orders that legacy ran on different days now share one day's time.
+Another 77 say an executor or target is invalid.
+In the cases checked, the name matches nothing in the 2004 data, which suggests a renamed or removed object, or the order leaves blank an argument the port's action requires.
 
 Rerun the replay at checkpoints P2–P5 and record what changed on [#48](https://github.com/mdhender/shadowcairn/issues/48).
