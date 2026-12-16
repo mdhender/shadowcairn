@@ -37,6 +37,12 @@ mysticora holds no data. Read table rows, including the `tfix_*` rules tables, f
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
 
+## Dev Sign-In
+
+With `APP_ENV=local`, `GET /__dev/log-me-in/<email>?returnTo=<path>` logs in as that email, creating the user and player account if needed, for example `/__dev/log-me-in/dev@example.com?returnTo=/reports`.
+Open it in the browser session you test with; `curl` does not sign the browser in.
+Elsewhere the route does not exist.
+
 ## Conventions
 
 - Check the installed framework docs first. Never guess Laravel for Go APIs from Laravel PHP or other Go frameworks—use the `writing-laravel-go-apps` skill to locate and read the exact Markdown docs for the installed `go.laravel.com` version.

@@ -11,6 +11,7 @@ import (
 	"app/handlers/accounts"
 	"app/handlers/accounttransactions"
 	"app/handlers/bugs"
+	"app/handlers/devsessions"
 	"app/handlers/faq"
 	"app/handlers/gm"
 	"app/handlers/gmgames"
@@ -35,6 +36,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/news", news.Index).Name("news.index")
 	route.Get("/feed.xml", rss.Index).Name("rss.index")
 	route.Get("/faq", faq.Index).Name("faq.index")
+
+	if cfg.App.Env == config.Local {
+		route.Get("/__dev/log-me-in/{email}", devsessions.Create).Name("dev.login")
+	}
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")

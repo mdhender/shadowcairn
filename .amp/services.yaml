@@ -13,8 +13,9 @@ services:
       DATABASE_URL: sqlite:storage/dev.sqlite
     health: /
     portal:
+      url: /__dev/log-me-in/$AMP_USER_EMAIL?returnTo=/reports
       title: Shadowcairn
-      description: The game website. Frontend changes need a page reload.
+      description: Signed in as $AMP_USER_EMAIL. Frontend changes need a page reload.
   queue:
     command: exec go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work
     env:
