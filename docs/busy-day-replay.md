@@ -46,21 +46,24 @@ Its results still differ from legacy for reasons that are not port bugs:
 
 ## Baseline
 
-Day 141 examines 514 orders, executes 498 and skips 16 on their condition, with no unported actions and no simulation log errors.
-240 orders end with their legacy status and 123 revoked orders stay unrun.
-The other 272 differ:
+Day 141 examines 514 orders, executes 497 and skips 17 on their condition, with no unported actions and no simulation log errors.
+235 orders end with their legacy status and 123 revoked orders stay unrun.
+The other 277 differ:
 
 | Difference | Orders |
 | --- | ---: |
-| Legacy ran the order; the port ends in a user or system error | 69 |
-| Legacy ended in a user error; the port runs the order | 117 |
-| Both ran it, with a different degree of success | 72 |
+| Legacy ran the order; the port ends in a user or system error | 55 |
+| Legacy ended in a user error; the port runs the order | 125 |
+| Both ran it, with a different degree of success | 82 |
 | The port revokes the order before it runs | 13 |
-| The port leaves the order pending | 1 |
+| The port leaves the order pending | 2 |
 
-The port gives 153 user and system errors.
+The port gives 133 user and system errors.
 73 reject an executor or target, or, for `CHAT`, find no one to talk to.
-31 are "not enough time" from five executors: a character killed by its own group's attack earlier in the day, a group emptied by an earlier order, two groups that are already empty in the 2004 data, and a group whose characters are already dead.
-The last three show a port gap: legacy `Get_GOBs_Time_Left` counts every character in a group and its subgroups, living or dead, plus their soldier units, and gives an empty group one second, while the port counts only the group's own living characters.
+10 are "not enough time", all from a character killed by its own group's attack earlier in the day.
+
+Some orders run in the port that legacy refused.
+Empty groups and a group whose characters are dead now act, because the port has no equivalent of legacy's `Ensure_Correct_Action_Parameters`, which, depending on the action, refuses empty groups and dead, imprisoned, hospitalized or enslaved executors.
+Orders also share the day's random sequence, so an order that starts or stops running changes the random results of the orders after it.
 
 Rerun the replay at checkpoints P2–P5 and record what changed on [#48](https://github.com/mdhender/shadowcairn/issues/48).

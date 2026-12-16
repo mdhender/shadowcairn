@@ -285,46 +285,35 @@ func gobPositionID(ctx context.Context, db DB, gameID int64, objType int, id int
 	return posID, err
 }
 
-// GetGOBTimeLeft returns available time_left for a character, group (min of members), or soldier unit,
-// or 0 when the object does not exist.
+// GetGOBTimeLeft returns the time left of a character, group or soldier unit
+// (orders.GOBTimeLeft), or 0 for other objects.
 func GetGOBTimeLeft(ctx context.Context, db DB, gameID int64, objType int, id int64) (float64, error) {
-	var query string
 	switch objType {
-	case int(objects.Character):
-		query = `SELECT COALESCE(time_left, 0) FROM characters WHERE game_id = ? AND id = ?`
-	case int(objects.Group):
-		query = `SELECT COALESCE(MIN(COALESCE(time_left, 0)), 0) FROM characters WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0`
-	case int(objects.SoldierUnit):
-		query = `SELECT COALESCE(time_left, 0) FROM soldier_units WHERE game_id = ? AND id = ?`
-	default:
-		return 0, nil
+	case int(objects.Character), int(objects.Group), int(objects.SoldierUnit):
+		return orders.GOBTimeLeft(ctx, db, gameID, objects.New(objects.Type(objType), id))
 	}
-	var t float64
-	err := db.QueryRowContext(ctx, query, gameID, id).Scan(&t)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, nil
-	}
-	return t, err
+	return 0, nil
 }
 
-// ReduceGOBTimeLeft subtracts usedDays from time_left for a character, group, or soldier unit.
+// ReduceGOBTimeLeft implements mstd_game_object.Reduce_GOBs_Time_Left: it
+// subtracts usedDays from every person of a character, group or soldier unit
+// (objects.Persons), the same persons GetGOBTimeLeft reads.
 func ReduceGOBTimeLeft(ctx context.Context, db DB, gameID int64, objType int, id int64, usedDays float64) error {
 	if usedDays <= 0 {
 		return nil
 	}
-	switch objType {
-	case int(objects.Character):
-		_, err := db.ExecContext(ctx, `UPDATE characters SET time_left = COALESCE(time_left, 0) - ? WHERE game_id = ? AND id = ?`, usedDays, gameID, id)
+	persons, err := objects.Persons(ctx, db, gameID, objects.New(objects.Type(objType), id))
+	if err != nil {
 		return err
-	case int(objects.Group):
-		if _, err := db.ExecContext(ctx, `UPDATE characters SET time_left = COALESCE(time_left, 0) - ? WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0`, usedDays, gameID, id); err != nil {
+	}
+	for _, p := range persons {
+		query := `UPDATE characters SET time_left = COALESCE(time_left, 0) - ? WHERE game_id = ? AND id = ?`
+		if p.Type == objects.SoldierUnit {
+			query = `UPDATE soldier_units SET time_left = COALESCE(time_left, 0) - ? WHERE game_id = ? AND id = ?`
+		}
+		if _, err := db.ExecContext(ctx, query, usedDays, gameID, p.ID); err != nil {
 			return err
 		}
-		_, err := db.ExecContext(ctx, `UPDATE soldier_units SET time_left = COALESCE(time_left, 0) - ? WHERE game_id = ? AND group_id = ?`, usedDays, gameID, id)
-		return err
-	case int(objects.SoldierUnit):
-		_, err := db.ExecContext(ctx, `UPDATE soldier_units SET time_left = COALESCE(time_left, 0) - ? WHERE game_id = ? AND id = ?`, usedDays, gameID, id)
-		return err
 	}
 	return nil
 }

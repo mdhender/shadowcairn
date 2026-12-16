@@ -3,9 +3,14 @@ package orders
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
+
+	"app/game/objects"
+	"app/game/random"
 )
 
 func defaultExpressions() map[string]ExprFunc {
@@ -202,21 +207,50 @@ func exprHasTimeLeft(ctx context.Context, env *ExecEnv, args []Value) (Value, er
 	if id <= 0 {
 		return NumberValue(0), nil
 	}
-	var t float64
-	var query string
+	obj := objects.New(objects.Character, id)
 	switch p1 {
 	case "g":
-		query = `SELECT COALESCE(MIN(COALESCE(time_left, 0)), 0) FROM characters WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0`
-	case "u", "su":
-		query = `SELECT COALESCE(time_left, 0) FROM soldier_units WHERE game_id = ? AND id = ?`
-	default:
-		query = `SELECT COALESCE(time_left, 0) FROM characters WHERE game_id = ? AND id = ?`
+		obj.Type = objects.Group
+	case "u", "su", "so":
+		obj.Type = objects.SoldierUnit
 	}
-	err := env.Executor.DB.QueryRowContext(ctx, query, env.Executor.GameID, id).Scan(&t)
+	t, err := GOBTimeLeft(ctx, env.Executor.DB, env.Executor.GameID, obj)
 	if err != nil {
 		return NumberValue(0), nil
 	}
-	return NumberValue(t), nil
+	return NumberValue(random.Round(max(0, t), 3)), nil
+}
+
+// emptyGroupTimeLeft is the one second Get_GOBs_Time_Left gives an object
+// without persons, so that an empty group's orders reach their own checks
+// instead of failing for lack of time.
+const emptyGroupTimeLeft = 1.0 / (24 * 60 * 60)
+
+// GOBTimeLeft implements morg_player_order_execution.Get_GOBs_Time_Left: the
+// least time left among obj's persons (objects.Persons), or one second when
+// it has none.
+func GOBTimeLeft(ctx context.Context, q objects.Queryer, gameID int64, obj objects.Object) (float64, error) {
+	persons, err := objects.Persons(ctx, q, gameID, obj)
+	if err != nil {
+		return 0, err
+	}
+	if len(persons) == 0 {
+		return emptyGroupTimeLeft, nil
+	}
+	least := math.Inf(1)
+	for _, p := range persons {
+		query := `SELECT COALESCE(time_left, 0) FROM characters WHERE game_id = ? AND id = ?`
+		if p.Type == objects.SoldierUnit {
+			query = `SELECT COALESCE(time_left, 0) FROM soldier_units WHERE game_id = ? AND id = ?`
+		}
+		var t float64
+		err := q.QueryRowContext(ctx, query, gameID, p.ID).Scan(&t)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return 0, fmt.Errorf("time left of game object type %d #%d: %w", p.Type, p.ID, err)
+		}
+		least = min(least, t)
+	}
+	return least, nil
 }
 
 // exprHasAbleness implements myr_HAS_Ableness (HASA) matching mstd_character.Current_Ableness.
