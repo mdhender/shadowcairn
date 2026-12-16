@@ -101,3 +101,31 @@ func TestExamineAndInfoOrdersReportDatabaseErrors(t *testing.T) {
 		t.Errorf("EXAI when the item lookup fails = %+v, want StatusSystemError naming the missing column", res)
 	}
 }
+
+// Without a target, or with one that names no character, legacy Chat talked
+// to a random local wherever the speaker found company.
+func TestChatWithoutTargetTalksToALocal(t *testing.T) {
+	// Group 93003 stands in habitation 90002.
+	for _, tc := range []struct {
+		name, place, target string
+		want                int
+		message             string
+	}{
+		{"blank target in a habitation", `habitation_id = 1`, `Null`, orders.StatusSuccessful, ""},
+		{"unknown target name in a habitation", `habitation_id = 1`, `"Nobody Atall Xyzzy"`, orders.StatusSuccessful, ""},
+		{"blank target on an estate", `building_id = 6`, `Null`, orders.StatusSuccessful, ""},
+		{"blank target in a group in a habitation", `group_id = 93003`, `Null`, orders.StatusSuccessful, ""},
+		{"blank target in a dungeon", `dungeon_id = 1`, `Null`, orders.StatusUserError, "no one found to talk to"},
+		{"blank target in the open", `group_id = 0`, `Null`, orders.StatusUserError, "no one found to talk to"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			summary := runScheduledOrders(t, `
+				UPDATE characters SET group_id = 0, habitation_id = 0, building_id = 0, dungeon_id = 0, time_left = 1.0, `+tc.place+`
+				WHERE game_id = 10 AND id = 93013;
+			`, `CHAT(172,0,0,"c#93013",`+tc.target+`,0.25)`)
+			if res := summary.Results[99600]; res.Status != tc.want || res.Message != tc.message {
+				t.Errorf("CHAT = %+v, want status %d %q", res, tc.want, tc.message)
+			}
+		})
+	}
+}

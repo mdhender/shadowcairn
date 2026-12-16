@@ -45,20 +45,20 @@ Its results still differ from legacy for reasons that are not port bugs:
 ## Baseline
 
 Day 141 examines 514 orders, executes 495 and skips 19 on their condition, with no unported actions and no simulation log errors.
-251 orders end with their legacy status and 124 revoked orders stay unrun.
-The other 260 differ:
+252 orders end with their legacy status and 124 revoked orders stay unrun.
+The other 259 differ:
 
 | Difference | Orders |
 | --- | ---: |
-| Legacy ran the order; the port ends in a user error | 142 |
+| Legacy ran the order; the port ends in a user error | 141 |
 | Legacy ended in a user error; the port runs the order | 62 |
 | Both ran it, with a different degree of success | 40 |
 | The port revokes the order before it runs | 15 |
 | The port leaves the order pending | 1 |
 
 Most of the port's user errors come from replaying every order on one day.
-164 of its 280 user and system errors are "not enough time", because orders that legacy ran on different days now share one day's time.
-Another 77 say an executor or target is invalid.
+169 of its 279 user and system errors are "not enough time", because orders that legacy ran on different days now share one day's time.
+Another 71 reject an executor or target, or, for `CHAT`, find no one to talk to because the speaker stands in the open.
 In the cases checked, the name matches nothing in the 2004 data, which suggests a renamed or removed object, or the order leaves blank an argument the port's action requires.
 
 Rerun the replay at checkpoints P2–P5 and record what changed on [#48](https://github.com/mdhender/shadowcairn/issues/48).

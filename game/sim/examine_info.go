@@ -355,23 +355,28 @@ func ActionVisitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: charID}
 }
 
-// ActionChat implements myr_CHAT (CHAT).
+// ActionChat implements myr_CHAT (CHAT). Without a target, or with one that
+// names no character, the speaker chats with a random local, as legacy Chat
+// did for target 0.
 func ActionChat(ctx context.Context, env *orders.ExecEnv, args []orders.Value) orders.ActionResult {
 	idx := env.Order.FirstRuntimeParamIndex
-	if len(args) <= idx+1 {
-		return orders.ActionResult{Status: orders.StatusUserError, Message: "CHAT missing speaker or target"}
+	if len(args) <= idx {
+		return orders.ActionResult{Status: orders.StatusUserError, Message: "CHAT missing speaker"}
 	}
 	db := env.Executor.DB
 	gameID := env.Executor.GameID
 
 	_, charID := parseObjectArg(args[idx], int(objects.Character))
-	_, targetID := parseObjectArg(args[idx+1], int(objects.Character))
+	var targetID int64
+	if len(args) > idx+1 {
+		_, targetID = parseObjectArg(args[idx+1], int(objects.Character))
+	}
 	ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), charID)
 	if err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
-	if charID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
-		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid speaker or target"}
+	if charID <= 0 || ownerPos != env.PositionID {
+		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid speaker"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -380,12 +385,25 @@ func ActionChat(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "speaker unavailable"}
 	}
-	target, err := LoadCharacterState(ctx, db, gameID, targetID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-	}
-	if err != nil || target.CurrentHealth <= 0 {
-		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "target unavailable"}
+
+	partnerEN, partnerDE := "a local", "einem Einheimischen"
+	if targetID > 0 {
+		target, err := LoadCharacterState(ctx, db, gameID, targetID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err != nil || target.CurrentHealth <= 0 {
+			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "target unavailable"}
+		}
+		partnerEN, partnerDE = target.NameEN, target.NameDE
+	} else {
+		settled, err := inSettlement(ctx, db, gameID, c)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if !settled {
+			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "no one found to talk to"}
+		}
 	}
 
 	days := 0.25
@@ -400,12 +418,68 @@ func ActionChat(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	if err := insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
-		fmt.Sprintf("%s spoke with %s for %.2f day(s).", c.NameEN, target.NameEN, days),
-		fmt.Sprintf("%s unterhielt sich %.2f Tag(e) mit %s.", c.NameDE, days, target.NameDE),
+		fmt.Sprintf("%s spoke with %s for %.2f day(s).", c.NameEN, partnerEN, days),
+		fmt.Sprintf("%s unterhielt sich %.2f Tag(e) mit %s.", c.NameDE, days, partnerDE),
 	); err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: charID}
+}
+
+// inSettlement reports whether a character is in a habitation or on an
+// estate, where legacy Chat found a random local to talk to. It follows legacy
+// Location_Of_Until(character, estate, dungeon, habitation, area): each object
+// is located by the first of its location columns that is set, in Location_Of's
+// order, until an estate, habitation, dungeon or area is reached.
+func inSettlement(ctx context.Context, db DB, gameID int64, c CharacterState) (bool, error) {
+	queries := map[objects.Type]string{
+		objects.Character: `SELECT COALESCE(body_map_id, 0), COALESCE(habitation_id, 0), COALESCE(building_id, 0),
+		                           COALESCE(dungeon_id, 0), COALESCE(group_id, 0)
+		                    FROM characters WHERE game_id = ? AND id = ?`,
+		objects.Group: `SELECT COALESCE(parent_group_id, 0), COALESCE(map_id, 0), COALESCE(habitation_id, 0),
+		                       COALESCE(building_id, 0), COALESCE(dungeon_id, 0)
+		                FROM groups WHERE game_id = ? AND id = ?`,
+		objects.Building: `SELECT COALESCE(map_id, 0), COALESCE(habitation_id, 0), COALESCE(estate_id, 0)
+		                   FROM buildings WHERE game_id = ? AND id = ?`,
+	}
+	// The types each query's columns lead to, in the order Location_Of checks them.
+	next := map[objects.Type][]objects.Type{
+		objects.Character: {objects.Area, objects.Habitation, objects.Building, objects.Dungeon, objects.Group},
+		objects.Group:     {objects.Group, objects.Area, objects.Habitation, objects.Building, objects.Dungeon},
+		objects.Building:  {objects.Area, objects.Habitation, objects.Estate},
+	}
+
+	t, id := objects.Character, c.ID
+	for range 16 { // groups can nest; the bound stops a cycle in bad data
+		switch t {
+		case objects.Habitation, objects.Estate:
+			return true, nil
+		case objects.Character, objects.Group, objects.Building:
+		default:
+			return false, nil
+		}
+		cols := make([]int64, len(next[t]))
+		dest := make([]any, len(cols))
+		for i := range cols {
+			dest[i] = &cols[i]
+		}
+		err := db.QueryRowContext(ctx, queries[t], gameID, id).Scan(dest...)
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		if err != nil {
+			return false, fmt.Errorf("locate game object type %d #%d: %w", t, id, err)
+		}
+		from := t
+		t, id = objects.None, 0
+		for i, v := range cols {
+			if v > 0 {
+				t, id = next[from][i], v
+				break
+			}
+		}
+	}
+	return false, nil
 }
 
 // ActionRevealKnowledge implements myr_ReVeal_KNowledge (RVKN).
