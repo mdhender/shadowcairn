@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 )
 
@@ -34,8 +35,8 @@ type Value struct {
 func (val Value) IsNull() bool     { return val.v.missing() }
 func (val Value) IsList() bool     { return val.v.kind == kindList }
 func (val Value) String() string   { return val.v.concatText() }
-func (val Value) Float64() float64 { f, _ := toNumericParam(val.v); return f }
-func (val Value) Int64() int64     { n, _ := val.v.toLong(); return int64(n) }
+func (val Value) Float64() float64 { return numberParam(val.v) }
+func (val Value) Int64() int64     { return int64(math.RoundToEven(numberParam(val.v))) }
 func (val Value) Bool() bool       { b, _ := val.v.toBool(); return b }
 
 // ParseNumber returns the value as a number when VBA's IsNumeric accepts it.

@@ -391,6 +391,14 @@ func (p *parser) primary() (node, error) {
 		return lit{v}, nil
 	case tokOp:
 		if t.is("(") {
+			// Enclose_Parameters_In_Quotation_Marks quoted what is inside
+			// parentheses like an argument, so (10*2) is the text "10*2".
+			if closing := p.closingParen(p.pos); closing > p.pos+1 {
+				if x, ok := p.bareText(p.pos+1, closing); ok {
+					p.pos = closing + 1
+					return x, nil
+				}
+			}
 			p.pos++
 			x, err := p.expr()
 			if err != nil {
@@ -500,31 +508,56 @@ func (p *parser) argumentEnd() (int, error) {
 
 var tenDigits = regexp.MustCompile(`[0-9]{10}`)
 
-// argument parses toks[from:to] as an order argument. Players often leave text
-// unquoted, as in move(c#93011, 8); the legacy compiler quoted any argument
-// without parentheses, strings or constants that was not a number, and so
-// does this one.
+// argument parses toks[from:to] as an order argument.
 func (p *parser) argument(from, to int) (node, error) {
 	if from == to {
 		return lit{null}, nil
 	}
+	if x, ok := p.bareText(from, to); ok {
+		return x, nil
+	}
+	return p.parse(from, to)
+}
+
+// bareText reads toks[from:to] as Enclose_Parameters_In_Quotation_Marks did.
+// Players often leave text unquoted, as in move(c#93011, 8), so the legacy
+// compiler quoted anything without quotation marks, constants or parentheses
+// that was not a number: calculations of numbers alone, such as 10*2, became
+// text too. ok is false for what is parsed as written.
+func (p *parser) bareText(from, to int) (x node, ok bool) {
 	for _, t := range p.toks[from:to] {
-		if t.kind == tokString || t.kind == tokConstant || t.is("(") || t.is(")") {
-			return p.parse(from, to)
+		if t.kind == tokString || t.kind == tokConstant || t.is("(") || t.is(")") || t.is(",") {
+			return nil, false
 		}
 	}
 	start, end := p.span(from, to)
 	raw := p.src.text[start:end]
 	if to-from == 1 && p.toks[from].kind == tokWord {
 		if v, ok := wordLiteral(raw); ok {
-			return lit{v}, nil
+			return lit{v}, true
 		}
 	}
 	if isNumber(p.toks[from:to]) && !tenDigits.MatchString(raw) {
-		return p.parse(from, to)
+		return nil, false
 	}
 	p.src.edits = append(p.src.edits, edit{start: start, end: end, text: `"` + raw + `"`})
-	return lit{text(raw)}, nil
+	return lit{text(raw)}, true
+}
+
+// closingParen returns the index of the ")" that closes the "(" at open, or -1.
+func (p *parser) closingParen(open int) int {
+	depth := 0
+	for i := open + 1; i < p.end; i++ {
+		switch t := p.toks[i]; {
+		case t.is("("):
+			depth++
+		case t.is(")") && depth == 0:
+			return i
+		case t.is(")"):
+			depth--
+		}
+	}
+	return -1
 }
 
 // isNumber reports whether toks are a signed number, optionally a percentage.

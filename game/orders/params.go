@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"math"
 	"strconv"
 	"strings"
 )
@@ -127,12 +128,9 @@ func (s *session) checkParam(args []value, idx int, chk paramCheck) bool {
 		if v.kind == kindString && strings.TrimSpace(v.str) == "" {
 			return true
 		}
-		n, ok := toNumericParam(v)
-		if !ok {
-			return false
-		}
+		n := numberParam(v)
 		if chk.kind == paramLong {
-			n = float64(int(n))
+			n = math.RoundToEven(n) // CLng
 		}
 		return checkNumberBounds(n, chk.zeroOK, chk.negOK)
 
@@ -156,6 +154,54 @@ func checkNumberBounds(n float64, zeroOK, negOK bool) bool {
 		return false
 	}
 	return true
+}
+
+// numberParam reads a number parameter as Get_Optional_Parameters does: as a
+// number when IsNumeric accepts it, otherwise with Val, which reads only the
+// number at the start of the text, so "10*2" is 10 and "five" is 0.
+func numberParam(v value) float64 {
+	if n, ok := toNumericParam(v); ok || v.kind != kindString {
+		return n
+	}
+	return vbaVal(v.str)
+}
+
+// vbaVal implements VBA's Val: it ignores blanks anywhere and reads a sign,
+// digits, a decimal point and an exponent with E or D, up to the first other
+// character. It does not read Val's &H and &O prefixes.
+func vbaVal(s string) float64 {
+	s = strings.Map(func(r rune) rune {
+		if r == ' ' || r == '\t' || r == '\n' || r == '\r' {
+			return -1
+		}
+		return r
+	}, s)
+	digits := func(i int) int {
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			i++
+		}
+		return i
+	}
+	i := 0
+	if i < len(s) && (s[i] == '+' || s[i] == '-') {
+		i++
+	}
+	i = digits(i)
+	if i < len(s) && s[i] == '.' {
+		i = digits(i + 1)
+	}
+	number := s[:i]
+	if i < len(s) && strings.ContainsRune("eEdD", rune(s[i])) {
+		j := i + 1
+		if j < len(s) && (s[j] == '+' || s[j] == '-') {
+			j++
+		}
+		if k := digits(j); k > j {
+			number += "e" + s[i+1:k]
+		}
+	}
+	f, _ := strconv.ParseFloat(number, 64)
+	return f
 }
 
 func toNumericParam(v value) (float64, bool) {

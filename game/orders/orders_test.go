@@ -270,7 +270,7 @@ func TestSyntaxErrors(t *testing.T) {
 		`set_date("40-Frost-501")`:         "syntax error in expression parameters",
 		`has_item("c#1")`:                  "syntax error: unknown or no order called",
 		`dissolve_group("The Rat Pack)`:    "syntax error: unknown or no order called",
-		`(hello world)`:                    "syntax error: unknown or no order called",
+		`("hello world")`:                  "syntax error: unknown or no order called",
 		`create_warrant("c#1", "r#1")`:     "syntax error: unknown or no order called",
 		`if has_item("c#1",2) move("c#1")`: "syntax error: unknown or no order called",
 	} {
@@ -335,5 +335,41 @@ func TestEnglishPlayerUsesGermanNames(t *testing.T) {
 	}
 	if !strings.Contains(r.ReportText(false), "002: If has_item(\"c#1\", 2) > 0 then rest(\"c#1\")") {
 		t.Errorf("report:\n%s", r.ReportText(false))
+	}
+}
+
+func TestNumberOnlyCalculationsReadAsLegacy(t *testing.T) {
+	r := compile(t, Position{Today: 1},
+		`buy("c#33", , , , 3, 124, 10*2)`,
+		`buy("c#33", , , , 3, 124, (10*2))`, // the legacy compiler quoted inside parentheses too
+		`buy("c#33", , , , 3, 124, (5))`,
+		`buy("c#33", , , , 3, 124, five)`, // Val reads 0, and the maximum price may not be 0
+	)
+	if r.SyntaxErrors != 1 || !strings.Contains(r.ReportText(false), "004: buy(\"c#33\", , , , 3, 124, \"five\")\n     syntax error in order parameters") {
+		t.Fatalf("want only the last line rejected:\n%s", r.ReportText(false))
+	}
+	want := []string{
+		`BUY("c#33", Null, Null, Null, 3, 124, "10*2")`,
+		`BUY("c#33", Null, Null, Null, 3, 124, "10*2")`,
+		`BUY("c#33", Null, Null, Null, 3, 124, 5)`,
+	}
+	for i, w := range want {
+		if got := r.Orders[i].Order; got != w {
+			t.Errorf("order %d = %s, want %s", i+1, got, w)
+		}
+	}
+	if !strings.Contains(r.ReportText(false), `002: buy("c#33", , , , 3, 124, ("10*2"))`) {
+		t.Errorf("report does not show the quoted calculation:\n%s", r.ReportText(false))
+	}
+
+	// Number parameters read text with Val, which stops at the first character
+	// that is not part of a number and ignores blanks.
+	for text, want := range map[string]float64{"10*2": 10, "5 tons": 5, "1 2": 12, "-3.5e1x": -35, "2d2": 200, "five": 0} {
+		if got := StringValue(text).Float64(); got != want {
+			t.Errorf("StringValue(%q).Float64() = %v, want %v", text, got, want)
+		}
+	}
+	if got := StringValue("3.5 days").Int64(); got != 4 {
+		t.Errorf(`StringValue("3.5 days").Int64() = %d, want 4 (CLng rounds half to even)`, got)
 	}
 }

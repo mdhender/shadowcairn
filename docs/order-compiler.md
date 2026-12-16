@@ -66,8 +66,6 @@ does what the code evidently meant:
 - Both curly quotation marks become straight ones in a line without straight
   ones. The legacy code replaced only the closing one.
 - A tag (`label: order(...)`) must be a single word or number.
-- Text inside grouping parentheses is parsed as an expression, not quoted as a
-  string.
 - Object-type letters (`c#`, `gd#`) are accepted in either language.
 - The report shows the whole `If ... then ...` line even when the order after
   `then` fails.
