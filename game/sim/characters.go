@@ -191,28 +191,31 @@ func CurrentAbleness(ctx context.Context, db DB, gameID, charID int64) (float64,
 
 // EffectiveSkillLevel returns a character's effective skill level for skillID
 // (0 if not known or momentarily forgotten).
-func EffectiveSkillLevel(ctx context.Context, db DB, gameID, charID int64, skillID int) float64 {
+func EffectiveSkillLevel(ctx context.Context, db DB, gameID, charID int64, skillID int) (float64, error) {
 	var lvl float64
 	err := db.QueryRowContext(ctx, `
 		SELECT COALESCE(effective_skill_level, 0)
 		FROM character_x_skills
 		WHERE game_id = ? AND character_id = ? AND skill_id = ? AND COALESCE(momentarily_forgotten, 0) = 0
 	`, gameID, charID, skillID).Scan(&lvl)
-	if err != nil {
-		return 0
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
 	}
-	return lvl
+	return lvl, err
 }
 
 // MultipleEffSkillLevel implements mstd_character.Multiple_Eff_Skill_Level
 // for a primary skill with a scaled fallback secondary skill.
-func MultipleEffSkillLevel(ctx context.Context, db DB, gameID, charID int64, primarySkillID, secondarySkillID int, secondaryFactor float64) float64 {
-	p := EffectiveSkillLevel(ctx, db, gameID, charID, primarySkillID)
-	s := EffectiveSkillLevel(ctx, db, gameID, charID, secondarySkillID) * secondaryFactor
-	if s > p {
-		return s
+func MultipleEffSkillLevel(ctx context.Context, db DB, gameID, charID int64, primarySkillID, secondarySkillID int, secondaryFactor float64) (float64, error) {
+	p, err := EffectiveSkillLevel(ctx, db, gameID, charID, primarySkillID)
+	if err != nil {
+		return 0, err
 	}
-	return p
+	s, err := EffectiveSkillLevel(ctx, db, gameID, charID, secondarySkillID)
+	if err != nil {
+		return 0, err
+	}
+	return math.Max(p, s*secondaryFactor), nil
 }
 
 // UnopposedSkillTestProb returns the probability in (0, 1) of succeeding at a
@@ -713,7 +716,10 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: healerID}
 		}
 
-		skillLevel := MultipleEffSkillLevel(ctx, db, gameID, healerID, SkillHealingMedicine, SkillAdventuring, adventuringToHealingModifier)
+		skillLevel, err := MultipleEffSkillLevel(ctx, db, gameID, healerID, SkillHealingMedicine, SkillAdventuring, adventuringToHealingModifier)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if skillLevel < minSkillLevelToHeal {
 			if err := insertCharacterEventReport(ctx, db, gameID, healerID, env.Executor.Day,
 				fmt.Sprintf("%s lacked sufficient healing skill to treat wounds.", healer.NameEN),

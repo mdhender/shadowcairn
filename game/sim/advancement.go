@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"math"
 
 	"app/game/objects"
@@ -28,25 +30,29 @@ const (
 )
 
 // HasAdvancement implements mstd_advancement.Has_Advancement.
-func HasAdvancement(ctx context.Context, db DB, gameID int64, objType int, objID, advID int64) bool {
+func HasAdvancement(ctx context.Context, db DB, gameID int64, objType int, objID, advID int64) (bool, error) {
 	if objID <= 0 || advID <= 0 {
-		return false
+		return false, nil
 	}
 	switch objType {
 	case int(objects.Character):
-		var found int
-		if err := db.QueryRowContext(ctx, `
+		found, err := rowExists(ctx, db, `
 			SELECT 1 FROM character_x_advancements
 			WHERE game_id = ? AND character_id = ? AND advancement_id = ? AND COALESCE(momentarily_forgotten, 0) = 0
-		`, gameID, objID, advID).Scan(&found); err == nil {
-			return true
+		`, gameID, objID, advID)
+		if found || err != nil {
+			return found, err
 		}
 		var originHab, originReg, peopleID int64
-		if err := db.QueryRowContext(ctx, `
+		err = db.QueryRowContext(ctx, `
 			SELECT COALESCE(origin_habitation_id, 0), COALESCE(origin_region_id, 0), COALESCE(people_id, 0)
 			FROM characters WHERE game_id = ? AND id = ?
-		`, gameID, objID).Scan(&originHab, &originReg, &peopleID); err != nil {
-			return false
+		`, gameID, objID).Scan(&originHab, &originReg, &peopleID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
 		}
 		if originReg > 0 {
 			return HasAdvancementByRegion(ctx, db, gameID, originReg, advID, peopleID)
@@ -54,19 +60,19 @@ func HasAdvancement(ctx context.Context, db DB, gameID int64, objType int, objID
 		if peopleID > 0 {
 			return HasAdvancementByPeople(ctx, db, gameID, peopleID, advID)
 		}
-		return false
+		return false, nil
 
 	case int(objects.Group):
 		members, err := groupMemberIDs(ctx, db, gameID, objID)
 		if err != nil {
-			return false
+			return false, err
 		}
 		for _, cid := range members {
-			if HasAdvancement(ctx, db, gameID, int(objects.Character), cid, advID) {
-				return true
+			if found, err := HasAdvancement(ctx, db, gameID, int(objects.Character), cid, advID); found || err != nil {
+				return found, err
 			}
 		}
-		return false
+		return false, nil
 
 	case int(objects.People):
 		return HasAdvancementByPeople(ctx, db, gameID, objID, advID)
@@ -74,52 +80,63 @@ func HasAdvancement(ctx context.Context, db DB, gameID int64, objType int, objID
 	case int(objects.Region):
 		return HasAdvancementByRegion(ctx, db, gameID, objID, advID, 0)
 	}
-	return false
+	return false, nil
 }
 
 // HasAdvancementByPeople implements mstd_advancement.Has_Advancement_by_People.
-func HasAdvancementByPeople(ctx context.Context, db DB, gameID, peopleID, advID int64) bool {
+func HasAdvancementByPeople(ctx context.Context, db DB, gameID, peopleID, advID int64) (bool, error) {
 	if peopleID <= 0 || advID <= 0 {
-		return false
+		return false, nil
 	}
-	var found int
-	if err := db.QueryRowContext(ctx, `
+	found, err := rowExists(ctx, db, `
 		SELECT 1 FROM people_x_advancements
 		WHERE game_id = ? AND people_id = ? AND advancement_id = ?
-	`, gameID, peopleID, advID).Scan(&found); err == nil {
-		return true
+	`, gameID, peopleID, advID)
+	if found || err != nil {
+		return found, err
 	}
 	var civID int64
-	if err := db.QueryRowContext(ctx, `
+	err = db.QueryRowContext(ctx, `
 		SELECT COALESCE(civilization_id, 0) FROM peoples WHERE game_id = ? AND id = ?
-	`, gameID, peopleID).Scan(&civID); err != nil || civID <= 0 {
-		return false
+	`, gameID, peopleID).Scan(&civID)
+	if errors.Is(err, sql.ErrNoRows) || err == nil && civID <= 0 {
+		return false, nil
 	}
-	if err := db.QueryRowContext(ctx, `
+	if err != nil {
+		return false, err
+	}
+	return rowExists(ctx, db, `
 		SELECT 1 FROM advancement_x_civilizations
 		WHERE game_id = ? AND advancement_id = ? AND civilization_id = ? AND COALESCE(necessary, 0) != 0
-	`, gameID, advID, civID).Scan(&found); err == nil {
-		return true
-	}
-	return false
+	`, gameID, advID, civID)
 }
 
 // HasAdvancementByRegion implements mstd_advancement.Has_Advancement_by_Region.
-func HasAdvancementByRegion(ctx context.Context, db DB, gameID, regionID, advID, peopleID int64) bool {
+func HasAdvancementByRegion(ctx context.Context, db DB, gameID, regionID, advID, peopleID int64) (bool, error) {
 	if regionID <= 0 || advID <= 0 {
-		return false
+		return false, nil
 	}
-	var found int
-	if err := db.QueryRowContext(ctx, `
+	found, err := rowExists(ctx, db, `
 		SELECT 1 FROM region_x_advancements
 		WHERE game_id = ? AND region_id = ? AND advancement_id = ?
-	`, gameID, regionID, advID).Scan(&found); err == nil {
-		return true
+	`, gameID, regionID, advID)
+	if found || err != nil {
+		return found, err
 	}
 	if peopleID > 0 {
 		return HasAdvancementByPeople(ctx, db, gameID, peopleID, advID)
 	}
-	return false
+	return false, nil
+}
+
+// rowExists reports whether query returns a row.
+func rowExists(ctx context.Context, db DB, query string, args ...any) (bool, error) {
+	var found int
+	err := db.QueryRowContext(ctx, query, args...).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // AddItemToCharacter adds amount (whole + fractional) of itemID to character_x_items.
@@ -134,13 +151,16 @@ func AddItemToCharacter(ctx context.Context, db DB, gameID, charID, itemID int64
 		FROM character_x_items
 		WHERE game_id = ? AND character_id = ? AND item_id = ?
 	`, gameID, charID, itemID).Scan(&curAmt, &curFrac)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		whole := int64(math.Floor(qty))
 		frac := qty - float64(whole)
 		_, err = db.ExecContext(ctx, `
 			INSERT INTO character_x_items (game_id, character_id, item_id, amount, fraction, item_condition)
 			VALUES (?, ?, ?, ?, ?, 1.0)
 		`, gameID, charID, itemID, whole, frac)
+		return err
+	}
+	if err != nil {
 		return err
 	}
 	total := float64(curAmt) + curFrac + qty
@@ -156,9 +176,9 @@ func AddItemToCharacter(ctx context.Context, db DB, gameID, charID, itemID int64
 
 // DeductMoneyFromCharacter attempts to deduct amount shillings from a character's
 // money items; returns true if the character had sufficient funds.
-func DeductMoneyFromCharacter(ctx context.Context, db DB, gameID, charID int64, amount float64) bool {
+func DeductMoneyFromCharacter(ctx context.Context, db DB, gameID, charID int64, amount float64) (bool, error) {
 	if amount <= 0 {
-		return true
+		return true, nil
 	}
 	var curAmt int64
 	var curFrac float64
@@ -167,12 +187,15 @@ func DeductMoneyFromCharacter(ctx context.Context, db DB, gameID, charID int64, 
 		FROM character_x_items
 		WHERE game_id = ? AND character_id = ? AND item_id = ?
 	`, gameID, charID, ItemShilling).Scan(&curAmt, &curFrac)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
 	if err != nil {
-		return false
+		return false, err
 	}
 	total := float64(curAmt) + curFrac
 	if total < amount {
-		return false
+		return false, nil
 	}
 	rem := total - amount
 	whole := int64(math.Floor(rem))
@@ -181,31 +204,38 @@ func DeductMoneyFromCharacter(ctx context.Context, db DB, gameID, charID int64, 
 		UPDATE character_x_items SET amount = ?, fraction = ?
 		WHERE game_id = ? AND character_id = ? AND item_id = ?
 	`, whole, frac, gameID, charID, ItemShilling)
-	return err == nil
+	return err == nil, err
 }
 
 // GainSkillExperience adds expPoints to character_x_skills and updates effective_skill_level.
 func GainSkillExperience(ctx context.Context, db DB, gameID, charID int64, skillID int, expPoints float64) (float64, error) {
 	if expPoints <= 0 || skillID <= 0 {
-		return EffectiveSkillLevel(ctx, db, gameID, charID, skillID), nil
+		return EffectiveSkillLevel(ctx, db, gameID, charID, skillID)
 	}
 	var difficulty float64
-	if err := db.QueryRowContext(ctx, `SELECT COALESCE(difficulty, 1.0) FROM skills WHERE id = ?`, skillID).Scan(&difficulty); err != nil || difficulty <= 0 {
+	err := db.QueryRowContext(ctx, `SELECT COALESCE(difficulty, 1.0) FROM skills WHERE id = ?`, skillID).Scan(&difficulty)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
+	if difficulty <= 0 {
 		difficulty = 1.0
 	}
 
 	var curExp, curLvl float64
-	err := db.QueryRowContext(ctx, `
+	err = db.QueryRowContext(ctx, `
 		SELECT COALESCE(experience_points, 0), COALESCE(effective_skill_level, 0)
 		FROM character_x_skills
 		WHERE game_id = ? AND character_id = ? AND skill_id = ?
 	`, gameID, charID, skillID).Scan(&curExp, &curLvl)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
 
 	newExp := curExp + expPoints
 	// Mysticora skill progression scales sublinearly with experience and skill difficulty.
 	newLvl := math.Max(curLvl, math.Sqrt(newExp/(10.0*difficulty)))
 
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		_, err = db.ExecContext(ctx, `
 			INSERT INTO character_x_skills (game_id, character_id, skill_id, experience_points, effective_skill_level, momentarily_forgotten)
 			VALUES (?, ?, ?, ?, ?, 0)

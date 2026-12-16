@@ -78,7 +78,10 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 		if teacherID > 0 {
 			switch teacherType {
 			case int(objects.Character):
-				tSkill := EffectiveSkillLevel(ctx, db, gameID, teacherID, int(skillID))
+				tSkill, err := EffectiveSkillLevel(ctx, db, gameID, teacherID, int(skillID))
+				if err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 				if tSkill > 0 {
 					teacherMult = 1.0 + math.Min(2.0, tSkill*0.25)
 				}
@@ -117,7 +120,11 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 				continue
 			}
 			if salaryPerDay*days > 0 {
-				if !DeductMoneyFromCharacter(ctx, db, gameID, cid, salaryPerDay*days) {
+				paid, err := DeductMoneyFromCharacter(ctx, db, gameID, cid, salaryPerDay*days)
+				if err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
+				if !paid {
 					continue
 				}
 				if teacherType == int(objects.Character) && teacherID > 0 {
@@ -196,7 +203,11 @@ func ActionTeach(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 		capacity = args[idx+4].Float64()
 	}
 
-	if EffectiveSkillLevel(ctx, db, gameID, teacherID, int(skillID)) <= 0 {
+	teacherSkill, err := EffectiveSkillLevel(ctx, db, gameID, teacherID, int(skillID))
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if teacherSkill <= 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: teacherID, Message: "teacher does not know skill"}
 	}
 
@@ -270,7 +281,11 @@ func makeOddJobsAction(rng *random.RNG) orders.ActionFunc {
 		illegal := len(args) > idx+2 && !args[idx+2].IsNull() && args[idx+2].Bool()
 
 		abl := ComputeAbleness(c)
-		skillBonus := 1.0 + 0.15*MultipleEffSkillLevel(ctx, db, gameID, charID, SkillTrading, SkillAdventuring, 0.5)
+		tradeSkill, err := MultipleEffSkillLevel(ctx, db, gameID, charID, SkillTrading, SkillAdventuring, 0.5)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		skillBonus := 1.0 + 0.15*tradeSkill
 		attrBonus := (AttributeEffectFactor(c.Strength) + AttributeEffectFactor(c.Charisma)) / 2.0
 		pay := baseOddJobsPayPerDay * days * abl * skillBonus * attrBonus * random.RandomVariation(0.25, rng.Rnd64())
 		if illegal {
@@ -383,7 +398,10 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 			}
 
 			abl := ComputeAbleness(c)
-			skill := MultipleEffSkillLevel(ctx, db, gameID, cid, SkillForaging, SkillAdventuring, 0.5)
+			skill, err := MultipleEffSkillLevel(ctx, db, gameID, cid, SkillForaging, SkillAdventuring, 0.5)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			yield := baseForageYieldPerDay * days * abl * (1.0 + 0.25*skill) * fertility * forageMod * random.RandomVariation(0.25, rng.Rnd64())
 			yield = math.Round(yield*10) / 10
 			if yield > 0 {

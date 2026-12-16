@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"app/game/orders"
@@ -97,5 +98,27 @@ func TestEnterExitHabitationBuildingAndFind(t *testing.T) {
 	bld, err := LoadBuilding(ctx, db, 10, bldID)
 	if err != nil || bld.ID != bldID {
 		t.Errorf("LoadBuilding = (%+v, %v)", bld, err)
+	}
+}
+
+func TestPlaceOrdersReportDatabaseErrors(t *testing.T) {
+	summary := runScheduledOrders(t, `
+		UPDATE characters SET habitation_id = 1 WHERE game_id = 10 AND id = 93012;
+		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
+		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
+	`, `EXIH(172,0,0,"c#93012")`)
+	if res := summary.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "reports are read-only") {
+		t.Errorf("EXIH when its report fails = %+v, want StatusSystemError mentioning the trigger", res)
+	}
+
+	missing := runScheduledOrders(t, ``, `ENTB(172,0,0,"c#93012","b#999999")`)
+	if res := missing.Results[99600]; res.Status != orders.StatusUserError || res.Message != "building not found" {
+		t.Errorf("ENTB into a missing building = %+v, want StatusUserError \"building not found\"", res)
+	}
+
+	broken := runScheduledOrders(t, `ALTER TABLE buildings RENAME COLUMN building_name_german TO building_name_de`,
+		`ENTB(172,0,0,"c#93012","b#4023")`)
+	if res := broken.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "building_name_german") {
+		t.Errorf("ENTB when the building lookup fails = %+v, want StatusSystemError naming the missing column", res)
 	}
 }

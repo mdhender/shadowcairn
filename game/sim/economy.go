@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -24,17 +26,20 @@ func itemTableAndCol(objType int) (table, col string, ok bool) {
 }
 
 // GetItemQuantity returns total (amount + fraction) of itemID held by a GOB.
-func GetItemQuantity(ctx context.Context, db DB, gameID int64, objType int, objID, itemID int64) float64 {
+func GetItemQuantity(ctx context.Context, db DB, gameID int64, objType int, objID, itemID int64) (float64, error) {
 	tbl, col, ok := itemTableAndCol(objType)
 	if !ok {
-		return 0
+		return 0, nil
 	}
 	var total float64
-	_ = db.QueryRowContext(ctx, fmt.Sprintf(`
+	err := db.QueryRowContext(ctx, fmt.Sprintf(`
 		SELECT COALESCE(amount, 0) + COALESCE(fraction, 0)
 		FROM %s WHERE game_id = ? AND %s = ? AND item_id = ?
 	`, tbl, col), gameID, objID, itemID).Scan(&total)
-	return total
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return total, err
 }
 
 // AddItemToGOB adds qty of itemID to a character, group, or building inventory.
@@ -46,11 +51,14 @@ func AddItemToGOB(ctx context.Context, db DB, gameID int64, objType int, objID, 
 	if !ok {
 		return fmt.Errorf("unsupported inventory owner type %d", objType)
 	}
-	cur := GetItemQuantity(ctx, db, gameID, objType, objID, itemID)
+	cur, err := GetItemQuantity(ctx, db, gameID, objType, objID, itemID)
+	if err != nil {
+		return err
+	}
 	total := cur + qty
 	whole := int64(math.Floor(total))
 	frac := total - float64(whole)
-	_, err := db.ExecContext(ctx, fmt.Sprintf(`
+	_, err = db.ExecContext(ctx, fmt.Sprintf(`
 		INSERT INTO %s (game_id, %s, item_id, amount, fraction, item_condition)
 		VALUES (?, ?, ?, ?, ?, 1.0)
 		ON CONFLICT(game_id, %s, item_id) DO UPDATE SET
@@ -67,21 +75,21 @@ func RemoveItemFromGOB(ctx context.Context, db DB, gameID int64, objType int, ob
 	if !ok {
 		return 0, fmt.Errorf("unsupported inventory owner type %d", objType)
 	}
-	cur := GetItemQuantity(ctx, db, gameID, objType, objID, itemID)
-	if cur <= 0 {
-		return 0, nil
+	cur, err := GetItemQuantity(ctx, db, gameID, objType, objID, itemID)
+	if err != nil || cur <= 0 {
+		return 0, err
 	}
 	if qty < 0 || qty > cur {
 		qty = cur
 	}
 	rem := cur - qty
 	if rem <= 1e-9 {
-		_, err := db.ExecContext(ctx, fmt.Sprintf(`DELETE FROM %s WHERE game_id = ? AND %s = ? AND item_id = ?`, tbl, col), gameID, objID, itemID)
+		_, err = db.ExecContext(ctx, fmt.Sprintf(`DELETE FROM %s WHERE game_id = ? AND %s = ? AND item_id = ?`, tbl, col), gameID, objID, itemID)
 		return qty, err
 	}
 	whole := int64(math.Floor(rem))
 	frac := rem - float64(whole)
-	_, err := db.ExecContext(ctx, fmt.Sprintf(`UPDATE %s SET amount = ?, fraction = ? WHERE game_id = ? AND %s = ? AND item_id = ?`, tbl, col), whole, frac, gameID, objID, itemID)
+	_, err = db.ExecContext(ctx, fmt.Sprintf(`UPDATE %s SET amount = ?, fraction = ? WHERE game_id = ? AND %s = ? AND item_id = ?`, tbl, col), whole, frac, gameID, objID, itemID)
 	return qty, err
 }
 
@@ -357,7 +365,11 @@ func ActionBuy(ctx context.Context, env *orders.ExecEnv, args []orders.Value) or
 			qty = stored
 		}
 		totalCost := qty * salePrice
-		if !DeductMoneyFromCharacter(ctx, db, gameID, charID, totalCost) {
+		paid, err := DeductMoneyFromCharacter(ctx, db, gameID, charID, totalCost)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if !paid {
 			continue
 		}
 		_, _ = db.ExecContext(ctx, `

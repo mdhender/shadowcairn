@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -37,18 +39,22 @@ func LoadFaith(ctx context.Context, db DB, gameID, faithID int64) (FaithInfo, er
 }
 
 // LocalMagicFlux returns the magic_flux multiplier at (mapID, x, y), defaulting to 1.0.
-func LocalMagicFlux(ctx context.Context, db DB, gameID, mapID, x, y int64) float64 {
+func LocalMagicFlux(ctx context.Context, db DB, gameID, mapID, x, y int64) (float64, error) {
 	if mapID <= 0 {
-		return 1.0
+		return 1.0, nil
 	}
 	var flux float64
-	if err := db.QueryRowContext(ctx, `
+	err := db.QueryRowContext(ctx, `
 		SELECT COALESCE(magic_flux, 1.0) FROM areas
 		WHERE game_id = ? AND map_id = ? AND x_coord_id = ? AND y_coord_id = ?
-	`, gameID, mapID, x, y).Scan(&flux); err != nil || flux <= 0 {
-		return 1.0
+	`, gameID, mapID, x, y).Scan(&flux)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
 	}
-	return flux
+	if err != nil || flux <= 0 {
+		return 1.0, nil
+	}
+	return flux, nil
 }
 
 // ExpireSpellsInEffect removes expired non-permanent spells from spell_in_effects (mstd_spell_effects).
@@ -101,7 +107,10 @@ func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
 		if err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		flux := LocalMagicFlux(ctx, db, gameID, m, x, y)
+		flux, err := LocalMagicFlux(ctx, db, gameID, m, x, y)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		var super float64
 		_ = db.QueryRowContext(ctx, `SELECT COALESCE(supernaturalism, 3) FROM characters WHERE game_id = ? AND id = ?`, gameID, casterID).Scan(&super)
 
@@ -164,7 +173,11 @@ func makeCastItemSpellAction(rng *random.RNG) orders.ActionFunc {
 		if err != nil || caster.CurrentHealth <= 0 || caster.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "caster unavailable"}
 		}
-		if GetItemQuantity(ctx, db, gameID, int(objects.Character), casterID, itemID) <= 0 {
+		held, err := GetItemQuantity(ctx, db, gameID, int(objects.Character), casterID, itemID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if held <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "caster does not possess item"}
 		}
 

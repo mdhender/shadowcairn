@@ -139,7 +139,9 @@ func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
 				return orders.ActionResult{Status: orders.StatusUserError, Message: "explorer unavailable"}
 			}
 			perception = c.Perception
-			advSkill = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring)
+			if advSkill, err = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			nameEN, nameDE = c.NameEN, c.NameDE
 			if _, err := db.ExecContext(ctx, `
 				UPDATE characters
@@ -173,7 +175,9 @@ func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
 					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 				}
 				perception = c.Perception
-				advSkill = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring)
+				if advSkill, err = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 				nameEN, nameDE = c.NameEN, c.NameDE
 			}
 		default:

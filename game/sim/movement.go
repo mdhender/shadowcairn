@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -145,6 +147,9 @@ func ActionMoveTo(ctx context.Context, env *orders.ExecEnv, args []orders.Value)
 	}
 
 	tMap, tx, ty, err := resolveTargetCoords(ctx, db, gameID, args[idx+1], mapID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, errBadTarget) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || tMap != mapID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "target coordinates not reachable on current map"}
 	}
@@ -233,10 +238,13 @@ func moverCoords(ctx context.Context, db DB, gameID int64, objType int, objID in
 	}
 }
 
+// errBadTarget marks a target argument that names no place, as opposed to a failed lookup.
+var errBadTarget = errors.New("bad target")
+
 func resolveTargetCoords(ctx context.Context, db DB, gameID int64, v orders.Value, defaultMapID int64) (mapID, x, y int64, err error) {
 	raw := strings.TrimSpace(v.String())
 	if raw == "" {
-		return 0, 0, 0, fmt.Errorf("empty target")
+		return 0, 0, 0, fmt.Errorf("%w: empty", errBadTarget)
 	}
 	// Check for area syntax "a#1/22/17" or "(22/17)" or "22/17".
 	trimmed := strings.TrimPrefix(strings.TrimPrefix(strings.ToLower(raw), "a#"), "k#")
@@ -261,7 +269,7 @@ func resolveTargetCoords(ctx context.Context, db DB, gameID int64, v orders.Valu
 
 	tType, tID := parseObjectArg(v, int(objects.Habitation))
 	if tID <= 0 {
-		return 0, 0, 0, fmt.Errorf("cannot parse target %q", raw)
+		return 0, 0, 0, fmt.Errorf("%w: cannot parse %q", errBadTarget, raw)
 	}
 	switch tType {
 	case int(objects.Character):
@@ -275,7 +283,7 @@ func resolveTargetCoords(ctx context.Context, db DB, gameID int64, v orders.Valu
 		err = db.QueryRowContext(ctx, `SELECT COALESCE(map_id, 0), COALESCE(x_coord_id, 0), COALESCE(y_coord_id, 0) FROM buildings WHERE game_id = ? AND id = ?`, gameID, tID).Scan(&mapID, &x, &y)
 		return
 	default:
-		return 0, 0, 0, fmt.Errorf("unsupported target type %d", tType)
+		return 0, 0, 0, fmt.Errorf("%w: unsupported type %d", errBadTarget, tType)
 	}
 }
 

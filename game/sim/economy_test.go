@@ -74,8 +74,8 @@ func TestEconomyTradingAndInventoryActions(t *testing.T) {
 		}
 	}
 
-	if qty := GetItemQuantity(ctx, db, 10, int(objects.Character), 93013, itemID); qty < 1 {
-		t.Errorf("Gwynna qty of item %d = %v, want >= 1 after TRIT", itemID, qty)
+	if qty, err := GetItemQuantity(ctx, db, 10, int(objects.Character), 93013, itemID); err != nil || qty < 1 {
+		t.Errorf("Gwynna qty of item %d = %v, %v, want >= 1 after TRIT", itemID, qty, err)
 	}
 }
 

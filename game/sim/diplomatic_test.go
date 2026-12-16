@@ -49,8 +49,8 @@ func TestDiplomaticAndLanguageActions(t *testing.T) {
 	_ = AddItemToCharacter(ctx, db, 10, 93012, ItemShilling, 200)
 
 	// SharedLanguageComprehension between Carian and Gwynna (both Kynthexian).
-	if comp := SharedLanguageComprehension(ctx, db, 10, 93012, 93013); comp < 0.5 {
-		t.Errorf("SharedLanguageComprehension(93012, 93013) = %v, want >= 0.5", comp)
+	if comp, err := SharedLanguageComprehension(ctx, db, 10, 93012, 93013); err != nil || comp < 0.5 {
+		t.Errorf("SharedLanguageComprehension(93012, 93013) = %v, %v, want >= 0.5", comp, err)
 	}
 
 	_, err = db.ExecContext(ctx, `

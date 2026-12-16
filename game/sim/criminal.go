@@ -46,7 +46,10 @@ func makeStealAction(rng *random.RNG) orders.ActionFunc {
 		}
 		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), thiefID, days)
 
-		lockSkill := EffectiveSkillLevel(ctx, db, gameID, thiefID, SkillLockPicking)
+		lockSkill, err := EffectiveSkillLevel(ctx, db, gameID, thiefID, SkillLockPicking)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		thiefScore := (thief.Agility+thief.Perception)*0.5 + lockSkill*0.5 + days
 		defense := 3.0
 		if targetType == int(objects.Character) {

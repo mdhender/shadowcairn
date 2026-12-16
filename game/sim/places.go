@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -131,6 +133,9 @@ func ActionEnterHabitation(ctx context.Context, env *orders.ExecEnv, args []orde
 	if objID <= 0 || habID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "ENTH invalid executor or habitation"}
 	}
+	if objType != int(objects.Character) && objType != int(objects.Group) {
+		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported ENTH executor"}
+	}
 	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
 	if err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -147,11 +152,17 @@ func ActionEnterHabitation(ctx context.Context, env *orders.ExecEnv, args []orde
 	}
 
 	hab, err := LoadHabitation(ctx, db, gameID, habID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "habitation not found"}
+	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
 	m, x, y, err := moverCoords(ctx, db, gameID, objType, objID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || m != hab.MapID || x != hab.X || y != hab.Y {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "not in habitation area"}
 	}
@@ -165,27 +176,36 @@ func ActionEnterHabitation(ctx context.Context, env *orders.ExecEnv, args []orde
 		`, hab.ID, hab.ID, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
+		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s entered %s.", c.NameEN, hab.Name),
 			fmt.Sprintf("%s betrat %s.", c.NameDE, hab.Name),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	case int(objects.Group):
 		if _, err := db.ExecContext(ctx, `
 			UPDATE groups SET habitation_id = ?, building_id = 0 WHERE game_id = ? AND id = ?
 		`, hab.ID, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE characters
 			SET habitation_id = ?, soul_in_habitation_id = ?, building_id = 0, soul_in_building_id = 0
 			WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0
-		`, hab.ID, hab.ID, gameID, objID)
+		`, hab.ID, hab.ID, gameID, objID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	default:
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported ENTH executor"}
 	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, habitationEnterExitTime))
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, habitationEnterExitTime)); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{
 		Status:       orders.StatusSuccessful,
 		ExecutorType: objType,
@@ -225,6 +245,9 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 	switch objType {
 	case int(objects.Character):
 		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || c.HabitationID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "not inside a habitation"}
 		}
@@ -235,12 +258,17 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 		`, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s left the habitation.", c.NameEN),
 			fmt.Sprintf("%s verließ die Siedlung.", c.NameDE),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	case int(objects.Group):
 		_, _, _, habID, _, err := groupLocation(ctx, db, gameID, objID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || habID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "group not inside a habitation"}
 		}
@@ -249,16 +277,20 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 		`, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE characters
 			SET habitation_id = 0, soul_in_habitation_id = 0, building_id = 0, soul_in_building_id = 0
 			WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0
-		`, gameID, objID)
+		`, gameID, objID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	default:
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported EXIH executor"}
 	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, habitationEnterExitTime))
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, habitationEnterExitTime)); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{
 		Status:       orders.StatusSuccessful,
 		ExecutorType: objType,
@@ -297,17 +329,23 @@ func ActionEnterBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 	}
 
 	bld, err := LoadBuilding(ctx, db, gameID, bldID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "building not found"}
+	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
 	// Verify executor is in the building's habitation (if any) or in the same area.
 	var curMap, curX, curY, curHab int64
 	switch objType {
 	case int(objects.Character):
-		c, cErr := LoadCharacterState(ctx, db, gameID, objID)
-		if cErr != nil {
+		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if errors.Is(err, sql.ErrNoRows) {
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "character not found"}
+		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		curMap, curX, curY, curHab, _, err = characterEffectiveLocation(ctx, db, c)
 		if err != nil {
@@ -315,8 +353,11 @@ func ActionEnterBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 		}
 	case int(objects.Group):
 		curMap, curX, curY, curHab, _, err = groupLocation(ctx, db, gameID, objID)
-		if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "group not found"}
+		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 	default:
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported ENTB executor"}
@@ -331,7 +372,11 @@ func ActionEnterBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 	}
 
 	if bld.EntryFee > 0 && objType == int(objects.Character) {
-		if !DeductMoneyFromCharacter(ctx, db, gameID, objID, bld.EntryFee) {
+		paid, err := DeductMoneyFromCharacter(ctx, db, gameID, objID, bld.EntryFee)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if !paid {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "cannot afford building entry fee"}
 		}
 	}
@@ -343,24 +388,33 @@ func ActionEnterBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 		`, bld.ID, bld.ID, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
+		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s entered %s.", c.NameEN, bld.NameEN),
 			fmt.Sprintf("%s betrat %s.", c.NameDE, bld.NameDE),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	case int(objects.Group):
 		if _, err := db.ExecContext(ctx, `
 			UPDATE groups SET building_id = ? WHERE game_id = ? AND id = ?
 		`, bld.ID, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE characters SET building_id = ?, soul_in_building_id = ?
 			WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0
-		`, bld.ID, bld.ID, gameID, objID)
+		`, bld.ID, bld.ID, gameID, objID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, buildingEnterExitTime))
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, buildingEnterExitTime)); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{
 		Status:       orders.StatusSuccessful,
 		ExecutorType: objType,
@@ -400,6 +454,9 @@ func ActionExitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders.
 	switch objType {
 	case int(objects.Character):
 		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || c.BuildingID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "not inside a building"}
 		}
@@ -408,12 +465,17 @@ func ActionExitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders.
 		`, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s left the building.", c.NameEN),
 			fmt.Sprintf("%s verließ das Gebäude.", c.NameDE),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	case int(objects.Group):
 		_, _, _, _, bldID, err := groupLocation(ctx, db, gameID, objID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || bldID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "group not inside a building"}
 		}
@@ -422,15 +484,19 @@ func ActionExitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders.
 		`, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE characters SET building_id = 0, soul_in_building_id = 0
 			WHERE game_id = ? AND group_id = ? AND COALESCE(current_health, 0) > 0
-		`, gameID, objID)
+		`, gameID, objID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	default:
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported EXIB executor"}
 	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, buildingEnterExitTime))
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, buildingEnterExitTime)); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{
 		Status:       orders.StatusSuccessful,
 		ExecutorType: objType,
@@ -486,6 +552,9 @@ func makeFindAction(rng *random.RNG) orders.ActionFunc {
 		switch objType {
 		case int(objects.Character):
 			c, err := LoadCharacterState(ctx, db, gameID, objID)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			if err != nil || c.CurrentHealth <= 0 {
 				return orders.ActionResult{Status: orders.StatusUserError, Message: "searcher unavailable"}
 			}
@@ -494,23 +563,35 @@ func makeFindAction(rng *random.RNG) orders.ActionFunc {
 				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 			}
 			perception = c.Perception
-			advSkill = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring)
+			if advSkill, err = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			searcherNameEN, searcherNameDE = c.NameEN, c.NameDE
 			reportCharID = c.ID
 		case int(objects.Group):
 			var err error
 			sMap, sX, sY, _, _, err = groupLocation(ctx, db, gameID, objID)
-			if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
 				return orders.ActionResult{Status: orders.StatusUserError, Message: "group not found"}
 			}
-			members, _ := groupMemberIDs(ctx, db, gameID, objID)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			members, err := groupMemberIDs(ctx, db, gameID, objID)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			if len(members) > 0 {
 				reportCharID = members[0]
-				if c, err := LoadCharacterState(ctx, db, gameID, members[0]); err == nil {
-					perception = c.Perception
-					advSkill = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring)
-					searcherNameEN, searcherNameDE = c.NameEN, c.NameDE
+				c, err := LoadCharacterState(ctx, db, gameID, members[0])
+				if err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 				}
+				perception = c.Perception
+				if advSkill, err = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
+				searcherNameEN, searcherNameDE = c.NameEN, c.NameDE
 			}
 		default:
 			return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported FIND executor"}
@@ -518,14 +599,21 @@ func makeFindAction(rng *random.RNG) orders.ActionFunc {
 
 		// Check whether target is in the same area and determine its stealth/hiddeness.
 		tMap, tX, tY, tErr := resolveTargetCoords(ctx, db, gameID, args[idx+1], sMap)
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days)
+		if tErr != nil && !errors.Is(tErr, sql.ErrNoRows) && !errors.Is(tErr, errBadTarget) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: tErr.Error()}
+		}
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		if tErr != nil || tMap != sMap || tX != sX || tY != sY {
 			if reportCharID > 0 {
-				_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
+				if err := insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
 					fmt.Sprintf("%s searched the area for %.2f day(s) but found no trace of the target.", searcherNameEN, days),
 					fmt.Sprintf("%s durchsuchte das Gebiet %.2f Tag(e) lang, fand aber keine Spur des Ziels.", searcherNameDE, days),
-				)
+				); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 			}
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID}
 		}
@@ -534,35 +622,46 @@ func makeFindAction(rng *random.RNG) orders.ActionFunc {
 		switch targetType {
 		case int(objects.Character):
 			var stealth float64
-			_ = db.QueryRowContext(ctx, `SELECT COALESCE(applying_stealth, 0) FROM characters WHERE game_id = ? AND id = ?`, gameID, targetID).Scan(&stealth)
+			err := db.QueryRowContext(ctx, `SELECT COALESCE(applying_stealth, 0) FROM characters WHERE game_id = ? AND id = ?`, gameID, targetID).Scan(&stealth)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			difficulty += stealth
 		case int(objects.Building):
-			if b, err := LoadBuilding(ctx, db, gameID, targetID); err == nil {
-				difficulty += b.Hiddeness
+			b, err := LoadBuilding(ctx, db, gameID, targetID)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 			}
+			difficulty += b.Hiddeness
 		case int(objects.Habitation):
-			if h, err := LoadHabitation(ctx, db, gameID, targetID); err == nil {
-				difficulty += h.Hiddeness
+			h, err := LoadHabitation(ctx, db, gameID, targetID)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 			}
+			difficulty += h.Hiddeness
 		}
 
 		searchPower := perception + advSkill*0.5 + math.Min(2.0, days*2.0)
 		prob := UnopposedSkillTestProb(searchPower, difficulty)
 		if rng.Rnd64() <= prob {
 			if reportCharID > 0 {
-				_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
+				if err := insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
 					fmt.Sprintf("%s searched for %.2f day(s) and located target #%d at (%d/%d).", searcherNameEN, days, targetID, tX, tY),
 					fmt.Sprintf("%s suchte %.2f Tag(e) lang und fand Ziel Nr. %d bei (%d/%d).", searcherNameDE, days, targetID, tX, tY),
-				)
+				); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 			}
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: objType, ExecutorID: objID}
 		}
 
 		if reportCharID > 0 {
-			_ = insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
 				fmt.Sprintf("%s searched for %.2f day(s) but failed to locate target #%d.", searcherNameEN, days, targetID),
 				fmt.Sprintf("%s suchte %.2f Tag(e) lang, konnte Ziel Nr. %d jedoch nicht finden.", searcherNameDE, days, targetID),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 		}
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID}
 	}

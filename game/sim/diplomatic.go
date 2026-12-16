@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -12,9 +14,9 @@ import (
 
 // SharedLanguageComprehension implements mstd_language comprehension scoring
 // between two characters in [0.25, 1.0].
-func SharedLanguageComprehension(ctx context.Context, db DB, gameID, charA, charB int64) float64 {
+func SharedLanguageComprehension(ctx context.Context, db DB, gameID, charA, charB int64) (float64, error) {
 	var best float64
-	err := db.QueryRowContext(ctx, `
+	if err := db.QueryRowContext(ctx, `
 		SELECT COALESCE(MAX(CASE WHEN a.fluent != 0 AND b.fluent != 0 THEN 1.0 ELSE 0.6 END), 0)
 		FROM character_x_languages a
 		JOIN character_x_languages b
@@ -22,26 +24,28 @@ func SharedLanguageComprehension(ctx context.Context, db DB, gameID, charA, char
 		WHERE a.game_id = ? AND a.character_id = ? AND b.character_id = ?
 		  AND COALESCE(a.momentarily_forgotten, 0) = 0
 		  AND COALESCE(b.momentarily_forgotten, 0) = 0
-	`, gameID, charA, charB).Scan(&best)
-	if err == nil && best > 0 {
-		return best
+	`, gameID, charA, charB).Scan(&best); err != nil {
+		return 0, err
+	}
+	if best > 0 {
+		return best, nil
 	}
 	// Check if both characters belong to peoples sharing the same native language.
-	var langA, langB int64
-	_ = db.QueryRowContext(ctx, `
-		SELECT COALESCE(p.language_id, 0)
-		FROM characters c JOIN peoples p ON p.game_id = c.game_id AND p.id = c.people_id
-		WHERE c.game_id = ? AND c.id = ?
-	`, gameID, charA).Scan(&langA)
-	_ = db.QueryRowContext(ctx, `
-		SELECT COALESCE(p.language_id, 0)
-		FROM characters c JOIN peoples p ON p.game_id = c.game_id AND p.id = c.people_id
-		WHERE c.game_id = ? AND c.id = ?
-	`, gameID, charB).Scan(&langB)
-	if langA > 0 && langA == langB {
-		return 1.0
+	var langs [2]int64
+	for i, charID := range []int64{charA, charB} {
+		err := db.QueryRowContext(ctx, `
+			SELECT COALESCE(p.language_id, 0)
+			FROM characters c JOIN peoples p ON p.game_id = c.game_id AND p.id = c.people_id
+			WHERE c.game_id = ? AND c.id = ?
+		`, gameID, charID).Scan(&langs[i])
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return 0, err
+		}
 	}
-	return 0.25
+	if langs[0] > 0 && langs[0] == langs[1] {
+		return 1.0, nil
+	}
+	return 0.25, nil
 }
 
 // makeHireAction implements myr_HIRE (HIRE) / msim_character_actions_diplomatic.
@@ -97,7 +101,10 @@ func makeHireAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: hirerID, Message: "target not in same area"}
 		}
 
-		langFactor := SharedLanguageComprehension(ctx, db, gameID, hirerID, targetID)
+		langFactor, err := SharedLanguageComprehension(ctx, db, gameID, hirerID, targetID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		offerBonus := math.Min(3.0, monthlyOffer/30.0)
 		prob := UnopposedSkillTestProb((hirer.Charisma+offerBonus)*langFactor, 2.5+target.ClassLevel*0.5)
 		if rng.Rnd64() <= prob {
@@ -208,13 +215,20 @@ func makeDiplomaticAction(code string, rng *random.RNG) orders.ActionFunc {
 		bribe := 0.0
 		if code == "BRB" && len(args) > idx+4 && !args[idx+4].IsNull() && args[idx+4].Float64() > 0 {
 			bribe = args[idx+4].Float64()
-			if !DeductMoneyFromCharacter(ctx, db, gameID, actorID, bribe) {
+			paid, err := DeductMoneyFromCharacter(ctx, db, gameID, actorID, bribe)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if !paid {
 				return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: actorID, Message: "insufficient funds for bribe"}
 			}
 		}
 
 		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), actorID, days)
-		langFactor := SharedLanguageComprehension(ctx, db, gameID, actorID, targetID)
+		langFactor, err := SharedLanguageComprehension(ctx, db, gameID, actorID, targetID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		var power float64
 		switch code {
