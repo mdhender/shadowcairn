@@ -201,44 +201,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	game, err := model.Find[models.Game](r, gameID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if game.SimulationStatusID != sim.StatusIdle {
-		var errs validation.Errors
-		errs.Add("raw_move", "Game simulation is currently running; please submit your move once the tick finishes.")
-		return web.InvalidErrors(errs)
-	}
-	scen, err := model.Find[models.Scenario](r, game.ScenarioID)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	var ownerAcct models.Account
-	if pos.AccountID != nil && *pos.AccountID > 0 {
-		ownerAcct, err = model.Find[models.Account](r, *pos.AccountID)
-		if err != nil {
-			return web.Fail(err)
-		}
-	}
-
-	sqlDB := db.From(r)
-	cat, err := orders.LoadCatalog(r, sqlDB)
-	if err != nil {
-		return web.Fail(err)
-	}
-	months, err := calendar.LoadMonths(r, sqlDB)
-	if err != nil {
-		return web.Fail(err)
-	}
-	cal := calendar.Calendar{
-		Months:    months,
-		StartDay:  int(scen.StartingDay),
-		StartYear: int(scen.StartingYear),
-	}
-	comp := &orders.Compiler{Catalog: cat, Calendar: cal}
-
 	lang := strings.ToLower(strings.TrimSpace(form.Lang))
 	if lang != "en" && lang != "de" {
 		if pos.AlternativeLanguage {
@@ -248,7 +210,82 @@ func Store(r *web.Request) *web.Response {
 		}
 	}
 
-	rawMove := ensureMoveFraming(form.RawMove, gameID, posID, ownerAcct, lang == "de")
+	// The driver begins with BEGIN IMMEDIATE, so the transaction holds the write
+	// lock from the game-lock check to the last insert: a simulation day cannot
+	// start in between, and its MAX(id)+1 picks cannot collide with ours.
+	var outcome *orders.SubmissionOutcome
+	var refused *web.Response
+	err := db.Transaction(r, func(ctx context.Context) error {
+		var err error
+		outcome, refused, err = submit(ctx, gameID, posID, form.RawMove, lang)
+		return err
+	})
+	if refused != nil {
+		return refused
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	switch outcome.Status {
+	case "compiled":
+		inertia.Flash(r, "notice", fmt.Sprintf("Compiled %d order(s) with %d syntax error(s).", len(outcome.Compiled.Orders), outcome.Compiled.SyntaxErrors))
+	case "postponed":
+		inertia.Flash(r, "notice", fmt.Sprintf("Move postponed until day %d.", outcome.Verify.PostponeUntilDay))
+	default:
+		inertia.Flash(r, "notice", "Move rejected: "+outcome.Verify.Reason)
+	}
+
+	return web.Redirect(fmt.Sprintf("/games/%d/positions/%d/moves?lang=%s", gameID, posID, lang))
+}
+
+// submit reloads the game and position, refuses the move while the game's
+// simulation is running, and compiles and stores it. It returns a response
+// for a refused move; an error with it rolls back the writes made so far.
+func submit(ctx context.Context, gameID, posID int64, rawText, lang string) (*orders.SubmissionOutcome, *web.Response, error) {
+	game, err := model.Find[models.Game](ctx, gameID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if game.SimulationStatusID != sim.StatusIdle {
+		var errs validation.Errors
+		errs.Add("raw_move", "Game simulation is currently running; please submit your move once the tick finishes.")
+		return nil, web.InvalidErrors(errs), nil
+	}
+	pos, err := model.Query[models.Position]().WhereEq("game_id", gameID).WhereEq("id", posID).First(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	scen, err := model.Find[models.Scenario](ctx, game.ScenarioID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var ownerAcct models.Account
+	if pos.AccountID != nil && *pos.AccountID > 0 {
+		ownerAcct, err = model.Find[models.Account](ctx, *pos.AccountID)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+
+	sqlDB := db.From(ctx)
+	cat, err := orders.LoadCatalog(ctx, sqlDB)
+	if err != nil {
+		return nil, nil, err
+	}
+	months, err := calendar.LoadMonths(ctx, sqlDB)
+	if err != nil {
+		return nil, nil, err
+	}
+	cal := calendar.Calendar{
+		Months:    months,
+		StartDay:  int(scen.StartingDay),
+		StartYear: int(scen.StartingYear),
+	}
+	comp := &orders.Compiler{Catalog: cat, Calendar: cal}
+
+	rawMove := ensureMoveFraming(rawText, gameID, posID, ownerAcct, lang == "de")
 
 	gameInfo := orders.GameInfo{
 		ID:                  game.ID,
@@ -289,23 +326,13 @@ func Store(r *web.Request) *web.Response {
 		HolidayEnd:             deref(ownerAcct.HolidayEnd),
 	}
 
-	outcome, err := orders.CompileAndStore(r, sqlDB, comp, rawMove, orders.VerifyWebAuthenticated, gameInfo, posInfo, acctInfo, acctInfo, time.Now())
+	outcome, err := orders.CompileAndStore(ctx, sqlDB, comp, rawMove, orders.VerifyWebAuthenticated, gameInfo, posInfo, acctInfo, acctInfo, time.Now())
 	if err != nil {
 		var errs validation.Errors
 		errs.Add("raw_move", err.Error())
-		return web.InvalidErrors(errs)
+		return nil, web.InvalidErrors(errs), err
 	}
-
-	switch outcome.Status {
-	case "compiled":
-		inertia.Flash(r, "notice", fmt.Sprintf("Compiled %d order(s) with %d syntax error(s).", len(outcome.Compiled.Orders), outcome.Compiled.SyntaxErrors))
-	case "postponed":
-		inertia.Flash(r, "notice", fmt.Sprintf("Move postponed until day %d.", outcome.Verify.PostponeUntilDay))
-	default:
-		inertia.Flash(r, "notice", "Move rejected: "+outcome.Verify.Reason)
-	}
-
-	return web.Redirect(fmt.Sprintf("/games/%d/positions/%d/moves?lang=%s", gameID, posID, lang))
+	return outcome, nil, nil
 }
 
 func loadAuthorizedPosition(r *web.Request) (int64, int64, models.Position, *web.Response) {

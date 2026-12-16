@@ -84,6 +84,30 @@ func seedMovesFixture(t *testing.T, client *laraveltest.Client) (owner, other mo
 	return owner, other
 }
 
+func TestMoveSubmissionRefusedWhileSimulationRuns(t *testing.T) {
+	client := tests.New(t)
+	owner, _ := seedMovesFixture(t, client)
+	ctx := client.Context()
+	if _, err := db.From(ctx).ExecContext(ctx, `UPDATE games SET simulation_status_id = 3 WHERE id = 10`); err != nil {
+		t.Fatal(err)
+	}
+
+	client.ActingAs(&owner).Post("/games/10/positions/5/moves", url.Values{
+		"raw_move": {"rest(,,,\"c#93012\",1)"},
+		"lang":     {"en"},
+	}).AssertInvalid("raw_move")
+
+	for _, table := range []string{"move_submissions", "scheduled_orders", "reports"} {
+		var n int
+		if err := db.From(ctx).QueryRowContext(ctx, `SELECT COUNT(*) FROM `+table).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n != 0 {
+			t.Errorf("%s rows = %d, want 0", table, n)
+		}
+	}
+}
+
 func TestLoginLogoutAndMoveSubmissionEndToEnd(t *testing.T) {
 	client := tests.New(t)
 	owner, other := seedMovesFixture(t, client)
