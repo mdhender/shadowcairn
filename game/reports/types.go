@@ -67,8 +67,13 @@ type CharacterReport struct {
 	TitleOfChoice        string             `json:"title_of_choice"`
 	ControllingCharacter string             `json:"controlling_character"`
 	Age                  float64            `json:"age"`
-	Health               float64            `json:"health"`
-	Freshness            float64            `json:"freshness"`
+	Health               float64            `json:"health"`    // a fraction, shown as a percentage
+	Freshness            float64            `json:"freshness"` // a fraction, shown as a percentage
+	Attributes           Attributes         `json:"attributes"`
+	DivineGrace          float64            `json:"divine_grace"`
+	Prestige             float64            `json:"prestige"`
+	Power                float64            `json:"power"`
+	Authority            float64            `json:"authority"`
 	Wealth               float64            `json:"wealth"`
 	Imprisoned           bool               `json:"imprisoned"`
 	AppearanceText       string             `json:"appearance_text"`
@@ -82,6 +87,26 @@ type CharacterReport struct {
 	Traits               []string           `json:"traits"`
 	SpellSymbols         []SpellSymbolEntry `json:"spell_symbols"`
 	Titles               []string           `json:"titles"`
+}
+
+// Attributes are a character's attributes on the 0-6+ scale. The report
+// rounds all but beauty with ReportRound to AttributeExactness, as
+// Fill_Report_Table did.
+type Attributes struct {
+	Charisma        float64 `json:"charisma"`
+	Intelligence    float64 `json:"intelligence"`
+	Supernaturalism float64 `json:"supernaturalism"`
+	Willpower       float64 `json:"willpower"`
+	Morality        float64 `json:"morality"`
+	Consistency     float64 `json:"consistency"`
+	Loyalty         float64 `json:"loyalty"`
+	Agility         float64 `json:"agility"`
+	Beauty          float64 `json:"beauty"`
+	Constitution    float64 `json:"constitution"`
+	Life            float64 `json:"life"`
+	Quickness       float64 `json:"quickness"`
+	Strength        float64 `json:"strength"`
+	Perception      float64 `json:"perception"`
 }
 
 type CharacterSkill struct {
@@ -246,6 +271,8 @@ func (r *PositionReport) RenderText() string {
 			if c.SummaryDescription != "" {
 				b.WriteString("    " + c.SummaryDescription + "\n")
 			}
+			b.WriteString("    " + DescribeAttributes(c.Attributes, r.Lang) + "\n")
+			b.WriteString("    " + DescribeStanding(c, r.Lang) + "\n")
 		}
 		b.WriteString("\n")
 	}

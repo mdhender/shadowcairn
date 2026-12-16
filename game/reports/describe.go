@@ -7,69 +7,6 @@ import (
 	"app/game/text"
 )
 
-// DescribeHealth returns a qualitative bilingual description of a character's
-// health fraction (0..1), matching mstd_description's qualitative bands.
-func DescribeHealth(health float64, lang text.Lang) string {
-	switch {
-	case health <= 0:
-		if lang.IsGerman() {
-			return "bewusstlos oder tot"
-		}
-		return "unconscious or dead"
-	case health < 0.25:
-		if lang.IsGerman() {
-			return "schwer verwundet"
-		}
-		return "severely wounded"
-	case health < 0.5:
-		if lang.IsGerman() {
-			return "verwundet"
-		}
-		return "wounded"
-	case health < 0.8:
-		if lang.IsGerman() {
-			return "leicht verletzt"
-		}
-		return "lightly wounded"
-	case health < 1.0:
-		if lang.IsGerman() {
-			return "leicht angeschlagen"
-		}
-		return "slightly bruised"
-	default:
-		if lang.IsGerman() {
-			return "gesund"
-		}
-		return "healthy"
-	}
-}
-
-// DescribeFreshness returns a bilingual description of a character's freshness (0..1).
-func DescribeFreshness(freshness float64, lang text.Lang) string {
-	switch {
-	case freshness < 0.25:
-		if lang.IsGerman() {
-			return "völlig erschöpft"
-		}
-		return "exhausted"
-	case freshness < 0.5:
-		if lang.IsGerman() {
-			return "müde"
-		}
-		return "tired"
-	case freshness < 0.8:
-		if lang.IsGerman() {
-			return "etwas müde"
-		}
-		return "somewhat tired"
-	default:
-		if lang.IsGerman() {
-			return "ausgeruht"
-		}
-		return "well rested"
-	}
-}
-
 // DescribeMorale returns a bilingual description of a group's morale (1..6 scale).
 func DescribeMorale(morale float64, lang text.Lang) string {
 	return text.LevelsAsStandardText(morale, text.LevelsBadToGood, 1, 6, 5).Choose(lang)
@@ -78,8 +15,8 @@ func DescribeMorale(morale float64, lang text.Lang) string {
 // DescribeCharacter builds a concise bilingual natural-language summary of a
 // character (mstd_description read/describe subset).
 func DescribeCharacter(c CharacterReport, lang text.Lang) string {
-	health := DescribeHealth(c.Health, lang)
-	fresh := DescribeFreshness(c.Freshness, lang)
+	health := FormatPercent(c.Health, lang)
+	fresh := FormatPercent(c.Freshness, lang)
 	var parts []string
 
 	if lang.IsGerman() {
@@ -92,7 +29,7 @@ func DescribeCharacter(c CharacterReport, lang text.Lang) string {
 			desc += ")"
 		}
 		parts = append(parts, desc)
-		parts = append(parts, fmt.Sprintf("Zustand: %s, %s", health, fresh))
+		parts = append(parts, fmt.Sprintf("Gesundheit %s, Frische %s", health, fresh))
 		if len(c.Skills) > 0 {
 			parts = append(parts, fmt.Sprintf("%d %s", len(c.Skills), text.Pluralize(len(c.Skills), "Fertigkeit", lang, "s", "en")))
 		}
@@ -111,7 +48,7 @@ func DescribeCharacter(c CharacterReport, lang text.Lang) string {
 		desc += ")"
 	}
 	parts = append(parts, desc)
-	parts = append(parts, fmt.Sprintf("Condition: %s, %s", health, fresh))
+	parts = append(parts, fmt.Sprintf("Health %s, freshness %s", health, fresh))
 	if len(c.Skills) > 0 {
 		parts = append(parts, fmt.Sprintf("%d %s", len(c.Skills), text.Pluralize(len(c.Skills), "skill", lang, "s", "e")))
 	}
@@ -119,6 +56,45 @@ func DescribeCharacter(c CharacterReport, lang text.Lang) string {
 		parts = append(parts, fmt.Sprintf("%d %s", len(c.Items), text.Pluralize(len(c.Items), "item", lang, "s", "e")))
 	}
 	return strings.Join(parts, " — ")
+}
+
+// DescribeAttributes lists a character's attributes with two decimals, as the
+// legacy character report shows them.
+func DescribeAttributes(a Attributes, lang text.Lang) string {
+	type attr struct {
+		en, de string
+		v      float64
+	}
+	attrs := []attr{
+		{"Charisma", "Charisma", a.Charisma}, {"Intelligence", "Intelligenz", a.Intelligence},
+		{"Supernaturalism", "Übernatürlichkeit", a.Supernaturalism}, {"Willpower", "Willenskraft", a.Willpower},
+		{"Morality", "Moralität", a.Morality}, {"Consistency", "Beständigkeit", a.Consistency},
+		{"Loyalty", "Loyalität", a.Loyalty}, {"Agility", "Geschicklichkeit", a.Agility},
+		{"Beauty", "Schönheit", a.Beauty}, {"Constitution", "Konstitution", a.Constitution},
+		{"Life", "Lebenskraft", a.Life}, {"Quickness", "Schnelligkeit", a.Quickness},
+		{"Strength", "Stärke", a.Strength}, {"Perception", "Sinnesschärfe", a.Perception},
+	}
+	parts := make([]string, len(attrs))
+	for i, at := range attrs {
+		label := at.en
+		if lang.IsGerman() {
+			label = at.de
+		}
+		parts[i] = label + " " + text.FormatNumber(at.v, lang, 2, false)
+	}
+	return strings.Join(parts, ", ")
+}
+
+// DescribeStanding gives a character's divine grace, prestige, power and authority.
+func DescribeStanding(c CharacterReport, lang text.Lang) string {
+	grace := text.FormatNumber(c.DivineGrace, lang, 2, false)
+	prestige := text.FormatNumber(c.Prestige, lang, -1, true)
+	power := text.FormatNumber(c.Power, lang, -1, true)
+	authority := text.FormatNumber(c.Authority, lang, -1, true)
+	if lang.IsGerman() {
+		return fmt.Sprintf("göttliche Gnade %s, Prestige %s, Macht %s, Autorität %s", grace, prestige, power, authority)
+	}
+	return fmt.Sprintf("Divine grace %s, prestige %s, power %s, authority %s", grace, prestige, power, authority)
 }
 
 // DescribeGroup builds a concise bilingual summary of a group.
@@ -130,7 +106,7 @@ func DescribeGroup(g GroupReport, lang text.Lang) string {
 			len(g.Members),
 			text.Pluralize(len(g.Members), "Mitglied", lang, "s", "er"),
 			morale,
-			text.FormatNumber(ReportRound(g.Morale, 2), lang, 2, false),
+			text.FormatNumber(ReportRound(g.Morale, AttributeExactness), lang, 2, false),
 		)
 	}
 	return fmt.Sprintf("Leader: %s — %d %s — Morale: %s (%s)",
@@ -138,7 +114,7 @@ func DescribeGroup(g GroupReport, lang text.Lang) string {
 		len(g.Members),
 		text.Pluralize(len(g.Members), "member", lang, "s", "e"),
 		morale,
-		text.FormatNumber(ReportRound(g.Morale, 2), lang, 2, false),
+		text.FormatNumber(ReportRound(g.Morale, AttributeExactness), lang, 2, false),
 	)
 }
 

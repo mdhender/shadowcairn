@@ -395,6 +395,7 @@ func (g *generator) loadCharacters(mainCharID int64) ([]CharacterReport, error) 
 		var appTextID, bgTextID, greetTextID int64
 		var grpID, habID, bldID, dngID, mapID, x, y int64
 		var sGrpID, sHabID, sBldID, sDngID, sMapID, sx, sy int64
+		a := &c.Attributes
 
 		err := g.q.QueryRowContext(g.ctx, fmt.Sprintf(`
 			SELECT id,
@@ -415,6 +416,11 @@ func (g *generator) loadCharacters(mainCharID int64) ([]CharacterReport, error) 
 			       COALESCE(age, 0),
 			       COALESCE(current_health, 0),
 			       COALESCE(current_freshness, 0),
+			       COALESCE(charisma, 0), COALESCE(intelligence, 0), COALESCE(supernaturalism, 0), COALESCE(willpower, 0),
+			       COALESCE(morality, 0), COALESCE(consistency, 0), COALESCE(loyalty, 0), COALESCE(agility, 0),
+			       COALESCE(beauty, 0), COALESCE(constitution, 0), COALESCE(life, 0), COALESCE(quickness, 0),
+			       COALESCE(strength, 0), COALESCE(perception, 0),
+			       COALESCE(divine_grace, 0), COALESCE(prestige, 0), COALESCE(power, 0), COALESCE(authority, 0),
 			       COALESCE(wealth, 0),
 			       COALESCE(imprisoned, 0),
 			       COALESCE(appearance_text_id, 0),
@@ -429,7 +435,13 @@ func (g *generator) loadCharacters(mainCharID int64) ([]CharacterReport, error) 
 		`, nameCol), g.gameID, id).Scan(
 			&c.ID, &c.NamePresented, &c.FirstName, &c.FamilyName, &c.Appellation,
 			&classID, &c.ClassLevel, &raceID, &peopleID, &faithID, &sexID, &socialID, &celestialID, &titleID, &ctrlID,
-			&c.Age, &c.Health, &c.Freshness, &c.Wealth, &c.Imprisoned,
+			&c.Age, &c.Health, &c.Freshness,
+			&a.Charisma, &a.Intelligence, &a.Supernaturalism, &a.Willpower,
+			&a.Morality, &a.Consistency, &a.Loyalty, &a.Agility,
+			&a.Beauty, &a.Constitution, &a.Life, &a.Quickness,
+			&a.Strength, &a.Perception,
+			&c.DivineGrace, &c.Prestige, &c.Power, &c.Authority,
+			&c.Wealth, &c.Imprisoned,
 			&appTextID, &bgTextID, &greetTextID,
 			&grpID, &habID, &bldID, &dngID, &mapID, &x, &y,
 			&sGrpID, &sHabID, &sBldID, &sDngID, &sMapID, &sx, &sy,
@@ -441,6 +453,11 @@ func (g *generator) loadCharacters(mainCharID int64) ([]CharacterReport, error) 
 			return nil, err
 		}
 
+		c.ClassLevel = ReportRound(c.ClassLevel, AttributeExactness)
+		for _, v := range []*float64{&a.Charisma, &a.Intelligence, &a.Supernaturalism, &a.Willpower, &a.Morality,
+			&a.Consistency, &a.Loyalty, &a.Agility, &a.Constitution, &a.Life, &a.Quickness, &a.Strength, &a.Perception} {
+			*v = ReportRound(*v, AttributeExactness)
+		}
 		c.BodyLocation = g.formatLocation(grpID, habID, bldID, dngID, mapID, x, y)
 		c.SoulLocation = g.formatLocation(sGrpID, sHabID, sBldID, sDngID, sMapID, sx, sy)
 		if c.SoulLocation == "" {
@@ -505,6 +522,7 @@ func (g *generator) loadCharacterSkills(charID int64) ([]CharacterSkill, error) 
 		if err := rows.Scan(&s.SkillID, &s.Name, &s.EffectiveLevel); err != nil {
 			return nil, err
 		}
+		s.EffectiveLevel = ReportRound(s.EffectiveLevel, AttributeExactness)
 		out = append(out, s)
 	}
 	return out, rows.Err()
@@ -638,6 +656,7 @@ func (g *generator) loadCharacterSpellSymbols(charID int64) ([]SpellSymbolEntry,
 		if err := rows.Scan(&e.SpellSymbolID, &e.MemoryCost); err != nil {
 			return nil, err
 		}
+		e.MemoryCost = ReportRound(e.MemoryCost, AttributeExactness)
 		out = append(out, e)
 	}
 	return out, rows.Err()

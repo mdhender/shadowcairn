@@ -7,19 +7,45 @@ import (
 	"unicode/utf8"
 
 	"app/game/objects"
+	"app/game/random"
 	"app/game/text"
 )
 
 const defaultLineWidth = 78
 
-// ReportRound implements mstd_report.Report_Round, rounding val to decimals
-// places (default 2).
-func ReportRound(val float64, decimals int) float64 {
-	if decimals < 0 {
-		decimals = 0
+// AttributeExactness is cn_PLAYER_REPORT_ATTRIBUTE_EXACTNESS, the exactness
+// of attributes, skill levels and morale: two leading digits and a third in
+// steps of 5, so 2.9466667 shows as 2.95.
+const AttributeExactness = 2.2
+
+// ReportRound implements mstd_report.Report_Round: it keeps the leading digits
+// of val. A fraction in digits keeps one more digit in steps of 5 (about .3)
+// or 2 (about .7), and the result never drops below val's leading power of ten.
+func ReportRound(val, digits float64) float64 {
+	if val == 0 {
+		return 0
 	}
-	pow := math.Pow(10, float64(decimals))
-	return math.Round(val*pow) / pow
+	digits = max(digits, 0)
+	order := math.Floor(math.Log10(math.Abs(val))) + 1
+	whole := math.Trunc(digits)
+	switch f := random.Frac(digits); {
+	case f < math.Log10(2)/2:
+		digits = whole
+	case f < (math.Log10(2)+math.Log10(5))/2:
+		digits = whole + math.Log10(2)
+	case f < math.Log10(5)+(1-math.Log10(5))/2:
+		digits = whole + math.Log10(5)
+	default:
+		digits = whole + 1
+	}
+	result := max(random.Round(math.Abs(val), digits-order), math.Pow(10, order-1))
+	return math.Copysign(random.Round(result, 12), val)
+}
+
+// FormatPercent shows a fraction as the legacy reports show health and
+// freshness: a percentage with two decimals, such as 96.44%.
+func FormatPercent(fraction float64, lang text.Lang) string {
+	return text.FormatNumber(fraction*100, lang, 2, false) + "%"
 }
 
 // HorizontalRule implements mstd_report.Horizontal_Rule.

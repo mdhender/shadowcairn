@@ -28,8 +28,22 @@ func openAppDB(t *testing.T) *sql.DB {
 }
 
 func TestFormatHelpers(t *testing.T) {
-	if got := ReportRound(3.668506, 2); got != 3.67 {
-		t.Errorf("ReportRound = %v, want 3.67", got)
+	for _, tc := range []struct{ val, digits, want float64 }{
+		{2.9466667, AttributeExactness, 2.95}, // Gwynna's loyalty in Runde039.mdb
+		{2.209072, AttributeExactness, 2.2},   // her class level
+		{2.2888093, AttributeExactness, 2.3},  // Hawk's class level
+		{-2.9466667, AttributeExactness, -2.95},
+		{2.5466667, 2.7, 2.54}, // a fraction near .7 adds a digit in steps of 2
+		{3.668506, 2, 3.7},     // two leading digits, not two decimals
+		{1.4, 0, 1},            // never below the leading power of ten
+		{0, AttributeExactness, 0},
+	} {
+		if got := ReportRound(tc.val, tc.digits); got != tc.want {
+			t.Errorf("ReportRound(%v, %v) = %v, want %v", tc.val, tc.digits, got, tc.want)
+		}
+	}
+	if got := FormatPercent(0.973775676697201, text.German); got != "97,38%" {
+		t.Errorf("FormatPercent German = %q, want 97,38%%", got)
 	}
 	if got := HorizontalRule(10); got != "----------" {
 		t.Errorf("HorizontalRule(10) = %q", got)
@@ -121,6 +135,28 @@ func TestGeneratePos0005MatchesRunde039Oracle(t *testing.T) {
 		t.Errorf("Carian AppearanceText missing expected German text: %q", carian.AppearanceText)
 	}
 
+	// Attributes and skill levels are rounded as Runde039.mdb's tbl_character
+	// shows them, and health and freshness are percentages.
+	gwynna, hawk := rptDE.Characters[1], rptDE.Characters[3]
+	if gwynna.ClassLevel != 2.2 || gwynna.Attributes.Loyalty != 2.95 || gwynna.Attributes.Consistency != 2.6 {
+		t.Errorf("Gwynna class level %v, loyalty %v, consistency %v; want 2.2, 2.95, 2.6",
+			gwynna.ClassLevel, gwynna.Attributes.Loyalty, gwynna.Attributes.Consistency)
+	}
+	if carian.DivineGrace != 1 || carian.Attributes.Morality != 6 || carian.Attributes.Strength != 2.2 {
+		t.Errorf("Carian divine grace %v, morality %v, strength %v; want 1, 6, 2.2",
+			carian.DivineGrace, carian.Attributes.Morality, carian.Attributes.Strength)
+	}
+	hawkSkills := map[int64]float64{}
+	for _, sk := range hawk.Skills {
+		hawkSkills[sk.SkillID] = sk.EffectiveLevel
+	}
+	if hawkSkills[13] != 1.1 || hawkSkills[37] != 1.25 || hawkSkills[48] != 2.6 {
+		t.Errorf("Hawk skill levels = %v, want 13: 1.1, 37: 1.25, 48: 2.6", hawkSkills)
+	}
+	if !strings.Contains(hawk.SummaryDescription, "Gesundheit 89,73%, Frische 97,38%") {
+		t.Errorf("Hawk summary = %q, want health and freshness as percentages", hawk.SummaryDescription)
+	}
+
 	// 4. Verify all 3 groups and member counts against Runde039.mdb tbl_group / tbl_group_member_character.
 	// Note: myr_nm_2008.sqlite is frozen at day 171 (when group 90000 is at dungeon 91086 on Perditia 23/17),
 	// whereas Runde039.mdb was generated on day 172 after group 90000 stepped to Perditia (24/18).
@@ -165,6 +201,9 @@ func TestGeneratePos0005MatchesRunde039Oracle(t *testing.T) {
 	txtEN := rptEN.RenderText()
 	if !strings.Contains(txtDE, "MYSTICORA AUSWERTUNG") || !strings.Contains(txtDE, "Sir Carian of Oakbridge") {
 		t.Errorf("unexpected German RenderText:\n%s", txtDE)
+	}
+	if !strings.Contains(txtDE, "Loyalität 2,95") || !strings.Contains(txtEN, "Divine grace 1.00, prestige 0, power 0, authority 0") {
+		t.Errorf("RenderText lacks the rounded attributes or standing:\n%s\n%s", txtDE, txtEN)
 	}
 	if !strings.Contains(txtEN, "MYSTICORA TURN REPORT") || !strings.Contains(txtEN, "Carian of Oakbridge and friends") {
 		t.Errorf("unexpected English RenderText:\n%s", txtEN)
