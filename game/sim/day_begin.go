@@ -11,10 +11,6 @@ import (
 	"app/game/random"
 )
 
-type txBeginner interface {
-	BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error)
-}
-
 // Constants from msim_day_begin and mstd_character.
 const (
 	mediumAttribute   = 3.0
@@ -322,33 +318,12 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 		return info, nil
 	}
 
-	var execer DB = db
-	var tx *sql.Tx
-	if b, ok := db.(txBeginner); ok {
-		var err error
-		tx, err = b.BeginTx(ctx, nil)
-		if err != nil {
-			return 0, err
-		}
-		defer tx.Rollback()
-		execer = tx
-	}
-
 	const updateCharSQL = `
 		UPDATE characters
 		SET current_freshness = ?, current_health = ?, current_soul_health = ?,
 		    current_equipment_id = ?, time_left = ?
 		WHERE game_id = ? AND id = ?
 	`
-	var stmt *sql.Stmt
-	if tx != nil {
-		var err error
-		stmt, err = tx.PrepareContext(ctx, updateCharSQL)
-		if err != nil {
-			return 0, err
-		}
-		defer stmt.Close()
-	}
 
 	updatedCount := 0
 	for _, c := range chars {
@@ -438,11 +413,7 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 			newSoulHealth != c.currentSoulHealth ||
 			newEquip != c.currentEquipID ||
 			newTimeLeft != c.timeLeft {
-			if stmt != nil {
-				_, err = stmt.ExecContext(ctx, newFreshness, newHealth, newSoulHealth, newEquip, newTimeLeft, gameID, c.id)
-			} else {
-				_, err = execer.ExecContext(ctx, updateCharSQL, newFreshness, newHealth, newSoulHealth, newEquip, newTimeLeft, gameID, c.id)
-			}
+			_, err = db.ExecContext(ctx, updateCharSQL, newFreshness, newHealth, newSoulHealth, newEquip, newTimeLeft, gameID, c.id)
 			if err != nil {
 				return updatedCount, err
 			}
@@ -450,11 +421,6 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 		}
 	}
 
-	if tx != nil {
-		if err := tx.Commit(); err != nil {
-			return 0, err
-		}
-	}
 	return updatedCount, nil
 }
 
@@ -488,31 +454,10 @@ func resetSoldierUnitsDayBegin(ctx context.Context, db DB, gameID int64) (int, e
 		return 0, err
 	}
 
-	var execer DB = db
-	var tx *sql.Tx
-	if b, ok := db.(txBeginner); ok {
-		var err error
-		tx, err = b.BeginTx(ctx, nil)
-		if err != nil {
-			return 0, err
-		}
-		defer tx.Rollback()
-		execer = tx
-	}
-
 	const updateSUSQL = `
 		UPDATE soldier_units SET time_left = ?, freshness = ?, unwounded = ?
 		WHERE game_id = ? AND id = ?
 	`
-	var stmt *sql.Stmt
-	if tx != nil {
-		var err error
-		stmt, err = tx.PrepareContext(ctx, updateSUSQL)
-		if err != nil {
-			return 0, err
-		}
-		defer stmt.Close()
-	}
 
 	count := 0
 	for _, u := range units {
@@ -531,11 +476,7 @@ func resetSoldierUnitsDayBegin(ctx context.Context, db DB, gameID int64) (int, e
 		}
 		newTime := math.Min(u.timeLeft+dailyTimeAddedForSoldierUnits, dailyTimeAddedForSoldierUnits)
 		if newFresh != u.freshness || newHealth != u.unwounded || newTime != u.timeLeft {
-			if stmt != nil {
-				_, err = stmt.ExecContext(ctx, newTime, newFresh, newHealth, gameID, u.id)
-			} else {
-				_, err = execer.ExecContext(ctx, updateSUSQL, newTime, newFresh, newHealth, gameID, u.id)
-			}
+			_, err = db.ExecContext(ctx, updateSUSQL, newTime, newFresh, newHealth, gameID, u.id)
 			if err != nil {
 				return count, err
 			}
@@ -543,11 +484,6 @@ func resetSoldierUnitsDayBegin(ctx context.Context, db DB, gameID int64) (int, e
 		}
 	}
 
-	if tx != nil {
-		if err := tx.Commit(); err != nil {
-			return 0, err
-		}
-	}
 	return count, nil
 }
 

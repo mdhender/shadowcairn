@@ -89,6 +89,61 @@ func TestOrganisationOrdersReportDatabaseErrors(t *testing.T) {
 	}
 }
 
+func TestOrderSystemErrorKeepsNoneOfItsWrites(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+
+	// CGRP inserts the group and sets the founder's group_id before it writes
+	// its report, so failing the report leaves a half-done order to roll back.
+	var hawkGroup int64
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(group_id, 0) FROM characters WHERE game_id = 10 AND id = 93015`).Scan(&hawkGroup); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `
+		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
+		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
+		INSERT INTO scheduled_orders (
+			game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+			module_day, retries_left, repeats_left, default_urgency,
+			condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+			failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+		) VALUES (10, 99401, 5, 'CGRP', 0, 0, 172, 0, 0, 0, '', 'CGRP(172,0,0,"c#93015","Hawk Scouts")', 0, 3, 0, 0, 0, 0)
+	`); err != nil {
+		t.Fatal(err)
+	}
+
+	cat, err := orders.LoadCatalog(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := orders.NewExecutor(cat, db, 10, 172)
+	RegisterAllActions(exec, random.NewSeeded(505))
+	summary, err := exec.ExecuteDay(ctx)
+	if err != nil {
+		t.Fatalf("ExecuteDay: %v", err)
+	}
+	if res := summary.Results[99401]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "reports are read-only") {
+		t.Fatalf("CGRP result = %+v, want StatusSystemError mentioning the report insert", res)
+	}
+
+	var groups, status int
+	var group int64
+	if err := db.QueryRowContext(ctx, `
+		SELECT
+			(SELECT COUNT(*) FROM groups WHERE game_id = 10 AND group_name = 'Hawk Scouts'),
+			(SELECT COALESCE(group_id, 0) FROM characters WHERE game_id = 10 AND id = 93015),
+			(SELECT order_execution_status_id FROM scheduled_orders WHERE game_id = 10 AND id = 99401)
+	`).Scan(&groups, &group, &status); err != nil {
+		t.Fatal(err)
+	}
+	if groups != 0 || group != hawkGroup {
+		t.Errorf("after the failed CGRP: %d Hawk Scouts groups and Hawk in group %d, want 0 and group %d", groups, group, hawkGroup)
+	}
+	if status != orders.StatusSystemError {
+		t.Errorf("CGRP order status = %d, want StatusSystemError recorded", status)
+	}
+}
+
 func TestOrganisationOrdersTellMissingRowsFromDatabaseErrors(t *testing.T) {
 	missing := runScheduledOrders(t, ``, `JOGR(172,0,0,"c#93013","g#999999")`)
 	if res := missing.Results[99600]; res.Status != orders.StatusUserError || res.Message != "target group not found" {

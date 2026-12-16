@@ -124,7 +124,10 @@ func TestDayBeginDailyTimeFollowsAmbitiousTrait(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := resetCharactersDayBegin(ctx, db, 10, 0); err != nil {
+	if err := orders.Atomically(ctx, db, func(db orders.DBExecer) error {
+		_, err := resetCharactersDayBegin(ctx, db, 10, 0)
+		return err
+	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -344,6 +347,36 @@ func TestMultiDayGameSimulation(t *testing.T) {
 	st, err := LoadGameStatus(ctx, db, 10)
 	if err != nil || st.CurrentModuleDate != 174 || st.SimulationStatusID != StatusIdle {
 		t.Errorf("final game status = (%+v, %v), want day=174 idle", st, err)
+	}
+}
+
+func TestFailedStepKeepsNoneOfItsWrites(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+	// Day-begin resets characters before soldier units, so failing the soldier
+	// units leaves the character resets to roll back.
+	if _, err := db.ExecContext(ctx, `
+		CREATE TRIGGER fail_soldier_units BEFORE UPDATE ON soldier_units
+		BEGIN SELECT RAISE(ABORT, 'soldier units are read-only'); END;
+	`); err != nil {
+		t.Fatal(err)
+	}
+	const charactersSQL = `SELECT TOTAL(time_left), TOTAL(current_freshness), TOTAL(current_health) FROM characters WHERE game_id = 10`
+	var before, after [3]float64
+	if err := db.QueryRowContext(ctx, charactersSQL).Scan(&before[0], &before[1], &before[2]); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := StepDayBegin(ctx, db, 10, 172, time.Date(2004, 11, 22, 0, 5, 0, 0, time.UTC))
+	if err == nil || !strings.Contains(err.Error(), "soldier units are read-only") {
+		t.Fatalf("StepDayBegin error = %v, want the soldier unit failure", err)
+	}
+
+	if err := db.QueryRowContext(ctx, charactersSQL).Scan(&after[0], &after[1], &after[2]); err != nil {
+		t.Fatal(err)
+	}
+	if after != before {
+		t.Errorf("character time, freshness and health totals = %v after the failed step, want %v unchanged", after, before)
 	}
 }
 

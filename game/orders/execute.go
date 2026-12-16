@@ -3,6 +3,7 @@ package orders
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -189,7 +190,27 @@ func (e *Executor) ExecuteDay(ctx context.Context) (*DayExecutionSummary, error)
 			}
 		}
 
-		res := e.executeSingle(ctx, env)
+		// Each order's writes apply together with its new status. An order
+		// that ends in a system error keeps none of its writes, but its status
+		// is still recorded; the day's other orders are unaffected.
+		var res ActionResult
+		db := e.DB
+		err := Atomically(ctx, db, func(tx DBExecer) error {
+			e.DB = tx
+			defer func() { e.DB = db }()
+			res = e.executeSingle(ctx, env)
+			if res.Status == StatusSystemError {
+				return errDiscardOrder
+			}
+			return e.persistOrderResult(ctx, ord, res)
+		})
+		if err == errDiscardOrder {
+			err = e.persistOrderResult(ctx, ord, res)
+		}
+		if err != nil {
+			return summary, err
+		}
+
 		summary.Results[ord.ID] = res
 		if res.Status == StatusSystemError && strings.Contains(res.Message, "not yet available") {
 			summary.Unported = append(summary.Unported, UnportedOrder{
@@ -199,10 +220,6 @@ func (e *Executor) ExecuteDay(ctx context.Context) (*DayExecutionSummary, error)
 			})
 		} else {
 			summary.Executed++
-		}
-
-		if err := e.persistOrderResult(ctx, ord, res); err != nil {
-			return summary, err
 		}
 	}
 
@@ -412,6 +429,59 @@ func (e *Executor) persistOrderResult(ctx context.Context, ord *ScheduledOrderRo
 		execType, execID, nullableID(reportID),
 		ord.GameID, ord.ID,
 	)
+	return err
+}
+
+// errDiscardOrder rolls back the writes of an order that ended in a system error.
+var errDiscardOrder = errors.New("discard order writes")
+
+// Atomically runs fn so that all of its writes through the DBExecer it is
+// given apply, or none do. On a connection pool (a *sql.DB, or the framework's
+// *db.DB outside a transaction, through its Pool) it runs fn in a new
+// transaction; on anything else, such as a *sql.Tx, it runs fn in a savepoint.
+func Atomically(ctx context.Context, db DBExecer, fn func(DBExecer) error) error {
+	type pooled interface {
+		Pool() *sql.DB
+		InTransaction() bool
+	}
+	var pool interface {
+		BeginTx(context.Context, *sql.TxOptions) (*sql.Tx, error)
+	}
+	switch d := db.(type) {
+	case *sql.DB:
+		pool = d
+	case pooled:
+		if !d.InTransaction() {
+			pool = d.Pool()
+		}
+	}
+
+	if pool != nil {
+		tx, err := pool.BeginTx(ctx, nil)
+		if err != nil {
+			return err
+		}
+		if err := fn(tx); err != nil {
+			if rollbackErr := tx.Rollback(); rollbackErr != nil {
+				return errors.Join(err, rollbackErr)
+			}
+			return err
+		}
+		return tx.Commit()
+	}
+
+	if _, err := db.ExecContext(ctx, `SAVEPOINT atomically`); err != nil {
+		return err
+	}
+	if err := fn(db); err != nil {
+		_, rollbackErr := db.ExecContext(ctx, `ROLLBACK TO atomically`)
+		_, releaseErr := db.ExecContext(ctx, `RELEASE atomically`)
+		if rollbackErr != nil || releaseErr != nil {
+			return errors.Join(err, rollbackErr, releaseErr)
+		}
+		return err
+	}
+	_, err := db.ExecContext(ctx, `RELEASE atomically`)
 	return err
 }
 
