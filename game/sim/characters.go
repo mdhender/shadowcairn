@@ -347,6 +347,24 @@ func groupMemberIDs(ctx context.Context, db DB, gameID, groupID int64) ([]int64,
 	return ids, rows.Err()
 }
 
+// queryIDs runs a query whose first column is an ID and returns the IDs in row order.
+func queryIDs(ctx context.Context, db DB, query string, args ...any) ([]int64, error) {
+	rows, err := db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 func groupLocation(ctx context.Context, db DB, gameID, groupID int64) (mapID, x, y, habID, bldID int64, err error) {
 	err = db.QueryRowContext(ctx, `
 		SELECT COALESCE(map_id, 0), COALESCE(x_coord_id, 0), COALESCE(y_coord_id, 0),

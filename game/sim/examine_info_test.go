@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"app/game/orders"
@@ -72,5 +73,31 @@ func TestExamineAndInfoOrders(t *testing.T) {
 		if res := summary.Results[oid]; res.Status != orders.StatusSuccessful {
 			t.Errorf("order %d result = %+v, want StatusSuccessful", oid, res)
 		}
+	}
+}
+
+func TestExamineAndInfoOrdersReportDatabaseErrors(t *testing.T) {
+	summary := runScheduledOrders(t, `
+		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
+		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
+	`,
+		`CHAT(172,0,0,"c#93012","c#93013",0.25)`,
+		`RVKN(172,0,0,"c#93012","c#93013",0.25)`,
+	)
+	for _, id := range []int64{99600, 99601} {
+		if res := summary.Results[id]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "reports are read-only") {
+			t.Errorf("order %d result = %+v, want StatusSystemError mentioning the trigger", id, res)
+		}
+	}
+
+	missing := runScheduledOrders(t, ``, `EXAI(172,0,0,"c#93012","i#999999")`)
+	if res := missing.Results[99600]; res.Status != orders.StatusUnsuccessful || res.Message != "item not found" {
+		t.Errorf("EXAI of a missing item = %+v, want StatusUnsuccessful \"item not found\"", res)
+	}
+
+	broken := runScheduledOrders(t, `ALTER TABLE items RENAME COLUMN item_name_german TO item_name_de`,
+		`EXAI(172,0,0,"c#93012","i#1")`)
+	if res := broken.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "item_name_german") {
+		t.Errorf("EXAI when the item lookup fails = %+v, want StatusSystemError naming the missing column", res)
 	}
 }
