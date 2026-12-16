@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"app/game/objects"
@@ -107,5 +108,39 @@ func TestTrainingTeachOddJobsAndForage(t *testing.T) {
 	// Verify HasAdvancement checks cleanly against game 10.
 	if _, err := HasAdvancement(ctx, db, 10, int(objects.Character), 93012, AdvancementIronWorking); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestTrainingOrdersReportDatabaseErrors(t *testing.T) {
+	ready := `
+		UPDATE characters SET time_left = 3.0, current_health = 1.0, current_freshness = 1.0
+		WHERE game_id = 10 AND id IN (93012, 93013, 93015);
+		INSERT OR REPLACE INTO character_x_skills (game_id, character_id, skill_id, experience_points, effective_skill_level, momentarily_forgotten)
+		VALUES (10, 93012, 13, 160, 4.0, 0);
+	`
+	summary := runScheduledOrders(t, ready+`
+		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
+		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
+	`,
+		`TEAC(172,0,0,"c#93012","sk#13",0.5,0,5)`,
+		`TRN(172,0,0,"c#93013","sk#13","c#93012",0.5)`,
+		`ODDJ(172,0,0,"c#93013",0.5,0,0)`,
+		`FOR(172,0,0,"c#93015",1.0,0,0,1)`,
+	)
+	for _, id := range []int64{99600, 99601, 99602, 99603} {
+		if res := summary.Results[id]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "reports are read-only") {
+			t.Errorf("order %d result = %+v, want StatusSystemError mentioning the trigger", id, res)
+		}
+	}
+
+	broken := runScheduledOrders(t, ready+`ALTER TABLE teaches RENAME COLUMN salary TO salary_old;`,
+		`TRN(172,0,0,"c#93013","sk#13","c#93012",0.5)`,
+		`TRN(172,0,0,"c#93013","sk#13","b#999999",0.5)`,
+	)
+	if res := broken.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "salary") {
+		t.Errorf("TRN when the salary lookup fails = %+v, want StatusSystemError naming the missing column", res)
+	}
+	if res := broken.Results[99601]; res.Status != orders.StatusSuccessful {
+		t.Errorf("TRN with a missing teaching building = %+v, want StatusSuccessful", res)
 	}
 }

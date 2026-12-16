@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -77,6 +79,9 @@ func ActionQueryQuest(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid QUQU querier or giver"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "querier unavailable"}
 	}
@@ -84,16 +89,23 @@ func ActionQueryQuest(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	var count int
 	switch giverType {
 	case int(objects.Building):
-		_ = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM building_rewarding_deeds WHERE game_id = ? AND building_id = ?`, gameID, giverID).Scan(&count)
+		err = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM building_rewarding_deeds WHERE game_id = ? AND building_id = ?`, gameID, giverID).Scan(&count)
 	default:
-		_ = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM character_rewarding_deeds WHERE game_id = ? AND character_id = ? AND COALESCE(momentarily_forgotten, 0) = 0`, gameID, giverID).Scan(&count)
+		err = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM character_rewarding_deeds WHERE game_id = ? AND character_id = ? AND COALESCE(momentarily_forgotten, 0) = 0`, gameID, giverID).Scan(&count)
+	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, math.Min(c.TimeLeft, 0.25))
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, math.Min(c.TimeLeft, 0.25)); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if err := insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s inquired about quests from #%d (%d quest(s) available).", c.NameEN, giverID, count),
 		fmt.Sprintf("%s erkundigte sich bei Nr. %d nach Aufträgen (%d Auftrag/Aufträge verfügbar).", c.NameDE, giverID, count),
-	)
+	); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: charID}
 }
 
@@ -117,6 +129,9 @@ func ActionClaimReward(ctx context.Context, env *orders.ExecEnv, args []orders.V
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid CLRW claimant or rewarder"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "claimant unavailable"}
 	}
@@ -126,12 +141,17 @@ func ActionClaimReward(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if len(args) > idx+2 && !args[idx+2].IsNull() && args[idx+2].Int64() > 0 {
 		deedID = args[idx+2].Int64()
 	} else if rewarderType == int(objects.Building) {
-		_ = db.QueryRowContext(ctx, `SELECT deed_id FROM building_rewarding_deeds WHERE game_id = ? AND building_id = ? ORDER BY deed_id LIMIT 1`, gameID, rewarderID).Scan(&deedID)
+		err = db.QueryRowContext(ctx, `SELECT deed_id FROM building_rewarding_deeds WHERE game_id = ? AND building_id = ? ORDER BY deed_id LIMIT 1`, gameID, rewarderID).Scan(&deedID)
 	} else {
-		_ = db.QueryRowContext(ctx, `SELECT deed_id FROM character_rewarding_deeds WHERE game_id = ? AND character_id = ? ORDER BY deed_id LIMIT 1`, gameID, rewarderID).Scan(&deedID)
+		err = db.QueryRowContext(ctx, `SELECT deed_id FROM character_rewarding_deeds WHERE game_id = ? AND character_id = ? ORDER BY deed_id LIMIT 1`, gameID, rewarderID).Scan(&deedID)
+	}
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, math.Min(c.TimeLeft, 0.25))
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, math.Min(c.TimeLeft, 0.25)); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if deedID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "no rewardable deed found"}
 	}
@@ -141,41 +161,59 @@ func ActionClaimReward(ctx context.Context, env *orders.ExecEnv, args []orders.V
 		SELECT item_id, COALESCE(amount, 0) + COALESCE(fraction, 0)
 		FROM deed_rewards WHERE game_id = ? AND deed_id = ?
 	`, gameID, deedID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	defer rows.Close()
+	type rew struct {
+		itemID int64
+		qty    float64
+	}
+	var list []rew
+	for rows.Next() {
+		var r rew
+		if err := rows.Scan(&r.itemID, &r.qty); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if r.qty > 0 {
+			list = append(list, r)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	rewardsGranted := 0
-	if err == nil {
-		type rew struct {
-			itemID int64
-			qty    float64
+	for _, r := range list {
+		if err := AddItemToCharacter(ctx, db, gameID, charID, r.itemID, r.qty); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		var list []rew
-		for rows.Next() {
-			var r rew
-			if rows.Scan(&r.itemID, &r.qty) == nil && r.qty > 0 {
-				list = append(list, r)
-			}
-		}
-		rows.Close()
-		for _, r := range list {
-			_ = AddItemToCharacter(ctx, db, gameID, charID, r.itemID, r.qty)
-			rewardsGranted++
-		}
+		rewardsGranted++
 	}
 
 	// Apply prestige & divine grace from deeds table.
 	var prestige int64
 	var grace float64
-	_ = db.QueryRowContext(ctx, `SELECT COALESCE(prestige_gained, 0), COALESCE(divine_grace_gained, 0) FROM deeds WHERE game_id = ? AND id = ?`, gameID, deedID).Scan(&prestige, &grace)
+	err = db.QueryRowContext(ctx, `SELECT COALESCE(prestige_gained, 0), COALESCE(divine_grace_gained, 0) FROM deeds WHERE game_id = ? AND id = ?`, gameID, deedID).Scan(&prestige, &grace)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if prestige != 0 || grace != 0 {
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE characters SET prestige = COALESCE(prestige, 0) + ?, divine_grace = COALESCE(divine_grace, 0) + ?
 			WHERE game_id = ? AND id = ?
-		`, prestige, grace, gameID, charID)
+		`, prestige, grace, gameID, charID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	}
-	_ = RecordDeedCommitted(ctx, db, gameID, deedID, charID, env.Executor.Day)
+	if err := RecordDeedCommitted(ctx, db, gameID, deedID, charID, env.Executor.Day); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
+	if err := insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s claimed reward for deed #%d (%d item reward(s)).", c.NameEN, deedID, rewardsGranted),
 		fmt.Sprintf("%s erhielt die Belohnung für Tat Nr. %d (%d Gegenstandsbelohnung(en)).", c.NameDE, deedID, rewardsGranted),
-	)
+	); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: charID}
 }

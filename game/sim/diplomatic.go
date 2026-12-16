@@ -68,10 +68,16 @@ func makeHireAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: hirerID, Message: "invalid hirer or target"}
 		}
 		hirer, err := LoadCharacterState(ctx, db, gameID, hirerID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || hirer.CurrentHealth <= 0 || hirer.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: hirerID, Message: "hirer unavailable"}
 		}
 		target, err := LoadCharacterState(ctx, db, gameID, targetID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || target.CurrentHealth <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: hirerID, Message: "target unavailable"}
 		}
@@ -96,7 +102,9 @@ func makeHireAction(rng *random.RNG) orders.ActionFunc {
 		if err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), hirerID, days)
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), hirerID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if hm > 0 && tm > 0 && (hm != tm || hx != tx || hy != ty) {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: hirerID, Message: "target not in same area"}
 		}
@@ -117,17 +125,21 @@ func makeHireAction(rng *random.RNG) orders.ActionFunc {
 			if err != nil {
 				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 			}
-			_ = insertCharacterEventReport(ctx, db, gameID, hirerID, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, hirerID, env.Executor.Day,
 				fmt.Sprintf("%s hired %s for %.1f shilling(s) per month.", hirer.NameEN, target.NameEN, monthlyOffer),
 				fmt.Sprintf("%s heuerte %s für %.1f Schilling pro Monat an.", hirer.NameDE, target.NameDE, monthlyOffer),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: hirerID}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, hirerID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, hirerID, env.Executor.Day,
 			fmt.Sprintf("%s failed to hire %s.", hirer.NameEN, target.NameEN),
 			fmt.Sprintf("%s konnte %s nicht anheuern.", hirer.NameDE, target.NameDE),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: hirerID}
 	}
 }
@@ -151,10 +163,16 @@ func ActionDismiss(ctx context.Context, env *orders.ExecEnv, args []orders.Value
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: employerID, Message: "invalid employer or follower"}
 	}
 	employer, err := LoadCharacterState(ctx, db, gameID, employerID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "employer not found"}
 	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	follower, err := LoadCharacterState(ctx, db, gameID, followerID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || follower.PositionID != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: employerID, Message: "follower does not belong to position"}
 	}
@@ -168,10 +186,12 @@ func ActionDismiss(ctx context.Context, env *orders.ExecEnv, args []orders.Value
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
-	_ = insertCharacterEventReport(ctx, db, gameID, employerID, env.Executor.Day,
+	if err := insertCharacterEventReport(ctx, db, gameID, employerID, env.Executor.Day,
 		fmt.Sprintf("%s dismissed %s from service.", employer.NameEN, follower.NameEN),
 		fmt.Sprintf("%s entließ %s aus dem Dienst.", employer.NameDE, follower.NameDE),
-	)
+	); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: employerID}
 }
 
@@ -195,10 +215,16 @@ func makeDiplomaticAction(code string, rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: actorID, Message: "invalid actor or target"}
 		}
 		actor, err := LoadCharacterState(ctx, db, gameID, actorID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || actor.CurrentHealth <= 0 || actor.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: actorID, Message: "actor unavailable"}
 		}
 		target, err := LoadCharacterState(ctx, db, gameID, targetID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || target.CurrentHealth <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: actorID, Message: "target unavailable"}
 		}
@@ -224,7 +250,9 @@ func makeDiplomaticAction(code string, rng *random.RNG) orders.ActionFunc {
 			}
 		}
 
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), actorID, days)
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), actorID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		langFactor, err := SharedLanguageComprehension(ctx, db, gameID, actorID, targetID)
 		if err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -245,19 +273,25 @@ func makeDiplomaticAction(code string, rng *random.RNG) orders.ActionFunc {
 		succeeded := rng.Rnd64() <= prob
 		if succeeded {
 			if bribe > 0 {
-				_ = AddItemToCharacter(ctx, db, gameID, targetID, ItemShilling, bribe)
+				if err := AddItemToCharacter(ctx, db, gameID, targetID, ItemShilling, bribe); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 			}
-			_ = insertCharacterEventReport(ctx, db, gameID, actorID, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, actorID, env.Executor.Day,
 				fmt.Sprintf("%s succeeded at %s with %s.", actor.NameEN, code, target.NameEN),
 				fmt.Sprintf("%s war bei %s gegenüber %s erfolgreich.", actor.NameDE, code, target.NameDE),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: actorID}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, actorID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, actorID, env.Executor.Day,
 			fmt.Sprintf("%s failed at %s with %s.", actor.NameEN, code, target.NameEN),
 			fmt.Sprintf("%s scheiterte bei %s gegenüber %s.", actor.NameDE, code, target.NameDE),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: actorID}
 	}
 }

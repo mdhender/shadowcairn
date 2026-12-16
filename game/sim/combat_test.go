@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"app/game/orders"
@@ -62,5 +63,28 @@ func TestCombatAndRaidingActions(t *testing.T) {
 	def, err := LoadCharacterState(ctx, db, 10, 93016)
 	if err != nil || def.CurrentHealth >= 1.0 {
 		t.Errorf("defender health after AMBU = %v (err=%v), want < 1.0", def.CurrentHealth, err)
+	}
+}
+
+func TestCombatOrdersReportDatabaseErrors(t *testing.T) {
+	summary := runScheduledOrders(t, `
+		UPDATE characters SET time_left = 3.0, current_health = 1.0 WHERE game_id = 10 AND id IN (93012, 93016);
+		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
+		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
+	`,
+		`ATK(172,0,0,"c#93012","c#93016")`,
+		`PLND(172,0,0,"c#93012","h#1")`,
+	)
+	for _, id := range []int64{99600, 99601} {
+		if res := summary.Results[id]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "reports are read-only") {
+			t.Errorf("order %d result = %+v, want StatusSystemError mentioning the trigger", id, res)
+		}
+	}
+
+	missing := runScheduledOrders(t, `
+		UPDATE characters SET time_left = 3.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
+	`, `ATK(172,0,0,"c#93012","c#999999")`)
+	if res := missing.Results[99600]; res.Status != orders.StatusUnsuccessful || res.Message != "target unavailable" {
+		t.Errorf("ATK on a missing target = %+v, want StatusUnsuccessful \"target unavailable\"", res)
 	}
 }

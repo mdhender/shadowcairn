@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -85,12 +87,18 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 				if tSkill > 0 {
 					teacherMult = 1.0 + math.Min(2.0, tSkill*0.25)
 				}
-				_ = db.QueryRowContext(ctx, `
+				err = db.QueryRowContext(ctx, `
 					SELECT COALESCE(salary, 0) FROM teaches WHERE game_id = ? AND teacher_id = ? AND object_id = ?
 				`, gameID, teacherID, skillID).Scan(&salaryPerDay)
+				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 			case int(objects.Building):
 				var rep float64
-				_ = db.QueryRowContext(ctx, `SELECT COALESCE(reputation, 1) FROM buildings WHERE game_id = ? AND id = ?`, gameID, teacherID).Scan(&rep)
+				err := db.QueryRowContext(ctx, `SELECT COALESCE(reputation, 1) FROM buildings WHERE game_id = ? AND id = ?`, gameID, teacherID).Scan(&rep)
+				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 				teacherMult = 1.0 + math.Min(1.5, math.Max(0, rep)*0.3)
 			}
 		}
@@ -116,6 +124,9 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 		trained := 0
 		for _, cid := range pupilIDs {
 			c, err := LoadCharacterState(ctx, db, gameID, cid)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			if err != nil || c.CurrentHealth <= 0 || c.CurrentlyMoving {
 				continue
 			}
@@ -128,7 +139,9 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 					continue
 				}
 				if teacherType == int(objects.Character) && teacherID > 0 {
-					_ = AddItemToCharacter(ctx, db, gameID, teacherID, ItemShilling, salaryPerDay*days)
+					if err := AddItemToCharacter(ctx, db, gameID, teacherID, ItemShilling, salaryPerDay*days); err != nil {
+						return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+					}
 				}
 			}
 			abl := ComputeAbleness(c)
@@ -139,13 +152,17 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 			}
 			trained++
-			_ = insertCharacterEventReport(ctx, db, gameID, cid, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, cid, env.Executor.Day,
 				fmt.Sprintf("%s trained skill #%d for %.2f day(s) (effective level %.2f).", c.NameEN, skillID, days, newLvl),
 				fmt.Sprintf("%s trainierte Fertigkeit Nr. %d für %.2f Tag(e) (effektive Stufe %.2f).", c.NameDE, skillID, days, newLvl),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 		}
 
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, pupilType, pupilID, days)
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, pupilType, pupilID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if trained == 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: pupilType, ExecutorID: pupilID}
 		}
@@ -180,6 +197,9 @@ func ActionTeach(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: teacherID, Message: "teacher does not belong to position"}
 	}
 	teacher, err := LoadCharacterState(ctx, db, gameID, teacherID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || teacher.CurrentHealth <= 0 || teacher.CurrentlyMoving {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: teacherID, Message: "teacher unavailable"}
 	}
@@ -228,11 +248,15 @@ func ActionTeach(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), teacherID, days)
-	_ = insertCharacterEventReport(ctx, db, gameID, teacherID, env.Executor.Day,
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), teacherID, days); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if err := insertCharacterEventReport(ctx, db, gameID, teacherID, env.Executor.Day,
 		fmt.Sprintf("%s offered instruction in skill #%d for %.2f day(s).", teacher.NameEN, skillID, days),
 		fmt.Sprintf("%s bot Unterricht in Fertigkeit Nr. %d für %.2f Tag(e) an.", teacher.NameDE, skillID, days),
-	)
+	); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 
 	return orders.ActionResult{
 		Status:       orders.StatusSuccessful,
@@ -264,6 +288,9 @@ func makeOddJobsAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "character does not belong to position"}
 		}
 		c, err := LoadCharacterState(ctx, db, gameID, charID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || c.CurrentHealth <= 0 || c.CurrentlyMoving || c.Enslaved || c.Hospitalized || c.Imprisoned {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "character unavailable for odd jobs"}
 		}
@@ -299,11 +326,15 @@ func makeOddJobsAction(rng *random.RNG) orders.ActionFunc {
 		if err := AddItemToCharacter(ctx, db, gameID, charID, ItemShilling, earned); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, days)
-		_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 			fmt.Sprintf("%s worked odd jobs for %.2f day(s) and earned %.1f shilling(s).", c.NameEN, days, earned),
 			fmt.Sprintf("%s verrichtete Gelegenheitsarbeiten für %.2f Tag(e) und verdiente %.1f Schilling.", c.NameDE, days, earned),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		return orders.ActionResult{
 			Status:       orders.StatusSuccessful,
@@ -368,6 +399,9 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 		totalFood := 0.0
 		for _, cid := range charIDs {
 			c, err := LoadCharacterState(ctx, db, gameID, cid)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			if err != nil || c.CurrentHealth <= 0 || c.CurrentlyMoving {
 				continue
 			}
@@ -378,10 +412,13 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 			fertility := 0.5
 			var terrainID int64
 			if mapID > 0 {
-				_ = db.QueryRowContext(ctx, `
+				err := db.QueryRowContext(ctx, `
 					SELECT COALESCE(fertility, 0.5), COALESCE(terrain_type_id, 0)
 					FROM areas WHERE game_id = ? AND map_id = ? AND x_coord_id = ? AND y_coord_id = ?
 				`, gameID, mapID, x, y).Scan(&fertility, &terrainID)
+				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 			}
 			if fertility <= 0 {
 				fertility = 0.25
@@ -389,10 +426,14 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 			forageMod := 1.0
 			if terrainID > 0 && c.RaceID > 0 {
 				var m float64
-				if err := db.QueryRowContext(ctx, `
+				err := db.QueryRowContext(ctx, `
 					SELECT COALESCE(forage_modifier, 1.0) FROM race_x_terrain_types
 					WHERE game_id = ? AND race_id = ? AND terrain_type_id = ?
-				`, gameID, c.RaceID, terrainID).Scan(&m); err == nil && m > 0 {
+				`, gameID, c.RaceID, terrainID).Scan(&m)
+				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
+				if m > 0 {
 					forageMod = m
 				}
 			}
@@ -405,17 +446,25 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 			yield := baseForageYieldPerDay * days * abl * (1.0 + 0.25*skill) * fertility * forageMod * random.RandomVariation(0.25, rng.Rnd64())
 			yield = math.Round(yield*10) / 10
 			if yield > 0 {
-				_ = AddItemToCharacter(ctx, db, gameID, cid, ItemFood, yield)
-				_, _ = GainSkillExperience(ctx, db, gameID, cid, SkillForaging, days*2.0)
+				if err := AddItemToCharacter(ctx, db, gameID, cid, ItemFood, yield); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
+				if _, err := GainSkillExperience(ctx, db, gameID, cid, SkillForaging, days*2.0); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 				totalFood += yield
 			}
-			_ = insertCharacterEventReport(ctx, db, gameID, cid, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, cid, env.Executor.Day,
 				fmt.Sprintf("%s foraged for %.2f day(s) and gathered %.1f ration(s) of food.", c.NameEN, days, yield),
 				fmt.Sprintf("%s suchte %.2f Tag(e) nach Nahrung und sammelte %.1f Ration(en).", c.NameDE, days, yield),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 		}
 
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days)
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if totalFood <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID}
 		}

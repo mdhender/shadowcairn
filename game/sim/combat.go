@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -112,22 +114,36 @@ func makeAttackAction(isAmbush bool, rng *random.RNG) orders.ActionFunc {
 		// Resolve lead combatants for character or group engagements.
 		attCharID := attID
 		if attType == int(objects.Group) {
-			if members, err := groupMemberIDs(ctx, db, gameID, attID); err == nil && len(members) > 0 {
+			members, err := groupMemberIDs(ctx, db, gameID, attID)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if len(members) > 0 {
 				attCharID = members[0]
 			}
 		}
 		defCharID := defID
 		if defType == int(objects.Group) {
-			if members, err := groupMemberIDs(ctx, db, gameID, defID); err == nil && len(members) > 0 {
+			members, err := groupMemberIDs(ctx, db, gameID, defID)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if len(members) > 0 {
 				defCharID = members[0]
 			}
 		}
 
 		att, err := LoadCharacterState(ctx, db, gameID, attCharID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || att.CurrentHealth <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: attType, ExecutorID: attID, Message: "attacker unavailable"}
 		}
 		def, err := LoadCharacterState(ctx, db, gameID, defCharID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || def.CurrentHealth <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: attType, ExecutorID: attID, Message: "target unavailable"}
 		}
@@ -138,14 +154,22 @@ func makeAttackAction(isAmbush bool, rng *random.RNG) orders.ActionFunc {
 		}
 		outcome := ResolveCharacterDuel(&att, &def, bonus, rng)
 
-		_, _ = db.ExecContext(ctx, `UPDATE characters SET current_health = ?, current_freshness = ? WHERE game_id = ? AND id = ?`, att.CurrentHealth, att.CurrentFreshness, gameID, att.ID)
-		_, _ = db.ExecContext(ctx, `UPDATE characters SET current_health = ?, current_freshness = ? WHERE game_id = ? AND id = ?`, def.CurrentHealth, def.CurrentFreshness, gameID, def.ID)
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, attType, attID, math.Min(avail, 0.5))
+		if _, err := db.ExecContext(ctx, `UPDATE characters SET current_health = ?, current_freshness = ? WHERE game_id = ? AND id = ?`, att.CurrentHealth, att.CurrentFreshness, gameID, att.ID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if _, err := db.ExecContext(ctx, `UPDATE characters SET current_health = ?, current_freshness = ? WHERE game_id = ? AND id = ?`, def.CurrentHealth, def.CurrentFreshness, gameID, def.ID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, attType, attID, math.Min(avail, 0.5)); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, att.ID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, att.ID, env.Executor.Day,
 			fmt.Sprintf("%s engaged %s in combat (%d round(s); health %.0f%% vs %.0f%%).", att.NameEN, def.NameEN, outcome.Rounds, att.CurrentHealth*100, def.CurrentHealth*100),
 			fmt.Sprintf("%s kämpfte gegen %s (%d Runde(n); Gesundheit %.0f%% gegen %.0f%%).", att.NameDE, def.NameDE, outcome.Rounds, att.CurrentHealth*100, def.CurrentHealth*100),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		status := orders.StatusUnsuccessful
 		if outcome.AttackerWon {
@@ -181,27 +205,42 @@ func makeRaidAction(code string, rng *random.RNG) orders.ActionFunc {
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: raiderType, ExecutorID: raiderID, Message: "not enough time left"}
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, raiderType, raiderID, math.Min(avail, 0.5))
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, raiderType, raiderID, math.Min(avail, 0.5)); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		lootShillings := math.Round((20+60*rng.Rnd64())*10) / 10
 		if code == "PLND" {
 			lootShillings *= 1.5
 		}
-		_ = AddItemToGOB(ctx, db, gameID, raiderType, raiderID, ItemShilling, lootShillings)
+		if err := AddItemToGOB(ctx, db, gameID, raiderType, raiderID, ItemShilling, lootShillings); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		// Record regional warrant if raiding a habitation.
 		if targetType == int(objects.Habitation) && raiderType == int(objects.Character) {
-			if hab, err := LoadHabitation(ctx, db, gameID, targetID); err == nil && hab.RegionID > 0 {
-				_ = IssueWarrant(ctx, db, gameID, raiderID, hab.RegionID, 0, 1, lootShillings)
+			hab, err := LoadHabitation(ctx, db, gameID, targetID)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if err == nil && hab.RegionID > 0 {
+				if err := IssueWarrant(ctx, db, gameID, raiderID, hab.RegionID, 0, 1, lootShillings); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 			}
 		}
 
 		if raiderType == int(objects.Character) {
-			c, _ := LoadCharacterState(ctx, db, gameID, raiderID)
-			_ = insertCharacterEventReport(ctx, db, gameID, raiderID, env.Executor.Day,
+			c, err := LoadCharacterState(ctx, db, gameID, raiderID)
+			if err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if err := insertCharacterEventReport(ctx, db, gameID, raiderID, env.Executor.Day,
 				fmt.Sprintf("%s raided target #%d (%s) and seized %.1f shilling(s).", c.NameEN, targetID, code, lootShillings),
 				fmt.Sprintf("%s plünderte Ziel Nr. %d (%s) und erbeutete %.1f Schilling.", c.NameDE, targetID, code, lootShillings),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 		}
 		return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: raiderType, ExecutorID: raiderID}
 	}

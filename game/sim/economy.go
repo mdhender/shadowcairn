@@ -168,7 +168,10 @@ func ActionDestroyItem(ctx context.Context, env *orders.ExecEnv, args []orders.V
 			continue
 		}
 		removed, err := RemoveItemFromGOB(ctx, db, gameID, objType, objID, itemID, amt)
-		if err == nil && removed > 0 {
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if removed > 0 {
 			destroyed++
 		}
 	}
@@ -228,6 +231,9 @@ func ActionCraftItem(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid CRIT arguments"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "crafter unavailable"}
 	}
@@ -242,11 +248,15 @@ func ActionCraftItem(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 	if err := AddItemToCharacter(ctx, db, gameID, charID, itemID, amount); err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, days)
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, days); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if err := insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s crafted %.1f unit(s) of item #%d.", c.NameEN, amount, itemID),
 		fmt.Sprintf("%s stellte %.1f Stück von Gegenstand Nr. %d her.", c.NameDE, amount, itemID),
-	)
+	); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: charID}
 }
 
@@ -268,8 +278,11 @@ func ActionMarketPrices(ctx context.Context, env *orders.ExecEnv, args []orders.
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid MARK character"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "character not found"}
+	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	_, _, _, habID, _, err := characterEffectiveLocation(ctx, db, c)
 	if err != nil {
@@ -289,24 +302,30 @@ func ActionMarketPrices(ctx context.Context, env *orders.ExecEnv, args []orders.
 	if err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
+	defer rows.Close()
 	var lines []string
 	for rows.Next() {
 		var name string
 		var stored, sale, buy float64
-		if rows.Scan(&name, &stored, &sale, &buy) == nil {
-			lines = append(lines, fmt.Sprintf("%s: qty=%.0f buy=%.1f sell=%.1f", name, stored, sale, buy))
+		if err := rows.Scan(&name, &stored, &sale, &buy); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
+		lines = append(lines, fmt.Sprintf("%s: qty=%.0f buy=%.1f sell=%.1f", name, stored, sale, buy))
 	}
-	rows.Close()
+	if err := rows.Err(); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 
 	summary := strings.Join(lines, "; ")
 	if summary == "" {
 		summary = "no market goods listed"
 	}
-	_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
+	if err := insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 		fmt.Sprintf("%s checked market prices in habitation #%d: %s.", c.NameEN, habID, summary),
 		fmt.Sprintf("%s prüfte die Marktpreise in Siedlung Nr. %d: %s.", c.NameDE, habID, summary),
-	)
+	); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: charID}
 }
 
@@ -329,6 +348,9 @@ func ActionBuy(ctx context.Context, env *orders.ExecEnv, args []orders.Value) or
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid BUY character"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || c.CurrentHealth <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "buyer unavailable"}
 	}
@@ -352,11 +374,15 @@ func ActionBuy(ctx context.Context, env *orders.ExecEnv, args []orders.Value) or
 			continue
 		}
 		var stored, salePrice float64
-		if err := db.QueryRowContext(ctx, `
+		err := db.QueryRowContext(ctx, `
 			SELECT COALESCE(amount_stored, 0), COALESCE(sale_price, 0)
 			FROM market_x_items WHERE game_id = ? AND market_id = ? AND item_id = ?
-		`, gameID, habID, itemID).Scan(&stored, &salePrice); err != nil {
+		`, gameID, habID, itemID).Scan(&stored, &salePrice)
+		if errors.Is(err, sql.ErrNoRows) {
 			continue
+		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		if stored <= 0 || salePrice <= 0 || (maxPrice >= 0 && salePrice > maxPrice) {
 			continue
@@ -372,11 +398,15 @@ func ActionBuy(ctx context.Context, env *orders.ExecEnv, args []orders.Value) or
 		if !paid {
 			continue
 		}
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE market_x_items SET amount_stored = amount_stored - ?
 			WHERE game_id = ? AND market_id = ? AND item_id = ?
-		`, qty, gameID, habID, itemID)
-		_ = AddItemToCharacter(ctx, db, gameID, charID, itemID, qty)
+		`, qty, gameID, habID, itemID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := AddItemToCharacter(ctx, db, gameID, charID, itemID, qty); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		bought++
 	}
 
@@ -405,6 +435,9 @@ func ActionSell(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid SELL character"}
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || c.CurrentHealth <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "seller unavailable"}
 	}
@@ -428,21 +461,32 @@ func ActionSell(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 			continue
 		}
 		var buyPrice float64
-		if err := db.QueryRowContext(ctx, `
+		err := db.QueryRowContext(ctx, `
 			SELECT COALESCE(buy_price, 0)
 			FROM market_x_items WHERE game_id = ? AND market_id = ? AND item_id = ?
-		`, gameID, habID, itemID).Scan(&buyPrice); err != nil || buyPrice < minPrice || buyPrice <= 0 {
+		`, gameID, habID, itemID).Scan(&buyPrice)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err != nil || buyPrice < minPrice || buyPrice <= 0 {
 			continue
 		}
 		removed, err := RemoveItemFromGOB(ctx, db, gameID, int(objects.Character), charID, itemID, qty)
-		if err != nil || removed <= 0 {
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if removed <= 0 {
 			continue
 		}
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE market_x_items SET amount_stored = COALESCE(amount_stored, 0) + ?
 			WHERE game_id = ? AND market_id = ? AND item_id = ?
-		`, removed, gameID, habID, itemID)
-		_ = AddItemToCharacter(ctx, db, gameID, charID, ItemShilling, removed*buyPrice)
+		`, removed, gameID, habID, itemID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := AddItemToCharacter(ctx, db, gameID, charID, ItemShilling, removed*buyPrice); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		sold++
 	}
 

@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -21,7 +23,7 @@ type ChartCell struct {
 
 // RenderAreaChart loads a (2*radius+1) x (2*radius+1) grid centered on (centerX, centerY)
 // and returns both the structured cells and a compact ASCII map representation.
-func RenderAreaChart(ctx context.Context, db DB, gameID, mapID, centerX, centerY int64, radius int) ([][]ChartCell, string) {
+func RenderAreaChart(ctx context.Context, db DB, gameID, mapID, centerX, centerY int64, radius int) ([][]ChartCell, string, error) {
 	if radius < 0 {
 		radius = 0
 	}
@@ -35,20 +37,24 @@ func RenderAreaChart(ctx context.Context, db DB, gameID, mapID, centerX, centerY
 			ax := centerX + int64(dx)
 			ay := centerY + int64(dy)
 			cell := ChartCell{X: ax, Y: ay, Symbol: ' '}
-			if a, err := LoadArea(ctx, db, gameID, mapID, ax, ay); err == nil {
+			a, err := LoadArea(ctx, db, gameID, mapID, ax, ay)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return nil, "", err
+			}
+			if err == nil {
 				cell.Exists = true
 				cell.TerrainTypeID = a.TerrainTypeID
 				cell.Symbol = terrainSymbol(a.TerrainTypeID, a.IsWater())
 			}
 			row[dx+radius] = cell
-			b.WriteRune(cell.Symbol)
+			b.WriteRune(cell.Symbol) // strings.Builder writes never fail
 		}
 		grid[dy+radius] = row
 		if dy < radius {
-			b.WriteByte('\n')
+			b.WriteByte('\n') // strings.Builder writes never fail
 		}
 	}
-	return grid, b.String()
+	return grid, b.String(), nil
 }
 
 func terrainSymbol(terrainID int, water bool) rune {
@@ -109,11 +115,17 @@ func ActionChart(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 	}
 
 	mapID, x, y, err := moverCoords(ctx, db, gameID, objType, objID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, errBadTarget) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || mapID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "no valid coordinates to chart"}
 	}
 
-	grid, ascii := RenderAreaChart(ctx, db, gameID, mapID, x, y, 2)
+	grid, ascii, err := RenderAreaChart(ctx, db, gameID, mapID, x, y, 2)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	charted := 0
 	for _, row := range grid {
 		for _, cell := range row {
@@ -123,13 +135,20 @@ func ActionChart(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 		}
 	}
 
-	_ = ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, days))
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, math.Min(avail, days)); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if objType == int(objects.Character) {
-		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
+		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s charted %d area(s) around (%d/%d):\n%s", c.NameEN, charted, x, y, ascii),
 			fmt.Sprintf("%s kartografierte %d Gebiet(e) um (%d/%d):\n%s", c.NameDE, charted, x, y, ascii),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: objType, ExecutorID: objID}
 }

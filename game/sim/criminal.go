@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -34,6 +36,9 @@ func makeStealAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: thiefID, Message: "invalid thief or target"}
 		}
 		thief, err := LoadCharacterState(ctx, db, gameID, thiefID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || thief.CurrentHealth <= 0 || thief.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: thiefID, Message: "thief unavailable"}
 		}
@@ -44,7 +49,9 @@ func makeStealAction(rng *random.RNG) orders.ActionFunc {
 		if days > thief.TimeLeft {
 			days = thief.TimeLeft
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), thiefID, days)
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), thiefID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		lockSkill, err := EffectiveSkillLevel(ctx, db, gameID, thiefID, SkillLockPicking)
 		if err != nil {
@@ -53,41 +60,57 @@ func makeStealAction(rng *random.RNG) orders.ActionFunc {
 		thiefScore := (thief.Agility+thief.Perception)*0.5 + lockSkill*0.5 + days
 		defense := 3.0
 		if targetType == int(objects.Character) {
-			if tgt, err := LoadCharacterState(ctx, db, gameID, targetID); err == nil {
+			tgt, err := LoadCharacterState(ctx, db, gameID, targetID)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if err == nil {
 				defense = tgt.Perception
 			}
 		}
 
 		if rng.Rnd64() > UnopposedSkillTestProb(thiefScore, defense) {
-			_ = insertCharacterEventReport(ctx, db, gameID, thiefID, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, thiefID, env.Executor.Day,
 				fmt.Sprintf("%s failed to steal from target #%d.", thief.NameEN, targetID),
 				fmt.Sprintf("%s scheiterte beim Diebstahl von Ziel Nr. %d.", thief.NameDE, targetID),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: thiefID}
 		}
 
 		// Transfer up to 10 shillings or 1 unit of first held item from target character.
 		if targetType == int(objects.Character) {
 			var itemID, amt int64
-			if err := db.QueryRowContext(ctx, `
+			err := db.QueryRowContext(ctx, `
 				SELECT item_id, COALESCE(amount, 0)
 				FROM character_x_items
 				WHERE game_id = ? AND character_id = ? AND COALESCE(amount, 0) >= 1
 				ORDER BY item_id LIMIT 1
-			`, gameID, targetID).Scan(&itemID, &amt); err == nil {
+			`, gameID, targetID).Scan(&itemID, &amt)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if err == nil {
 				stolen := int64(1)
 				if itemID == ItemShilling && amt > 1 {
 					stolen = min64(amt, 10)
 				}
-				_, _ = db.ExecContext(ctx, `UPDATE character_x_items SET amount = amount - ? WHERE game_id = ? AND character_id = ? AND item_id = ?`, stolen, gameID, targetID, itemID)
-				_ = AddItemToCharacter(ctx, db, gameID, thiefID, itemID, float64(stolen))
+				if _, err := db.ExecContext(ctx, `UPDATE character_x_items SET amount = amount - ? WHERE game_id = ? AND character_id = ? AND item_id = ?`, stolen, gameID, targetID, itemID); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
+				if err := AddItemToCharacter(ctx, db, gameID, thiefID, itemID, float64(stolen)); err != nil {
+					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+				}
 			}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, thiefID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, thiefID, env.Executor.Day,
 			fmt.Sprintf("%s successfully stole from target #%d.", thief.NameEN, targetID),
 			fmt.Sprintf("%s bestahl Ziel Nr. %d erfolgreich.", thief.NameDE, targetID),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: thiefID}
 	}
 }
@@ -112,6 +135,9 @@ func makeSpyAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: spyID, Message: "invalid spy or target"}
 		}
 		spy, err := LoadCharacterState(ctx, db, gameID, spyID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || spy.CurrentHealth <= 0 || spy.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: spyID, Message: "spy unavailable"}
 		}
@@ -122,14 +148,18 @@ func makeSpyAction(rng *random.RNG) orders.ActionFunc {
 		if days > spy.TimeLeft {
 			days = spy.TimeLeft
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), spyID, days)
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), spyID, days); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		prob := UnopposedSkillTestProb((spy.Perception+spy.Agility)*0.5+days, 2.5)
 		if rng.Rnd64() <= prob {
-			_ = insertCharacterEventReport(ctx, db, gameID, spyID, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, spyID, env.Executor.Day,
 				fmt.Sprintf("%s gathered intelligence on target #%d.", spy.NameEN, targetID),
 				fmt.Sprintf("%s spionierte Ziel Nr. %d erfolgreich aus.", spy.NameDE, targetID),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: spyID}
 		}
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: spyID}
@@ -156,24 +186,36 @@ func makeAssassinateAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: assassinID, Message: "invalid assassin or target"}
 		}
 		assassin, err := LoadCharacterState(ctx, db, gameID, assassinID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || assassin.CurrentHealth <= 0 || assassin.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: assassinID, Message: "assassin unavailable"}
 		}
 		target, err := LoadCharacterState(ctx, db, gameID, targetID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || target.CurrentHealth <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: assassinID, Message: "target unavailable"}
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), assassinID, math.Min(assassin.TimeLeft, 0.5))
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), assassinID, math.Min(assassin.TimeLeft, 0.5)); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		prob := UnopposedSkillTestProb((assassin.Agility+assassin.Strength)*0.5, (target.Perception+target.Constitution)*0.5+1.0)
 		if rng.Rnd64() <= prob {
 			dmg := 0.6 + 0.4*rng.Rnd64()
 			newHealth := random.Clamp(target.CurrentHealth-dmg, 0, 1)
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET current_health = ? WHERE game_id = ? AND id = ?`, newHealth, gameID, targetID)
-			_ = insertCharacterEventReport(ctx, db, gameID, assassinID, env.Executor.Day,
+			if _, err := db.ExecContext(ctx, `UPDATE characters SET current_health = ? WHERE game_id = ? AND id = ?`, newHealth, gameID, targetID); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if err := insertCharacterEventReport(ctx, db, gameID, assassinID, env.Executor.Day,
 				fmt.Sprintf("%s struck %s in an assassination attempt (remaining health %.0f%%).", assassin.NameEN, target.NameEN, newHealth*100),
 				fmt.Sprintf("%s traf %s bei einem Attentat (verbleibende Gesundheit %.0f%%).", assassin.NameDE, target.NameDE, newHealth*100),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: assassinID}
 		}
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: assassinID}
@@ -200,22 +242,34 @@ func makeCaptureAction(code string, rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: captorID, Message: "invalid captor or target"}
 		}
 		captor, err := LoadCharacterState(ctx, db, gameID, captorID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || captor.CurrentHealth <= 0 || captor.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: captorID, Message: "captor unavailable"}
 		}
 		target, err := LoadCharacterState(ctx, db, gameID, targetID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || target.CurrentHealth <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: captorID, Message: "target unavailable"}
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), captorID, math.Min(captor.TimeLeft, 0.5))
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), captorID, math.Min(captor.TimeLeft, 0.5)); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		prob := UnopposedSkillTestProb((captor.Strength+captor.Agility)*0.5, (target.Strength+target.Agility)*0.5)
 		if rng.Rnd64() <= prob {
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET imprisoned = 1, controlling_character_id = ? WHERE game_id = ? AND id = ?`, captorID, gameID, targetID)
-			_ = insertCharacterEventReport(ctx, db, gameID, captorID, env.Executor.Day,
+			if _, err := db.ExecContext(ctx, `UPDATE characters SET imprisoned = 1, controlling_character_id = ? WHERE game_id = ? AND id = ?`, captorID, gameID, targetID); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if err := insertCharacterEventReport(ctx, db, gameID, captorID, env.Executor.Day,
 				fmt.Sprintf("%s took %s into custody (%s).", captor.NameEN, target.NameEN, code),
 				fmt.Sprintf("%s nahm %s in Gewahrsam (%s).", captor.NameDE, target.NameDE, code),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: captorID}
 		}
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: captorID}
@@ -241,17 +295,26 @@ func makeEscapeAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid character"}
 		}
 		c, err := LoadCharacterState(ctx, db, gameID, charID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || (!c.Imprisoned && !c.Enslaved) || c.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "character is not imprisoned or has no time"}
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, math.Min(c.TimeLeft, 0.5))
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID, math.Min(c.TimeLeft, 0.5)); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		if rng.Rnd64() <= UnopposedSkillTestProb((c.Agility+c.Willpower)*0.5, 3.0) {
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET imprisoned = 0, enslaved = 0 WHERE game_id = ? AND id = ?`, gameID, charID)
-			_ = insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
+			if _, err := db.ExecContext(ctx, `UPDATE characters SET imprisoned = 0, enslaved = 0 WHERE game_id = ? AND id = ?`, gameID, charID); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if err := insertCharacterEventReport(ctx, db, gameID, charID, env.Executor.Day,
 				fmt.Sprintf("%s escaped from captivity.", c.NameEN),
 				fmt.Sprintf("%s entkam aus der Gefangenschaft.", c.NameDE),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: charID}
 		}
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID}
@@ -302,13 +365,20 @@ func makeRescueAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: rescuerID, Message: "invalid rescuer or prisoner"}
 		}
 		rescuer, err := LoadCharacterState(ctx, db, gameID, rescuerID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || rescuer.CurrentHealth <= 0 || rescuer.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: rescuerID, Message: "rescuer unavailable"}
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), rescuerID, math.Min(rescuer.TimeLeft, 0.5))
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), rescuerID, math.Min(rescuer.TimeLeft, 0.5)); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		if rng.Rnd64() <= UnopposedSkillTestProb((rescuer.Agility+rescuer.Strength)*0.5, 2.5) {
-			_, _ = db.ExecContext(ctx, `UPDATE characters SET imprisoned = 0, enslaved = 0 WHERE game_id = ? AND id = ?`, gameID, prisID)
+			if _, err := db.ExecContext(ctx, `UPDATE characters SET imprisoned = 0, enslaved = 0 WHERE game_id = ? AND id = ?`, gameID, prisID); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: rescuerID}
 		}
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: rescuerID}

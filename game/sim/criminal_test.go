@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"app/game/orders"
@@ -75,5 +76,32 @@ func TestCriminalAndCustodyActions(t *testing.T) {
 	}
 	if target.CurrentHealth >= 1.0 {
 		t.Errorf("target health after ASS = %v, expected < 1.0", target.CurrentHealth)
+	}
+}
+
+func TestCriminalOrdersReportDatabaseErrors(t *testing.T) {
+	summary := runScheduledOrders(t, `
+		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
+		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
+		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
+	`, `STEL(172,0,0,"c#93012","c#93016",0.5)`)
+	if res := summary.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "reports are read-only") {
+		t.Errorf("STEL when its report fails = %+v, want StatusSystemError mentioning the trigger", res)
+	}
+
+	frozen := runScheduledOrders(t, `
+		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
+		CREATE TRIGGER fail_time BEFORE UPDATE OF time_left ON characters
+		BEGIN SELECT RAISE(ABORT, 'time is frozen'); END;
+	`, `ASS(172,0,0,"c#93012","c#93016")`)
+	if res := frozen.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "time is frozen") {
+		t.Errorf("ASS when spending time fails = %+v, want StatusSystemError mentioning the trigger", res)
+	}
+
+	missing := runScheduledOrders(t, `
+		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
+	`, `ASS(172,0,0,"c#93012","c#999999")`)
+	if res := missing.Results[99600]; res.Status != orders.StatusUnsuccessful || res.Message != "target unavailable" {
+		t.Errorf("ASS of a missing target = %+v, want StatusUnsuccessful \"target unavailable\"", res)
 	}
 }

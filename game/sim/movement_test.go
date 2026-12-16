@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"app/game/orders"
@@ -149,4 +150,58 @@ func itoa64(n int64) string {
 		}
 		return string(buf[i:])
 	}()))
+}
+
+func TestMovementOrdersReportDatabaseErrors(t *testing.T) {
+	const ready = `
+		UPDATE characters SET group_id = 0, habitation_id = 0, building_id = 0, time_left = 2.0, current_health = 1.0
+		WHERE game_id = 10 AND id = 93015;
+	`
+
+	db, _ := copyAppDBToTemp(t)
+	hawk, err := LoadCharacterState(context.Background(), db, 10, 93015)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dirEN string
+	for d := DirNorth; d <= DirNorthWest && dirEN == ""; d++ {
+		nx, ny := NeighborCoords(hawk.XCoord, hawk.YCoord, d)
+		if a, err := LoadArea(context.Background(), db, 10, hawk.MapID, nx, ny); err == nil && a.IsLand() {
+			dirEN, _ = DirectionName(d)
+		}
+	}
+	if dirEN == "" {
+		t.Fatalf("no passable land neighbor around (%d/%d)", hawk.XCoord, hawk.YCoord)
+	}
+
+	reports := runScheduledOrders(t, ready+`
+		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
+		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
+	`, `MOV(172,0,0,"c#93015","`+dirEN+`")`)
+	if res := reports.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "reports are read-only") {
+		t.Errorf("MOV when its report fails = %+v, want StatusSystemError mentioning the trigger", res)
+	}
+
+	broken := runScheduledOrders(t, ready+`ALTER TABLE areas RENAME COLUMN fords TO fords_old;`,
+		`MOV(172,0,0,"c#93015","N")`,
+		`MOVT(172,0,0,"c#93015","25/17")`,
+	)
+	for _, id := range []int64{99600, 99601} {
+		if res := broken.Results[id]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "fords") {
+			t.Errorf("order %d when the area lookup fails = %+v, want StatusSystemError naming the missing column", id, res)
+		}
+	}
+
+	offMap := runScheduledOrders(t, ready+`
+		UPDATE characters SET body_x_coord_id = 9999, body_y_coord_id = 9999 WHERE game_id = 10 AND id = 93015;
+	`,
+		`MOV(172,0,0,"c#93015","N")`,
+		`MOVT(172,0,0,"c#93015","25/17")`,
+	)
+	if res := offMap.Results[99600]; res.Status != orders.StatusUnsuccessful || res.Message != "could not take any movement step" {
+		t.Errorf("MOV off the map = %+v, want StatusUnsuccessful \"could not take any movement step\"", res)
+	}
+	if res := offMap.Results[99601]; res.Status != orders.StatusUnsuccessful || res.Message != "could not advance toward target" {
+		t.Errorf("MOVT off the map = %+v, want StatusUnsuccessful \"could not advance toward target\"", res)
+	}
 }

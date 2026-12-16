@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 
@@ -104,18 +106,20 @@ func ResolveMilitaryBattle(ctx context.Context, db DB, gameID, attackerGroupID, 
 	out.AttackerWon = totalArmyPower(attUnits) >= totalArmyPower(defUnits)
 
 	for _, u := range append(attUnits, defUnits...) {
-		_, _ = db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 			UPDATE soldier_units
 			SET amount = ?, freshness = ?, unwounded = ?,
 			    experience_points = COALESCE(experience_points, 0) + ?
 			WHERE game_id = ? AND id = ?
-		`, u.Amount, u.Freshness, u.Unwounded, float64(out.Rounds)*2.0, gameID, u.ID)
+		`, u.Amount, u.Freshness, u.Unwounded, float64(out.Rounds)*2.0, gameID, u.ID); err != nil {
+			return BattleOutcome{}, err
+		}
 	}
 	return out, nil
 }
 
 func loadGroupSoldierUnits(ctx context.Context, db DB, gameID, groupID int64) ([]SoldierUnitInfo, error) {
-	rows, err := db.QueryContext(ctx, `
+	ids, err := queryIDs(ctx, db, `
 		SELECT id FROM soldier_units
 		WHERE game_id = ? AND group_id = ? AND COALESCE(amount, 0) > 0
 		ORDER BY id
@@ -123,20 +127,17 @@ func loadGroupSoldierUnits(ctx context.Context, db DB, gameID, groupID int64) ([
 	if err != nil {
 		return nil, err
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if rows.Scan(&id) == nil {
-			ids = append(ids, id)
-		}
-	}
-	rows.Close()
 
 	out := make([]SoldierUnitInfo, 0, len(ids))
 	for _, id := range ids {
-		if u, err := LoadSoldierUnit(ctx, db, gameID, id); err == nil {
-			out = append(out, u)
+		u, err := LoadSoldierUnit(ctx, db, gameID, id)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
 		}
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, u)
 	}
 	return out, nil
 }
@@ -187,8 +188,11 @@ func ActionTransferSoldierUnit(ctx context.Context, env *orders.ExecEnv, args []
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.SoldierUnit), ExecutorID: unitID, Message: "invalid TRSO unit or group"}
 	}
 	grp, err := LoadGroup(ctx, db, gameID, targetGroupID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, Message: "target group not found"}
+	}
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	if grp.PositionID != env.PositionID && !grp.AllowSoldierTransfer {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, Message: "target group does not allow soldier transfers"}
@@ -219,6 +223,9 @@ func ActionSplitSoldierUnit(ctx context.Context, env *orders.ExecEnv, args []ord
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.SoldierUnit), ExecutorID: unitID, Message: "invalid SPSO arguments"}
 	}
 	u, err := LoadSoldierUnit(ctx, db, gameID, unitID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || splitAmt >= u.Amount {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.SoldierUnit), ExecutorID: unitID, Message: "split amount must be less than unit size"}
 	}
@@ -260,6 +267,11 @@ func ActionCombineSoldierUnits(ctx context.Context, env *orders.ExecEnv, args []
 	}
 	dst, err1 := LoadSoldierUnit(ctx, db, gameID, dstID)
 	src, err2 := LoadSoldierUnit(ctx, db, gameID, srcID)
+	for _, err := range []error{err1, err2} {
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+	}
 	if err1 != nil || err2 != nil || dst.SoldierTypeID != src.SoldierTypeID || dst.GroupID != src.GroupID {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.SoldierUnit), ExecutorID: dstID, Message: "units must be same type and group"}
 	}
@@ -277,7 +289,9 @@ func ActionCombineSoldierUnits(ctx context.Context, env *orders.ExecEnv, args []
 	`, total, avgFresh, avgUnw, avgExp, gameID, dstID); err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
-	_, _ = db.ExecContext(ctx, `DELETE FROM soldier_units WHERE game_id = ? AND id = ?`, gameID, srcID)
+	if _, err := db.ExecContext(ctx, `DELETE FROM soldier_units WHERE game_id = ? AND id = ?`, gameID, srcID); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.SoldierUnit), ExecutorID: dstID}
 }
 

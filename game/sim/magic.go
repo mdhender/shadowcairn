@@ -90,6 +90,9 @@ func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "invalid CASP caster"}
 		}
 		caster, err := LoadCharacterState(ctx, db, gameID, casterID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || caster.CurrentHealth <= 0 || caster.TimeLeft <= 0 || caster.CurrentSoulHealth <= 0.05 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "caster unavailable or depleted aura"}
 		}
@@ -112,26 +115,36 @@ func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		var super float64
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(supernaturalism, 3) FROM characters WHERE game_id = ? AND id = ?`, gameID, casterID).Scan(&super)
+		if err := db.QueryRowContext(ctx, `SELECT COALESCE(supernaturalism, 3) FROM characters WHERE game_id = ? AND id = ?`, gameID, casterID).Scan(&super); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		abl := ComputeAbleness(caster)
 		strength := math.Round(super*flux*abl*10) / 10
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), casterID, math.Min(caster.TimeLeft, 0.25))
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), casterID, math.Min(caster.TimeLeft, 0.25)); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		// Deduct aura cost.
 		newAura := random.Clamp(caster.CurrentSoulHealth-0.15, 0, 1)
-		_, _ = db.ExecContext(ctx, `UPDATE characters SET current_soul_health = ? WHERE game_id = ? AND id = ?`, newAura, gameID, casterID)
+		if _, err := db.ExecContext(ctx, `UPDATE characters SET current_soul_health = ? WHERE game_id = ? AND id = ?`, newAura, gameID, casterID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		if rng.Rnd64() > UnopposedSkillTestProb(super*flux*abl, 2.0) {
-			_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.Executor.Day,
+			if err := insertCharacterEventReport(ctx, db, gameID, casterID, env.Executor.Day,
 				fmt.Sprintf("%s attempted to cast a spell, but the magic fizzled.", caster.NameEN),
 				fmt.Sprintf("%s versuchte einen Zauber zu wirken, doch die Magie verpuffte.", caster.NameDE),
-			)
+			); err != nil {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID}
 		}
 
 		var nextID int64
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM spell_in_effects WHERE game_id = ?`, gameID).Scan(&nextID)
+		if err := db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM spell_in_effects WHERE game_id = ?`, gameID).Scan(&nextID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if _, err := db.ExecContext(ctx, `
 			INSERT INTO spell_in_effects (
 				game_id, id, game_object_id, dl_game_object_id,
@@ -141,10 +154,12 @@ func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, casterID, env.Executor.Day,
 			fmt.Sprintf("%s cast a spell (strength %.1f) on target #%d.", caster.NameEN, strength, targetID),
 			fmt.Sprintf("%s wirkte einen Zauber (Stärke %.1f) auf Ziel Nr. %d.", caster.NameDE, strength, targetID),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID}
 	}
 }
@@ -170,6 +185,9 @@ func makeCastItemSpellAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "invalid CAIS caster or item"}
 		}
 		caster, err := LoadCharacterState(ctx, db, gameID, casterID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || caster.CurrentHealth <= 0 || caster.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "caster unavailable"}
 		}
@@ -191,18 +209,25 @@ func makeCastItemSpellAction(rng *random.RNG) orders.ActionFunc {
 		}
 
 		var energy float64
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(spell_energy, 1.0) FROM items WHERE game_id = ? AND id = ?`, gameID, itemID).Scan(&energy)
+		err = db.QueryRowContext(ctx, `SELECT COALESCE(spell_energy, 1.0) FROM items WHERE game_id = ? AND id = ?`, gameID, itemID).Scan(&energy)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if energy <= 0 {
 			energy = 1.0
 		}
-		_ = ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), casterID, math.Min(caster.TimeLeft, 0.25))
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, int(objects.Character), casterID, math.Min(caster.TimeLeft, 0.25)); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 
 		if rng.Rnd64() > 0.95 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID}
 		}
 
 		var nextID int64
-		_ = db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM spell_in_effects WHERE game_id = ?`, gameID).Scan(&nextID)
+		if err := db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM spell_in_effects WHERE game_id = ?`, gameID).Scan(&nextID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if _, err := db.ExecContext(ctx, `
 			INSERT INTO spell_in_effects (
 				game_id, id, game_object_id, dl_game_object_id, item_used_id,
@@ -212,10 +237,12 @@ func makeCastItemSpellAction(rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 
-		_ = insertCharacterEventReport(ctx, db, gameID, casterID, env.Executor.Day,
+		if err := insertCharacterEventReport(ctx, db, gameID, casterID, env.Executor.Day,
 			fmt.Sprintf("%s invoked magical item #%d on target #%d.", caster.NameEN, itemID, targetID),
 			fmt.Sprintf("%s aktivierte den magischen Gegenstand Nr. %d auf Ziel Nr. %d.", caster.NameDE, itemID, targetID),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: int(objects.Character), ExecutorID: casterID}
 	}
 }

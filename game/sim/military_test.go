@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"app/game/orders"
@@ -67,5 +68,26 @@ func TestMilitaryUnitsAndBattle(t *testing.T) {
 	}
 	if outcome.Rounds == 0 || outcome.DefenderCasualties == 0 {
 		t.Errorf("unexpected battle outcome: %+v", outcome)
+	}
+}
+
+func TestMilitaryOrdersReportDatabaseErrors(t *testing.T) {
+	summary := runScheduledOrders(t, `
+		INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded, daily_pay, payments_made, time_left)
+		VALUES (10, 88501, 93003, 1, 30, 1.0, 1.0, 1.0, 1.0, 0, 1.0),
+		       (10, 88502, 93003, 1, 10, 1.0, 1.0, 1.0, 1.0, 0, 1.0);
+		CREATE TRIGGER keep_units BEFORE DELETE ON soldier_units
+		BEGIN SELECT RAISE(ABORT, 'soldier units are permanent'); END;
+	`, `COSO(172,0,0,"u#88501","u#88502")`)
+	if res := summary.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "soldier units are permanent") {
+		t.Errorf("COSO when deleting the source unit fails = %+v, want StatusSystemError mentioning the trigger", res)
+	}
+
+	missing := runScheduledOrders(t, `
+		INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded, daily_pay, payments_made, time_left)
+		VALUES (10, 88501, 93003, 1, 30, 1.0, 1.0, 1.0, 1.0, 0, 1.0);
+	`, `TRSO(172,0,0,"u#88501","g#999999")`)
+	if res := missing.Results[99600]; res.Status != orders.StatusUnsuccessful || res.Message != "target group not found" {
+		t.Errorf("TRSO to a missing group = %+v, want StatusUnsuccessful \"target group not found\"", res)
 	}
 }

@@ -55,6 +55,9 @@ func ActionMove(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	}
 
 	mapID, x, y, err := moverCoords(ctx, db, gameID, objType, objID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, errBadTarget) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || mapID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "mover has no valid map coordinates"}
 	}
@@ -63,11 +66,17 @@ func ActionMove(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	timeSpent := 0.0
 	for _, dir := range dirs {
 		fromArea, err := LoadArea(ctx, db, gameID, mapID, x, y)
-		if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			break
+		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		nx, ny := NeighborCoords(x, y, dir)
 		toArea, err := LoadArea(ctx, db, gameID, mapID, nx, ny)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if err != nil || !toArea.IsLand() {
 			break
 		}
@@ -89,11 +98,16 @@ func ActionMove(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	}
 
 	if objType == int(objects.Character) {
-		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
+		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s traveled %d area(s) to (%d/%d).", c.NameEN, stepsTaken, x, y),
 			fmt.Sprintf("%s reiste %d Gebiet(e) nach (%d/%d).", c.NameDE, stepsTaken, x, y),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	}
 
 	status := orders.StatusSuccessful
@@ -142,6 +156,9 @@ func ActionMoveTo(ctx context.Context, env *orders.ExecEnv, args []orders.Value)
 	}
 
 	mapID, x, y, err := moverCoords(ctx, db, gameID, objType, objID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, errBadTarget) {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
 	if err != nil || mapID <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "mover has no valid map coordinates"}
 	}
@@ -163,8 +180,11 @@ func ActionMoveTo(ctx context.Context, env *orders.ExecEnv, args []orders.Value)
 	const maxSteps = 20
 	for stepsTaken < maxSteps && (x != tx || y != ty) {
 		fromArea, err := LoadArea(ctx, db, gameID, mapID, x, y)
-		if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			break
+		}
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		dir := DirectionTowards(x, y, tx, ty)
 		if dir == DirNone {
@@ -175,8 +195,11 @@ func ActionMoveTo(ctx context.Context, env *orders.ExecEnv, args []orders.Value)
 		var toArea AreaInfo
 		for _, cand := range []int{dir, (dir % 8) + 1, ((dir + 6) % 8) + 1} {
 			nx, ny := NeighborCoords(x, y, cand)
-			a, aErr := LoadArea(ctx, db, gameID, mapID, nx, ny)
-			if aErr == nil && a.IsLand() {
+			a, err := LoadArea(ctx, db, gameID, mapID, nx, ny)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+			}
+			if err == nil && a.IsLand() {
 				chosenDir = cand
 				toArea = a
 				break
@@ -203,11 +226,16 @@ func ActionMoveTo(ctx context.Context, env *orders.ExecEnv, args []orders.Value)
 	}
 
 	if objType == int(objects.Character) {
-		c, _ := LoadCharacterState(ctx, db, gameID, objID)
-		_ = insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
+		c, err := LoadCharacterState(ctx, db, gameID, objID)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
 			fmt.Sprintf("%s traveled toward (%d/%d) and reached (%d/%d).", c.NameEN, tx, ty, x, y),
 			fmt.Sprintf("%s reiste Richtung (%d/%d) und erreichte (%d/%d).", c.NameDE, tx, ty, x, y),
-		)
+		); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	}
 
 	status := orders.StatusHalfSuccessful
@@ -234,11 +262,11 @@ func moverCoords(ctx context.Context, db DB, gameID int64, objType int, objID in
 		m, gx, gy, _, _, gErr := groupLocation(ctx, db, gameID, objID)
 		return m, gx, gy, gErr
 	default:
-		return 0, 0, 0, fmt.Errorf("unsupported mover type %d", objType)
+		return 0, 0, 0, fmt.Errorf("%w: unsupported mover type %d", errBadTarget, objType)
 	}
 }
 
-// errBadTarget marks a target argument that names no place, as opposed to a failed lookup.
+// errBadTarget marks an object argument that names no place, as opposed to a failed lookup.
 var errBadTarget = errors.New("bad target")
 
 func resolveTargetCoords(ctx context.Context, db DB, gameID int64, v orders.Value, defaultMapID int64) (mapID, x, y int64, err error) {

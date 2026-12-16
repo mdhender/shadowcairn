@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"app/game/objects"
@@ -97,5 +98,45 @@ func TestEconomyProductionCycle(t *testing.T) {
 	st, err := LoadGameStatus(ctx, db, 10)
 	if err != nil || st.LastProductionModuleDate != 172 {
 		t.Errorf("LastProductionModuleDate = %d (err=%v), want 172", st.LastProductionModuleDate, err)
+	}
+}
+
+func TestEconomyOrdersReportDatabaseErrors(t *testing.T) {
+	ready := `
+		UPDATE characters SET group_id = 0, habitation_id = 1, time_left = 3.0, current_health = 1.0
+		WHERE game_id = 10 AND id = 93012;
+		INSERT OR REPLACE INTO market_x_items (game_id, market_id, item_id, amount_stored, sale_price, buy_price)
+		VALUES (10, 1, 3, 10, 1, 1);
+		INSERT OR REPLACE INTO character_x_items (game_id, character_id, item_id, amount, fraction, item_condition)
+		VALUES (10, 93012, 1, 5000, 0, 1), (10, 93012, 3, 5, 0, 1);
+	`
+	reports := runScheduledOrders(t, ready+`
+		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
+		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
+	`,
+		`MARK(172,0,0,"c#93012")`,
+		`CRIT(172,0,0,"c#93012",2,"i#2",0.5)`,
+	)
+	for _, id := range []int64{99600, 99601} {
+		if res := reports.Results[id]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "reports are read-only") {
+			t.Errorf("order %d result = %+v, want StatusSystemError mentioning the trigger", id, res)
+		}
+	}
+
+	market := runScheduledOrders(t, ready+`
+		CREATE TRIGGER fail_market BEFORE UPDATE ON market_x_items
+		BEGIN SELECT RAISE(ABORT, 'market is closed'); END;
+	`,
+		`BUY(172,0,0,"c#93012",1,"i#3",100)`,
+		`SELL(172,0,0,"c#93012",1,"i#3",0.01)`,
+		`BUY(172,0,0,"c#93012",1,"i#999999",100)`,
+	)
+	for _, id := range []int64{99600, 99601} {
+		if res := market.Results[id]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "market is closed") {
+			t.Errorf("order %d result = %+v, want StatusSystemError mentioning the trigger", id, res)
+		}
+	}
+	if res := market.Results[99602]; res.Status != orders.StatusUnsuccessful {
+		t.Errorf("BUY of an item the market does not stock = %+v, want StatusUnsuccessful", res)
 	}
 }
