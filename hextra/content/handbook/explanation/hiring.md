@@ -506,7 +506,8 @@ They matter to anyone replaying old turns, and the port has to decide whether to
   With no class named, the query that picks a profession category compares class numbers with category numbers.
 - **Clinch weapons.**
   When arming a new character, a clinch weapon is written into the melee-weapon slot instead of the clinch-weapon slot.
+- **Hirer in a building.**
+  `Check_Same_Physical_Location` compares `Physical_Location_Of(hirer, True)` with `Physical_Location_Of(target, True)`, which climbs out of a group to the habitation but stops at a building.
+  So hiring by class works when the hirer is in a group in town, but fails with "target not found" when the hirer stands inside a building (leaving the newly created character behind in the town).
 
-<!-- source: Hire lines "SELECT dn_monthly_pay FROM tkey_character WHERE fi_controlling_character>0 ..." then "rs!dn_payments_made"; Wield_Weapons "rs_equip!fi_melee_weapon = rs_item!id_item" under "find a clinch weapon" -->
-
-TODO: Check how `Ensure_Correct_Action_Parameters` treats a hirer who stands in a building or group while the new character is placed in the habitation itself, since the order requires both to be in the same physical location.
+<!-- source: Hire lines "SELECT dn_monthly_pay FROM tkey_character WHERE fi_controlling_character>0 ..." then "rs!dn_payments_made"; Wield_Weapons "rs_equip!fi_melee_weapon = rs_item!id_item" under "find a clinch weapon"; Ensure_Correct_Action_Parameters -> Check_Same_Physical_Location (mstd_character_actions_check) and Physical_Location_Of (mstd_game_object). -->

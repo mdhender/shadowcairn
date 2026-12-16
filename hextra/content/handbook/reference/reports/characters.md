@@ -54,10 +54,10 @@ Numbers on the attribute scale are rounded to about two figures; see [Attributes
 | Primary Political Affiliation | The alliance the character belongs to. |
 | Controlling Character | The character's direct superior; `nobody (#0)` for the main character. |
 | Monthly Pay | What the character is paid each month, in shillings. |
-| Payments Made | The pay received; a negative value is pay owed. |
+| Payments Made | The pay balance: a positive value is pay made in advance, and a negative value is pay owed. |
 | Father, Mother, Married To, Heir | Family. |
 
-<!-- source: examrpts/character.pdf shows Payments Made -116,67 for followers on a Monthly Pay of 50. TODO: confirm in the pay code that a negative value means pay owed. -->
+<!-- source: Do_Payments_For_Hired_GOBs_Kernel (msim_day_end) subtracts daily pay from dn_payments_made and draws Abs(dn_payments_made) when negative; msim_character_actions_diplomatic and msim_combat read -dn_payments_made as money owed; morg_download_setups and morg_generate_game_data set positive advance payments on generated soldiers. -->
 
 See [Ownership and Location]({{< relref "/handbook/explanation/ownership-and-location.md" >}}) for places and superiors, and [Characters]({{< relref "/handbook/explanation/characters.md#condition-health-freshness-ailments-and-age" >}}) for health and freshness.
 
@@ -74,11 +74,12 @@ The attributes come in four rows of five:
 
 For humans an attribute runs from 0 to 6, with 3 the average.
 Weight is in kilograms.
-Wealth is rounded to three figures.
+Wealth is rounded to three figures and counts the estimated value of all items the character carries, all items held by groups they lead, their directly owned buildings and contents (plus 25% of buildings in estates or habitations they rule), and the productivity value of estates and habitations they rule.
+Soldier units are left out of the total.
 
 [Attributes and Levels]({{< relref "/handbook/reference/attributes-and-levels.md#attributes" >}}) describes each attribute, and its [standing]({{< relref "/handbook/reference/attributes-and-levels.md#standing" >}}) section describes divine grace, prestige and authority.
 
-<!-- TODO: what Wealth counts. In the examples it is larger than the shillings carried, so it is not money alone. -->
+<!-- source: Characters_Estimated_Wealth (msim_day_end): personal items + led-group items + owned buildings (standard_price * condition + building items, * 0.25 if indirectly owned via ruled estate/habitation) + 2 * Estate_Productivity + 5 * Habitation_Productivity; soldier units excluded. -->
 
 The report has a second field labeled **Willpower**, among the standing values.
 It is 0 in every example, and it is probably the character's power, mislabeled: the report holds power, and authority is prestige plus power.

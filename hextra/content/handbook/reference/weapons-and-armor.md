@@ -170,8 +170,9 @@ The columns are:
 
 <!-- conflict: the data spells "alchemists's grenade" and "pogniard"; the names are kept as the data has them. -->
 
-Only the cannon names an ammunition item in the 2008 data.
-TODO: find where arrows, bolts and stones for bows, crossbows and slings are set, since `fi_shot_item` is 0 for them.
+Only the cannon names an ammunition item (`fi_shot_item`) in the 2008 data.
+In combat, a ranged weapon checks for and uses up ammunition only when `fi_shot_item` is greater than 0, so bows, crossbows and slings fire without needing or consuming arrows, bolts or stones.
+<!-- source: Combatant_Simulate_Ranged_Attacks (msim_character_combat, lines 6043–6057): only checks trel_character_x_item when fi_shot_item > 0; otherwise opens an empty recordset and fires freely. -->
 
 ## Weapon pairs (POD categories)
 

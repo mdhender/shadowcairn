@@ -23,7 +23,7 @@ If your position has no groups, the report says "No Groups".
 | Group Name | A group with no name shows only its ID. |
 | Location | Where the group is: a map area, a habitation, a building, a dungeon or a larger group. |
 | Leading Character | The group's leader. |
-| Max. Leave Behind | The highest share of the group it may leave behind. |
+| Max. Leave Behind | The highest share of the group it may leave behind when relocating, entering a town or dungeon, or facing arrest; no order changes it, so in play it stays at 0%. |
 | Morale | The group's spirit, such as 2.45, where 3 is average; see [group morale]({{< relref "/handbook/reference/attributes-and-levels.md#group-morale" >}}). |
 | Current Strategy | What the group does when it meets a hostile group within the size limits: fight, flee or ambush. |
 | Maximum Size, Minimum Size | The size limits, in people, of the hostile groups the current strategy is for. |
@@ -38,7 +38,7 @@ If your position has no groups, the report says "No Groups".
 | Possession | Each item the group holds as a group, with its amount, condition and weight. |
 | Applying Stealth | How hard the group is trying not to be noticed, from 0% to 100%. |
 
-<!-- TODO: what Max. Leave Behind does; no order or rule text found for it. The examples show 0,00%. -->
+<!-- source: tkey_group.dn_max_leave_behind is read by Relocate_GObject_with_Text (mstd_game_object), msim_enter_habitation, msim_dungeon_adventure, msim_movement and mstd_warrant_and_justice (via Max_Leave_Behind / Max_Leave_Behind_Exceeded in mstd_group), but Set_Group_Parameter (msim_set_parameter) does not expose it, so it stays at 0%. -->
 
 Change the settings with [set_group_parameter]({{< relref "/handbook/reference/orders/set-group-parameter.md" >}}).
 The tactic, honor duel and feints have no effect in the engine; see [Armies and War]({{< relref "/handbook/explanation/armies-and-war.md" >}}).
@@ -55,8 +55,10 @@ One line for each character in the group.
 | Character Tactic Ordered | The tactic you ordered for the member inside the group. |
 
 The group report shows health less exactly than the character report: the engine rounds it to quarters before printing it as a word.
+The six bands in `Health_Description` are **dead** (0% or below), **nearly dead** (below 12.5%), **heavily wounded** (below 37.5%), **wounded** (below 62.5%), **lightly wounded** (below 87.5%) and **healthy** (87.5% or above).
+Because health is rounded to quarters first (0%, 25%, 50%, 75%, 100%), the group report in practice prints **dead**, **heavily wounded**, **wounded**, **lightly wounded** or **healthy**.
 
-<!-- source: Fill_Report_Table rounds dd_current_health with Random_Round to multiples of 0.25. examrpts/group.pdf prints "healthy"; the German example prints "verletzt". TODO: the full list of words. -->
+<!-- source: Fill_Report_Table rounds dd_current_health with Random_Round to multiples of 0.25; Health_Description (mstd_character) maps <=0 dead/tot, <0.125 nearly dead/fast tot, <0.375 heavily wounded/schwerverletzt, <0.625 wounded/verletzt, <0.875 lightly wounded/leicht verletzt, else healthy/gesund. English Turn 12 group example (Mys-Game010-Turn012-rpt_player_groupa.htm) prints "lightly wounded"; German Turn 12 example prints "verletzt". -->
 
 ### Soldier units
 

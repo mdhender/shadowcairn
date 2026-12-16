@@ -114,9 +114,20 @@ At 0% health a character collapses; below 0% they are dying or dead.
 The 2001 rules say freshness can never be higher than health, but the engine does not enforce this, and a wounded character is often fresher than healthy.
 <!-- source: msim_day_begin Regain_Freshness (VBA, Modules_2004_11_25_00) caps freshness at 1, not at health; in myr_nm_2008.sqlite 16 of the 20 wounded characters have dd_current_freshness > dd_current_health. -->
 
-The group report shows its members' health less exactly, rounded to quarters, and the example report shows it as a word such as "healthy".
+The group report shows its members' health less exactly, rounded to quarters (0%, 25%, 50%, 75%, 100%) and printed as a word:
 
-<!-- TODO: the words the group report used for each quarter are not in the code; only "healthy" appears in the example report. -->
+| Health | English | German |
+|---|---|---|
+| 0% or below | dead | tot |
+| above 0% to below 12.5% | nearly dead | fast tot |
+| 12.5% to below 37.5% | heavily wounded | schwerverletzt |
+| 37.5% to below 62.5% | wounded | verletzt |
+| 62.5% to below 87.5% | lightly wounded | leicht verletzt |
+| 87.5% or above | healthy | gesund |
+
+Because the group report rounds health to quarters before looking up the word, **nearly dead** cannot appear in practice.
+
+<!-- source: Health_Description (mstd_character, VBA); Fill_Report_Table (morg_player_report_generate_all) rounds dd_current_health to 0.25 with Random_Round; confirmed by Mys-Game010-Turn012-rpt_player_groupa.htm ("lightly wounded") and Mys-Spiel010-Runde012-rpt_player_group_german.htm ("verletzt"). -->
 
 ## Group morale
 

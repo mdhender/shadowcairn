@@ -38,7 +38,10 @@ The kinds, and what **Location** shows for each:
 | Habitations | the habitation name | its map coordinates, such as `22/16` |
 | Estates | the estate name | its map coordinates |
 
-<!-- source: Fill_All_Report_Tables inserts characters with ds_body_location, groups and buildings with ds_location, soldier units with Report_GOB_Name of their group, habitations and estates with fi_x_coord & '/' & fi_y_coord. The examples show only characters and groups. TODO: the order in which the kinds are listed; the examples list characters before groups. -->
+<!-- source: Fill_All_Report_Tables inserts into ttmp_rpt_game_object_summary in the order buildings (fi_game_object_type = 5), characters (6), groups (12), soldier units (25), habitations (13), estates (10); characters use ds_body_location, groups and buildings ds_location, soldier units Report_GOB_Name of their group, and habitations and estates fi_x_coord & '/' & fi_y_coord. The surviving examples show only characters (Turn 000) or characters before groups (2003 PDF), and the Access report layout is not in mysticora. -->
+
+The engine fills the summary table in the order buildings, characters, groups, soldier units, habitations and estates.
+Because the Access report layout is not preserved and the surviving examples show only characters before groups, it is not settled whether the printed report kept that insertion order or sorted by internal object-type number (buildings, characters, estates, groups, habitations, soldier units).
 
 A character in a group shows the group's name and ID as its location.
 To see what the group itself is doing, look up the group in the same report.

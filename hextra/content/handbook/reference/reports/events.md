@@ -27,10 +27,10 @@ The game's table of report types gives them this order.
 
 | Section | What it holds |
 |---|---|
-| Company News | News from the game's publisher. |
-| Player Account | Your account. |
+| Company News | News from the game's publisher; in the VBA, also used when a building pays visitors (such as a tavern paying out). |
+| Player Account | Account errors when `set_account_parameter` is given the wrong position ID. |
 | Setup Locality Knowledge | First report only: what your characters know about the land around them. See [below](#setup-locality-knowledge). |
-| Positional Orders | The results of orders given to your position as a whole. |
+| Positional Orders | Results of position-level orders (`set_position_parameter`, valid `set_account_parameter`), and notices to a pupil's position when a teacher is overloaded or not accepting pupils. |
 | Order Compilation | The compilation report on each move you sent in. See [Submit a Move]({{< relref "/guide/how-to/submit-a-move.md" >}}). |
 | Character Events | What your characters did and saw. |
 | Group Events | What your groups did and saw, including their travels and dungeon explorations. |
@@ -38,11 +38,11 @@ The game's table of report types gives them this order.
 | Building Events | What happened at your buildings. |
 | Habitation Events | What happened in your habitations. |
 | Estate Events | What happened on your estates. |
-| Production | What your estates and habitations produced. |
-| Special Order Results | Results of special orders. |
+| Production | Despite the name, in the surviving VBA this section holds day-end supply and wage events: starvation summaries, automatic odd jobs by characters short of money, and characters or soldiers quitting over unpaid wages. |
+| Special Order Results | Errors when `special_action` names an object outside your position (normal `special_action` results go under the acting object's event section). |
 | Game World News | News of the world. |
 
-<!-- source: tfix_report_type, di_sequence. The example reports show Order Compilation, Character Events and Group Events in this order; no example shows the other sections. TODO: what Company News, Player Account, Positional Orders, Production and Special Order Results hold in practice. -->
+<!-- source: tfix_report_type, di_sequence; Create_Report / Get_Current_Orders_Report callers across vba/: COMPANY_NEWS in Paying_For_Building_Visit (msim_character_actions_information); PLAYER_ACCOUNT in myr_SET_Account_parameter wrong-position error (morg_player_order_code); POSITIONAL_ORDER_EXECUTION in myr_SET_Position_parameter, Get_Current_Orders_Report default, and myr_TEACh teacher-unavailable notices; PRODUCTION in msim_day_end (unpaid wages quitting, automatic odd jobs, starvation reports); SPECIAL_ORDER_RESULTS in myr_SPecial_ACtion wrong-position error. Both the English and German Turn 12 examples show only Order Compilation and Character/Group Events. -->
 
 A section with no events is left out.
 The Order Compilation section is left out if your position's **Show Compiler Report?** setting is off.

@@ -47,11 +47,11 @@ If your position rules no habitation, the report says "No Habitations".
 | Militia | The share of the population serving in the militia. |
 | Inner Walls Type, Inner Walls | Any inner fortification. |
 | Fortification Condition | The state of the walls, as a percentage. |
-| Subsurface D... | Cut off in the example. |
+| Subsurface D... | Whether the town lies underground or underwater (checkbox, label cut off in the example). |
 | On Coast?, On River Or Lake?, Shoreline Percentage | The town's waterside. |
 | Watch Value | How well the town is guarded. |
 
-<!-- TODO: the field cut off as "Subsurface D" in the example; probably subsurface defenses. -->
+<!-- source: tkey_habitation (schema/game/myr_game.sql) has only the db_subsurface bit flag (dn_subsurface_depth belongs to tkey_building); mstd_habitation (Is_Underground_Habitation, Is_Underwater_Habitation) and msim_character_actions_criminal read db_subsurface as whether the town is under the surface. -->
 
 ### Taxes and trade
 

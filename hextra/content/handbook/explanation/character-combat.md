@@ -463,7 +463,8 @@ A group tactic has three parts, set together:
 
 The desperation tactic takes over below 90% health, or below 50% if the "late desperation" flag is set.
 A character fighting alone, or whose group has no tactic for them, has no desperation tactic.
-TODO: the order help calls the ordered tactic the "pretended" tactic; find out whether anything shows it to the group leader.
+The ordered tactic (which the order help calls the "pretended" tactic) is what the group leader sees in the **Character Tactic Ordered** column of the [Groups report]({{< relref "/handbook/reference/reports/groups.md#group-members" >}}); the true tactic is not shown there.
+<!-- source: myr_set_TACTic (morg_player_order_code) passes l_pretended_tactic to Set_Combat_Tactic (msim_combat), which stores it in trel_character_tactic_inside_group.fi_character_tactic_ordered; Fill_All_Report_Tables (morg_player_report_generate_all) copies fi_character_tactic_ordered into ttmp_rpt_group_member_character for the group report's "Character Tactic Ordered" column (Mys-Game010-Turn012-rpt_player_groupa.htm). -->
 
 Setting a tactic takes 5 minutes.
 
@@ -486,7 +487,7 @@ At the end of each round, a fighter is out of the fight if they are:
 Two fighters locked in combat with each other leave it together.
 One of them only drops out from exhaustion, wounds or weakness when the other does too, or when the other is far fresher.
 
-<!-- conflict: combat counts health 0 as dead. Characters, from the 2001 rules, treat 0 as incapacitated and below 0 as dying. TODO: check how Suffer_Physical_Damage and the daily health update treat a character left at exactly 0. -->
+<!-- source: Combatant_Unable_To_Fight (msim_character_combat) and Health_Description (mstd_character) treat health <= 0 as dead, and msim_day_begin skips ailment healing, freshness regain and health regain unless health > 0 (and dying of old age in msim_day_end sets health = 0). Suffer_Physical_Damage (mstd_character) treats health < 0 as already dead and exactly 0 as collapsed (except for illusions and undead, which are destroyed at <= 0), and first aid can still revive a character at 0%. -->
 
 ### Morale
 
@@ -505,7 +506,8 @@ Each fighter who can still fight then rolls their own luck, helped by bravery, a
 
 A side's strength is the sum of its fighters' combat ability times their weapon damage, weighted by how dangerous each one is.
 
-TODO: the code has a morale check for the enemy using magic, but it is never triggered.
+The combat module also defines a morale event for the enemy using magic for the first time, which would lower morale by an eighth and test bravery like the other events, but it was left unfinished (`[how to implement?]`) in every snapshot and is never triggered.
+<!-- source: cl_MORALE_EVENT_FIRST_TIME_THAT_MAGIC_IS_BEING_USED = 4 in msim_character_combat.bas (present since Modules_2001_07_31_00, never referenced in any snapshot). -->
 
 ### Who wins
 
@@ -520,8 +522,8 @@ The order succeeds if the attackers win, half succeeds if nobody wins, and fails
 
 <!-- source: msim_character_combat Combatant_List_Take_Others_As_Prisoners, Remove_Items_From_Battlefield; msim_combat Combat_Main, Plunder_GOL; mstd_character Captured_Character -->
 
-If the winners want prisoners, every character of the losing side is taken, the dead included.
-TODO: check whether fighters who fled are also taken; `Combatant_List_Take_Others_As_Prisoners` does not seem to leave them out.
+If the attackers win and want prisoners, every character on the defending side is taken—including the dead and fighters who fled, because fleeing fighters stay in the defenders' list and `Combatant_List_Take_Others_As_Prisoners` captures every entry without filtering them out.
+<!-- source: Character_Combat_Kernel (msim_character_combat, line 7386) calls Combatant_List_Take_Others_As_Prisoners on cmb_side(2) only when attackers win; Combatant_List_Take_Others_As_Prisoners loops 1 to UBound(cmb_list_prisoners.cmb) and calls Captured_Character on every entry without checking unable_to_fight, tactic or health. -->
 Prisoners are moved into the captors' group, or a new group if the captor was alone, and marked as imprisoned.
 Wanting prisoners is set by the [attack]({{< relref "/handbook/reference/orders/attack.md" >}}) and [capture]({{< relref "/handbook/reference/orders/capture.md" >}}) orders.
 

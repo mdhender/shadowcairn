@@ -325,9 +325,9 @@ The report says where it leads.
 ## Magic in dungeons
 
 The dungeon code never casts a spell.
-Whenever it calls for one (charm a person, disarm a trap, heal, restore freshness, unlock a door), it checks whether any member can use magic for that purpose, and if so the spell simply works.
-<!-- Do_Some_Magic checks trel_character_x_magic_use_event and returns True; the casting is a placeholder ("* Cast_Spell"). -->
-TODO: confirm with the magic rules what a member needs to count as able to cast each of these.
+Whenever it calls for one (charm a person, disarm a magical or mundane trap, heal light or severe wounds, rescue from death, restore freshness, or unlock a door), `Do_Some_Magic` looks for a party member with a matching row in `trel_character_x_magic_use_event` for that purpose, and if one exists the spell simply works.
+Nothing in the VBA ever writes to `trel_character_x_magic_use_event`, the `msim_magic_*` spell-casting rules never connect to it, and the table is empty in 2008—so knowing spells or spell symbols never qualifies a character to use magic in a dungeon.
+<!-- source: Do_Some_Magic (msim_dungeon_adventure, lines 5555–5595) queries trel_character_x_magic_use_event for fi_magic_use_event (tfix_magic_use_event ids 1, 7, 8, 10, 11, 15, 16, 17) and returns True with only a "' * Cast_Spell" placeholder; no module in vba/ writes trel_character_x_magic_use_event, and myr_nm_2008.sqlite leaves it empty. -->
 
 ## How the adventure ends
 

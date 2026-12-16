@@ -110,9 +110,10 @@ The bounty is varied at random, by up to a quarter either way for a crime.
 
 The two gravest crimes, assassination and kidnapping, carry the largest offence but a standard bounty of nothing.
 
-The 2008 database holds 13 warrants, all for illegal foraging, with bounties from about 110 to about 9,800 shillings.
-Those sums are far above the standard bounties.
-<!-- TODO: find out how the 2008 bounties were set; the standard bounty for foraging is 10 shillings a time, and nothing in the VBA adds to a bounty except Create_Warrant. -->
+The 2008 database holds 13 warrants, with bounties from 110 to about 9,831 shillings.
+Only one of them (character 6, 110 shillings) has recorded offense descriptions—11 counts of illegal foraging at 10 shillings each.
+The other 12 have no offense descriptions and carry bounties far above what any VBA `Create_Warrant` caller sets (escaped serfs at setup in `morg_download_setups` pass about 10 shillings, and every crime caller in `msim_character_actions_criminal`, `msim_character_actions` and `msim_enter_habitation` passes 0 to 10 shillings), so those 12 warrants came from outside the surviving `Create_Warrant` rules.
+<!-- source: trel_warrant and trel_warrant_x_offense_description in myr_nm_2008.sqlite; Create_Warrant callers in morg_download_setups (Warrant_on_Character: gcn_BOUNTY_ESCAPE * l_minor_offenses / gcl_OFFENSES_MINOR_ESCAPE, variation 0.5), msim_character_actions_criminal (0–3 shillings), msim_character_actions (Forage_Create_Warrant: 10 shillings), and msim_enter_habitation (3 shillings). -->
 
 ### Who may put out a warrant
 
@@ -167,7 +168,9 @@ After an assassination, kidnapping, spying or theft, successful or not, the crim
 The engine also has standard deeds for escape (no change), rescue (+1 prestige) and capture (-1 prestige), but the code that records criminal deeds does not handle them, so they are never recorded.
 When the criminal and the victim together are famous enough for the deed to matter beyond the local area, the code was meant to create a unique deed with a bigger penalty, but that part was never written and nothing is recorded at all.
 <!-- source: Committed_Criminal_Deed (Case Else for ESCAPE/RESCUE/CAPTURE; "# TO DO: create unique deed" for significance >= regional); tkey_deed rows 15-17 -->
-<!-- TODO: find out how a recorded deed changes cf_prestige; Committed_Deed does not touch prestige, and cf_prestige is not written anywhere in the VBA archive. -->
+In the 2001 snapshots, `Give_Prestige` and `Give_Prestige_To_Group` (`mstd_character_actions`) added prestige directly to `cf_prestige`, but both routines were removed after November 2001.
+In the surviving 2004–2008 engine, nothing writes `cf_prestige`, so recording a deed never changes a character's prestige; `dn_prestige_gained` on `tkey_deed` is read only when `Query_Quest` describes a quest's reward, and `dl_prestige_gained` on `tkey_title` is read only when sorting a leader's titles in combat.
+<!-- source: git log -G 'cf_prestige *= *[^=]' in mysticora (Give_Prestige and Give_Prestige_To_Group present in Modules_2001_07_31_00 and Modules_2001_11_09_00, removed later); mstd_deed (Committed_Deed does not update cf_prestige); msim_quest (Query_Quest reads tkey_deed.dn_prestige_gained); msim_combat (sorts tkey_title by dl_power_gained + dl_prestige_gained). -->
 
 ## Arrest and prison
 

@@ -14,15 +14,6 @@ The engine means Channing's last code and tables.
 The handbook records the original rules as faithfully as the sources allow, because it is the standard the new server is checked against.
 Where the new server's simulation differs, the difference is a gap in the port, not a change to the rules, and is recorded in the project's [issue tracker](https://github.com/mdhender/shadowcairn/issues).
 
-## Rules not yet known
-
-No source found so far settles these.
-
-- Which words the group report used for its members' health; the example shows only "healthy".
-  ([Attributes and Levels]({{< relref "/handbook/reference/attributes-and-levels.md#health-and-freshness" >}}))
-- How the bounties on the 2008 warrants, from about 110 to 9,800 shillings, were set.
-  ([Warrants, Justice and Quests](../warrants-justice-and-quests/))
-
 ## Conflicts settled for now
 
 The handbook has picked a side on each of these.
@@ -47,7 +38,7 @@ Revisit them if better evidence turns up.
 | Chronomancy | Website: not listed. Tables: scholastic, no literacy needed. | the tables | [Magic](../magic/) |
 | Talent attributes | Website: one per school. Skill table: varies by skill. | the skill table | [Magic](../magic/) |
 | Skill and attribute levels | 2001 rules: words such as "very charismatic" and five skill levels. 2006 German page: beginner = 1, genius = 6. Report code and example reports: rounded numbers. | the reports | [Attributes and Levels]({{< relref "/handbook/reference/attributes-and-levels.md" >}}) |
-| Health at 0% | Draft: dead. Engine: collapsed at 0%, dying or dead below. | the engine | [Characters](../characters/) |
+| Health at 0% | Draft: dead. Engine: collapsed in `Suffer_Physical_Damage`, but dead in combat, the group report and day-begin healing (only revivable by first aid). | the engine | [Characters](../characters/) |
 | Seasons | 2006 calendar page: Frost moon is January. Engine: Frost moon is early spring. | the engine | [Calendar]({{< relref "/handbook/reference/calendar.md#seasons" >}}) |
 | Dating orders ahead | 2006 rules: up to four weeks. Engine: no limit. | the engine | [Turns and the Calendar](../turns-and-the-calendar/) |
 | Raising troops | Order list: `call_to_arms`. Engine: nothing carries the order out. | the engine | [Armies and War](../armies-and-war/) |
@@ -66,7 +57,6 @@ Revisit them if better evidence turns up.
 | Preparation days | 2000 draft: criminal orders and rituals. Engine: about 29 orders, and no rituals. | the engine | [Turns and the Calendar](../turns-and-the-calendar/) |
 | Aura below 0% | Design note: harms health. Engine: allowed down to −100%, with no harm. | the engine | [Magic](../magic/) |
 | Casting from books | Website and tables: scholastics cast from written symbols. Engine: known symbols only. | the engine | [Magic](../magic/) |
-| Health at exactly 0% in a fight | Characters: collapsed. Combat: dead. | both, each where it applies | [Character Combat](../character-combat/#out-of-the-fight) |
 | Hiring skills and wage | Order help: persuasion and negotiation; the wage may be left out. Engine: leadership or oratory counts too, and a missing wage fails. | the engine | [Hiring](../hiring/) |
 | Travel distances for `move_to` | Order help: 400 km on land, 1,000 km at sea. Engine: 200 and 500, or 400 and 1,000 to a habitation. | the engine | [Movement and Travel](../movement/#knowing-the-way-move_to) |
 | River and night options for `move` | Order help: the stream options default to `$NO`; night travel can be refused. Engine: no preference means a random arm, and refusing night travel breaks the speed. | the engine | [Movement and Travel](../movement/) |

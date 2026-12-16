@@ -215,11 +215,11 @@ One who does not come along leaves both positions and serves no one.
 
 ## Condition: health, freshness, ailments and age
 
-<!-- source: mysticora.com character.html (2001), statuses; mysproj Rules/Hero.doc (1996–2000), "Bodily Effects"; mstd_character (VBA, 2008): health at or below 0 gives ableness 0, "totally incapacitated and awaiting death sequences"; morg_player_report_generate_all (2008) and examrpts/character.pdf ("Current Health 100,00%"); has_ableness in tfix_order; mstd_character Apply_Ailment (attribute factors from tfix_ailment, e.g. a missing hand: agility 0.8, strength 0.8) -->
-<!-- conflict: the Hero.doc draft says a character with health at or below 0% is dead. The engine treats 0% as incapacitated and below 0% as dying or dead; the handbook follows the engine. -->
+<!-- source: mysticora.com character.html (2001), statuses; mysproj Rules/Hero.doc (1996–2000), "Bodily Effects"; mstd_character (VBA, 2008): Suffer_Physical_Damage treats < 0 as already dead and 0 as collapsed (except illusions and undead, destroyed at <= 0), Health_Description treats <= 0 as dead, health <= 0 gives ableness 0; msim_day_begin skips healing, freshness and ailment recovery unless health > 0; msim_day_end sets health = 0 on death from old age; msim_character_combat counts <= 0 as dead; morg_player_report_generate_all (2008) and examrpts/character.pdf ("Current Health 100,00%"); has_ableness in tfix_order; mstd_character Apply_Ailment (attribute factors from tfix_ailment, e.g. a missing hand: agility 0.8, strength 0.8) -->
 
 Health is the share of a character's life points left, and reports give it as a percentage.
-At 0% a character collapses and can do nothing; below 0% they are dying or dead.
+At 0% a character collapses and can do nothing; combat, the group report and the daily healing update already treat 0% as dead, so a character left at exactly 0% never heals on their own unless someone revives them with first aid.
+Below 0% they are dying or dead.
 Wounds come mostly from fights, which [Character Combat]({{< relref "/handbook/explanation/character-combat.md" >}}) describes blow by blow.
 The rules say a dead body decays until nothing is left, but the engine never did this.
 <!-- source: msim_day_end Character_Checks_Passage_Of_Time (VBA, Modules_2008_01_06_00): "do body decay" is an empty comment. -->

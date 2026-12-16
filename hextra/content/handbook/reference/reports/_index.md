@@ -24,15 +24,14 @@ Every turn brings the same set of reports, in this order.
 | Status - Groups | The current state of each of your groups, with their members. | [Groups]({{< relref "groups.md" >}}) |
 | Status - Habitations | The current state of each of your habitations (towns), with their defenses and laws. | [Habitations]({{< relref "habitations.md" >}}) |
 | Status - Orders | Your orders that have not finished yet. | [Pending Orders]({{< relref "pending-orders.md" >}}) |
-| Status - Position | Your position's settings: its number, game, account and report options. | none yet |
-
-<!-- TODO: the Status - Position report (examrpts/public_play_position_01/turn000) mostly lists the old e-mail delivery settings. Its fields: Position ID, Game, Account, Holiday Replacement Player, Setup Points Used, Play Start Real Date, Play Start Module Date, Compression Format, Send Report Mode, Receive Move Mode, ZIP Password Protect Compressed, Language, Default Map, Translate Messages?, Free?, Default Order Urgency?, Default Retries, the Show Position/Character/Building/Habitation/Estate/Group Data? switches, Group Events By Object?, Sort Objects By Id?, Hold Report Until Move Sent In?, report and move counters, Current Turn Number, Main Character, Position Name, Community Link, Personal Message From Gamemaster and Coat Of Arms Text. -->
+| Status - Position | Your position's settings: its number, game, account and report options. | [Position]({{< relref "position.md" >}}) |
 
 A status report for buildings, characters, estates, groups or habitations only comes if your position's matching setting is on, such as **Show Building Data?** for buildings.
-You change these settings with [set_position_parameter]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}).
+Every **Show Data** setting and **Show Compiler Report?** starts on when a position is created, and setup does not let you turn them off.
+You can change them during play with [set_position_parameter]({{< relref "/handbook/reference/orders/set-position-parameter.md" >}}).
 A status report for something your position doesn't have is printed empty, such as "No Buildings".
 
-<!-- source: Output_Reports_in_Format skips a report whose db_show_*_data flag is set when the position's matching flag is off; the turn000 example prints "No Groups", "No Buildings", "No Habitations". The default of each flag is not in the code. TODO: confirm that the Show Data settings start on. -->
+<!-- source: tkey_stp_play_position (schema/setup/myr_setup.sql) defaults db_show_compiler_report and all six db_show_*_data columns to -1 (true); web/setup/class.myrPosition.php leaves their update lines commented out; Download_Single_Position (morg_download_setups) copies them into tkey_Mystic_Realms_position via Copy_Fields; Set_Position_Parameter (msim_set_parameter) lets a player change them later; Output_Reports_in_Format skips a report whose db_show_*_data flag is off. -->
 
 The status reports cover what your position controls: your characters, the groups they lead, and the buildings, habitations and estates they hold.
 
