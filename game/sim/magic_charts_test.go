@@ -32,7 +32,7 @@ func TestMagicAndChartActions(t *testing.T) {
 			condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
 			failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
 		) VALUES
-		(10, 99951, 5, 'CASP', 0, 0, 172, 0, 0, 0, '', 'CASP(172,0,0,"c#93014","c#93012")', 0, 3, 0, 0, 0, 0),
+		(10, 99951, 5, 'CASP', 0, 0, 172, 0, 0, 0, '', 'CASP(172,0,0,"c#93014","Prana Vata",0.25,"c#93012")', 0, 3, 0, 0, 0, 0),
 		(10, 99952, 5, 'CAIS', 0, 0, 172, 0, 0, 0, '', 'CAIS(172,0,0,"c#93014","i#650","c#93012")', 0, 3, 0, 0, 0, 0),
 		(10, 99953, 5, 'CHRT', 0, 0, 172, 0, 0, 0, '', 'CHRT(172,0,0,"c#93014",0.5)', 0, 3, 0, 0, 0, 0)
 	`)
@@ -86,7 +86,7 @@ func TestMagicAndChartOrdersReportDatabaseErrors(t *testing.T) {
 		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
 		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
 	`,
-		`CASP(172,0,0,"c#93012","c#93013")`,
+		`CASP(172,0,0,"c#93012","Prana Vata",0.25,"c#93013")`,
 		`CHRT(172,0,0,"c#93012",0.5)`,
 	)
 	for _, id := range []int64{99600, 99601} {
@@ -101,5 +101,84 @@ func TestMagicAndChartOrdersReportDatabaseErrors(t *testing.T) {
 	`, `CHRT(172,0,0,"c#93012",0.5)`)
 	if res := broken.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "roads") {
 		t.Errorf("CHRT when the area lookup fails = %+v, want StatusSystemError naming the missing column", res)
+	}
+}
+
+func TestCastSpellReadsFormulaThenTargets(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+	if _, err := db.ExecContext(ctx, `
+		UPDATE characters SET supernaturalism = 8.0, time_left = 3.0, current_health = 1.0, current_soul_health = 1.0
+		WHERE game_id = 10 AND id = 93012;
+		DELETE FROM spell_in_effects WHERE game_id = 10;
+	`); err != nil {
+		t.Fatal(err)
+	}
+
+	res, summary := runCompiledMove(t, db,
+		// A list holds every target: 2 is the caster's group members, and the
+		// item after the list is the focus item, not a target.
+		`cast_spell(,,,"c#93012","prana vata+PranaKapha+",0.1,list("c#93014",2),"i#650")`,
+		// Without a list every argument after the casting time is a target; 1 is the caster.
+		`cast_spell(,,,"c#93012","Prana Vata",0.1,"c#93014",1)`,
+		// Both symbols exist, but they belong to different skills.
+		`cast_spell(,,,"c#93012","Prana Vata+Nkolkjailqukronavar",0.1,"c#93014")`,
+	)
+	wantStatus := []int{orders.StatusSuccessful, orders.StatusSuccessful, orders.StatusUserError}
+	for i, ord := range res.Orders {
+		if got := summary.Results[int64(ord.ID)]; got.Status != wantStatus[i] {
+			t.Errorf("%s result = %+v, want status %d", ord.Order, got, wantStatus[i])
+		}
+	}
+
+	rows, err := db.QueryContext(ctx, `
+		SELECT dl_game_object_id, COUNT(*) FROM spell_in_effects
+		WHERE game_id = 10 AND game_object_id = 6 AND magic_skill_used_id = 67
+		GROUP BY dl_game_object_id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	got := map[int64]int{}
+	for rows.Next() {
+		var id int64
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			t.Fatal(err)
+		}
+		got[id] = n
+	}
+	var members []int64
+	memberRows, err := db.QueryContext(ctx, `SELECT id FROM characters WHERE game_id = 10 AND group_id = 93003`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer memberRows.Close()
+	for memberRows.Next() {
+		var id int64
+		if err := memberRows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		members = append(members, id)
+	}
+	want := map[int64]int{93014: 2, 93012: 1} // explicit target twice, caster once from order 2
+	for _, id := range members {
+		want[id]++
+	}
+	if len(got) != len(want) {
+		t.Errorf("spells per character = %v, want %v", got, want)
+	}
+	for id, n := range want {
+		if got[id] != n {
+			t.Errorf("spells on c#%d = %d, want %d (all: %v)", id, got[id], n, got)
+		}
+	}
+
+	var report string
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(GROUP_CONCAT(text, ' '), '') FROM reports WHERE game_id = 10`).Scan(&report); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(report, "spell symbol 'Nkolkjailqukronavar' was unknown or incompatible") {
+		t.Errorf("reports do not name the incompatible symbol:\n%s", report)
 	}
 }
