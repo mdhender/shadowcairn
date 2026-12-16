@@ -37,6 +37,16 @@ func (val Value) String() string   { return val.v.concatText() }
 func (val Value) Float64() float64 { f, _ := toNumericParam(val.v); return f }
 func (val Value) Int64() int64     { n, _ := val.v.toLong(); return int64(n) }
 func (val Value) Bool() bool       { b, _ := val.v.toBool(); return b }
+
+// ParseNumber returns the value as a number when VBA's IsNumeric accepts it.
+func (val Value) ParseNumber() (float64, bool) { return toNumericParam(val.v) }
+
+// ParseBool converts a number, True or False like VBA's CBool; ok is false for
+// any other text.
+func (val Value) ParseBool() (b bool, ok bool) {
+	b, err := val.v.toBool()
+	return b, err == nil
+}
 func (val Value) List() []Value {
 	if val.v.kind != kindList {
 		return nil

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"app/game/calendar"
 	"app/game/orders"
 	"app/game/random"
 	"app/game/reports"
@@ -85,6 +86,48 @@ func runScheduledOrders(t *testing.T, setup string, orderLines ...string) *order
 		t.Fatalf("ExecuteDay: %v", err)
 	}
 	return summary
+}
+
+// runCompiledMove compiles lines as position 5's move for day 172, the way
+// players write them with $ constants, schedules the orders and executes the day.
+func runCompiledMove(t *testing.T, db *sql.DB, lines ...string) (*orders.Result, *orders.DayExecutionSummary) {
+	t.Helper()
+	ctx := context.Background()
+	cat, err := orders.LoadCatalog(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cal, err := calendar.LoadForGame(ctx, db, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mv, err := cat.ReadMove("begin_Mys(10,5,\"P\",5,\"pw\")\n" + strings.Join(lines, "\n") + "\nend_Mys()\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := (&orders.Compiler{Catalog: cat, Calendar: cal}).Compile(mv, orders.Position{Today: 172, FirstOrderID: 99700})
+	if res.SyntaxErrors != 0 || len(res.Orders) != len(lines) {
+		t.Fatalf("compiled %d orders with %d syntax errors:\n%s", len(res.Orders), res.SyntaxErrors, res.ReportText(false))
+	}
+	for _, ord := range res.Orders {
+		if _, err := db.ExecContext(ctx, `
+			INSERT INTO scheduled_orders (
+				game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+				module_day, retries_left, repeats_left, default_urgency,
+				condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+				failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+			) VALUES (10, ?, 5, ?, 0, 0, ?, 0, 0, 0, ?, ?, 0, ?, 0, 0, 0, 0)
+		`, ord.ID, ord.Code, ord.Day, ord.Condition, ord.Order, ord.FirstRuntimeParam); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec := orders.NewExecutor(cat, db, 10, 172)
+	RegisterAllActions(exec, random.NewSeeded(505))
+	summary, err := exec.ExecuteDay(ctx)
+	if err != nil {
+		t.Fatalf("ExecuteDay: %v", err)
+	}
+	return res, summary
 }
 
 func TestAttributeEffectFactorAndCurrentDate(t *testing.T) {
