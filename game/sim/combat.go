@@ -38,6 +38,9 @@ func ActionSetTactic(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 	if objID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "invalid TACT executor"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, aliveCheck); !ok {
+		return res
+	}
 
 	switch objType {
 	case int(objects.Character):

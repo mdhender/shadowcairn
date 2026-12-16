@@ -87,7 +87,7 @@ func TestMilitaryOrdersReportDatabaseErrors(t *testing.T) {
 		INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded, daily_pay, payments_made, time_left)
 		VALUES (10, 88501, 93003, 1, 30, 1.0, 1.0, 1.0, 1.0, 0, 1.0);
 	`, `TRSO(172,0,0,"u#88501","g#999999")`)
-	if res := missing.Results[99600]; res.Status != orders.StatusUnsuccessful || res.Message != "target group not found" {
-		t.Errorf("TRSO to a missing group = %+v, want StatusUnsuccessful \"target group not found\"", res)
+	if res := missing.Results[99600]; res.Status != orders.StatusUserError || res.Message != "target does not exist" {
+		t.Errorf("TRSO to a missing group = %+v, want StatusUserError \"target does not exist\"", res)
 	}
 }

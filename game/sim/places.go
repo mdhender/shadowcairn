@@ -150,7 +150,7 @@ func ActionEnterHabitation(ctx context.Context, env *orders.ExecEnv, args []orde
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Habitation, ID: habID}, habitationCheck, StatusCheck{}); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Habitation, ID: habID}, habitationCheck); !ok {
 		return res
 	}
 
@@ -244,7 +244,7 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, habitationCheck, StatusCheck{}); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, habitationCheck); !ok {
 		return res
 	}
 
@@ -333,7 +333,7 @@ func ActionEnterBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Building, ID: bldID}, enterBuildingCheck, StatusCheck{}); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Building, ID: bldID}, enterBuildingCheck); !ok {
 		return res
 	}
 
@@ -459,7 +459,7 @@ func ActionExitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders.
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, exitBuildingCheck, StatusCheck{}); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, exitBuildingCheck); !ok {
 		return res
 	}
 

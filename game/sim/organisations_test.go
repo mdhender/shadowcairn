@@ -146,8 +146,8 @@ func TestOrderSystemErrorKeepsNoneOfItsWrites(t *testing.T) {
 
 func TestOrganisationOrdersTellMissingRowsFromDatabaseErrors(t *testing.T) {
 	missing := runScheduledOrders(t, ``, `JOGR(172,0,0,"c#93013","g#999999")`)
-	if res := missing.Results[99600]; res.Status != orders.StatusUserError || res.Message != "target group not found" {
-		t.Errorf("JOGR into a missing group = %+v, want StatusUserError \"target group not found\"", res)
+	if res := missing.Results[99600]; res.Status != orders.StatusUserError || res.Message != "target does not exist" {
+		t.Errorf("JOGR into a missing group = %+v, want StatusUserError \"target does not exist\"", res)
 	}
 
 	broken := runScheduledOrders(t, `ALTER TABLE groups RENAME COLUMN group_name_german TO group_name_de`,

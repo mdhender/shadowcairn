@@ -97,7 +97,7 @@ func makeExploreDungeonAction(rng *random.RNG) orders.ActionFunc {
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Dungeon, ID: dungeonID}, exploreDungeonCheck, StatusCheck{}); !ok {
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Dungeon, ID: dungeonID}, exploreDungeonCheck); !ok {
 			return res
 		}
 

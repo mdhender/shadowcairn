@@ -116,6 +116,9 @@ func ActionJoinGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 	if joinType != int(objects.Character) && joinType != int(objects.Group) {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported JOGR joiner"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(joinType), ID: joinID}, objects.Object{Type: objects.Group, ID: groupID}, groupMembershipCheck); !ok {
+		return res
+	}
 
 	grp, err := LoadGroup(ctx, db, gameID, groupID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -191,6 +194,9 @@ func ActionLeaveGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	}
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "leaver does not belong to position"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, groupMembershipCheck); !ok {
+		return res
 	}
 
 	switch objType {
@@ -352,6 +358,9 @@ func ActionCreateGroup(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: founderID, Message: "founder does not belong to position"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: founderID}, objects.Object{}, groupMembershipCheck); !ok {
+		return res
+	}
 	founder, err := LoadCharacterState(ctx, db, gameID, founderID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -469,6 +478,9 @@ func ActionAppointLeader(ctx context.Context, env *orders.ExecEnv, args []orders
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "group does not belong to position"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: leaderID}, objects.Object{Type: objects.Group, ID: groupID}, appointLeaderCheck); !ok {
+		return res
+	}
 	c, err := LoadCharacterState(ctx, db, gameID, leaderID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -568,6 +580,9 @@ func ActionSendMessage(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: senderID, Message: "sender does not belong to position"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: senderID}, objects.Object{Type: objects.Character, ID: recipientID}, sendMessageCheck); !ok {
+		return res
+	}
 	sender, err := LoadCharacterState(ctx, db, gameID, senderID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "sender not found"}
@@ -612,6 +627,9 @@ func ActionAssignDuty(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	}
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "assignee does not belong to position"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, assignDutyCheck); !ok {
+		return res
 	}
 
 	var targetChar, targetBld, targetGrp, targetHab int64
@@ -690,6 +708,9 @@ func ActionRelieveDuty(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	}
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "assignee does not belong to position"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, relieveDutyCheck); !ok {
+		return res
 	}
 
 	switch objType {

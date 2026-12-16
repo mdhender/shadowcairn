@@ -187,6 +187,9 @@ func ActionTransferSoldierUnit(ctx context.Context, env *orders.ExecEnv, args []
 	if unitID <= 0 || targetGroupID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.SoldierUnit), ExecutorID: unitID, Message: "invalid TRSO unit or group"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.SoldierUnit, ID: unitID}, objects.Object{Type: objects.Group, ID: targetGroupID}, transferSoldierCheck); !ok {
+		return res
+	}
 	grp, err := LoadGroup(ctx, db, gameID, targetGroupID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, Message: "target group not found"}

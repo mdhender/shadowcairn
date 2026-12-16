@@ -62,6 +62,9 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 		if len(args) > idx+2 && !args[idx+2].IsNull() {
 			teacherType, teacherID = parseObjectArg(args[idx+2], int(objects.Character))
 		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(pupilType), ID: pupilID}, objects.Object{Type: objects.Type(teacherType), ID: teacherID}, trainCheck); !ok {
+			return res
+		}
 		days := 1.0
 		if len(args) > idx+3 && !args[idx+3].IsNull() && args[idx+3].Float64() > 0 {
 			days = args[idx+3].Float64()
@@ -297,6 +300,9 @@ func makeOddJobsAction(rng *random.RNG) orders.ActionFunc {
 		if c.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "not enough time left"}
 		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, oddJobsCheck); !ok {
+			return res
+		}
 
 		days := 1.0
 		if len(args) > idx+1 && !args[idx+1].IsNull() && args[idx+1].Float64() > 0 {
@@ -372,6 +378,9 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 		}
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, forageCheck); !ok {
+			return res
 		}
 
 		days := 1.0

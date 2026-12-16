@@ -280,6 +280,9 @@ func ActionSetCharacterParam(ctx context.Context, env *orders.ExecEnv, args []or
 	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid character for SETC"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, aliveCheck); !ok {
+		return res
+	}
 	t := setTarget{table: "characters", where: "game_id = ? AND id = ?", key: []any{gameID, charID}, gameID: gameID, id: charID}
 	status, err := setParameters(ctx, db, t, characterParams, args[idx+1:])
 	return setResult(status, err, int(objects.Character), charID)

@@ -511,6 +511,9 @@ func ActionRest(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, restCheck); !ok {
+		return res
+	}
 
 	days := 1.0
 	if len(args) > idx+1 && !args[idx+1].IsNull() && args[idx+1].Float64() > 0 {
@@ -636,6 +639,9 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 		}
 		if healer.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: healerID, Message: "not enough time left"}
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: healerID}, objects.Object{Type: objects.Type(targetType), ID: targetID}, treatWoundsCheck); !ok {
+			return res
 		}
 
 		days := 1.0

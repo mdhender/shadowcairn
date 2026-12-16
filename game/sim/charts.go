@@ -106,6 +106,9 @@ func ActionChart(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, chartCheck); !ok {
+		return res
+	}
 	days := 0.5
 	if len(args) > idx+1 && !args[idx+1].IsNull() && args[idx+1].Float64() > 0 {
 		days = args[idx+1].Float64()

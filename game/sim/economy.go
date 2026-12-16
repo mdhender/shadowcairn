@@ -115,6 +115,9 @@ func ActionTransferItem(ctx context.Context, env *orders.ExecEnv, args []orders.
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: fromType, ExecutorID: fromID, Message: "source does not belong to position"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(fromType), ID: fromID}, objects.Object{Type: objects.Type(toType), ID: toID}, transferItemCheck); !ok {
+		return res
+	}
 
 	transferred := 0
 	for i := idx + 3; i+1 < len(args); i += 2 {
@@ -158,6 +161,9 @@ func ActionDestroyItem(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	}
 	if objID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "invalid DITM owner"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, destroyItemCheck); !ok {
+		return res
 	}
 
 	destroyed := 0
@@ -237,6 +243,9 @@ func ActionCraftItem(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "crafter unavailable"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Item, ID: itemID}, craftItemCheck); !ok {
+		return res
+	}
 	days := 1.0
 	if len(args) > idx+3 && !args[idx+3].IsNull() && args[idx+3].Float64() > 0 {
 		days = args[idx+3].Float64()
@@ -276,6 +285,9 @@ func ActionMarketPrices(ctx context.Context, env *orders.ExecEnv, args []orders.
 	}
 	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid MARK character"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, marketPricesCheck); !ok {
+		return res
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -346,6 +358,9 @@ func ActionBuy(ctx context.Context, env *orders.ExecEnv, args []orders.Value) or
 	}
 	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid BUY character"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, buyCheck); !ok {
+		return res
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -433,6 +448,9 @@ func ActionSell(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	}
 	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid SELL character"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, sellCheck); !ok {
+		return res
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

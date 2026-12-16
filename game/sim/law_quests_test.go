@@ -88,8 +88,8 @@ func TestQuestOrdersReportDatabaseErrors(t *testing.T) {
 			t.Errorf("order %d result = %+v, want StatusSystemError mentioning the trigger", id, res)
 		}
 	}
-	if res := summary.Results[99602]; res.Status != orders.StatusUnsuccessful || res.Message != "no rewardable deed found" {
-		t.Errorf("CLRW from a rewarder without deeds = %+v, want StatusUnsuccessful \"no rewardable deed found\"", res)
+	if res := summary.Results[99602]; res.Status != orders.StatusUserError || res.Message != "target does not exist" {
+		t.Errorf("CLRW from a missing rewarder = %+v, want StatusUserError \"target does not exist\"", res)
 	}
 
 	broken := runScheduledOrders(t, ready+`ALTER TABLE character_rewarding_deeds RENAME COLUMN deed_id TO deed_id_old;`,

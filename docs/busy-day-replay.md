@@ -47,26 +47,30 @@ Its results still differ from legacy for reasons that are not port bugs:
 ## Baseline
 
 Day 141 examines 514 orders, executes 498 and skips 16 on their condition, with no unported actions and no simulation log errors.
-237 orders end with their legacy status and 123 revoked orders stay unrun.
-The other 275 differ:
+238 orders end with their legacy status and 123 revoked orders stay unrun.
+The other 274 differ:
 
 | Difference | Orders |
 | --- | ---: |
-| Legacy ran the order; the port ends in a user or system error | 66 |
-| Legacy ended in a user error; the port runs the order | 122 |
-| Both ran it, with a different degree of success | 73 |
+| Legacy ran the order; the port ends in a user or system error | 93 |
+| Legacy ended in a user error; the port runs the order | 110 |
+| Both ran it, with a different degree of success | 57 |
 | The port revokes the order before it runs | 13 |
 | The port leaves the order pending | 1 |
 
-The port gives 148 user and system errors.
-10 are "not enough time", all from a character killed by its own group's attack earlier in the day.
-16 come from the port of legacy's `Ensure_Correct_Action_Parameters`, which `MOV`, `MOVT`, `ENTH`, `EXIH`, `ENTB`, `EXIB` and `EXDU` now run.
-12 of those refuse group 90000, whose characters are all dead on day 141, and 4 refuse groups that are empty on day 141.
-Legacy refused 4 of the 16 too.
-It ran 10 of them on days 43 to 124, before the group died or emptied, and ended 2 in a system error, so the replay counts those 12 as differences.
+The port gives 187 user and system errors, none of them "not enough time".
+60 come from the port of legacy's `Ensure_Correct_Action_Parameters`, which 41 actions now run.
+Legacy refused 16 of those 60 too.
+The other 44 are replay artifacts: legacy ran those orders weeks before day 141, while the replay runs them against the end-of-day-140 state or late in one crowded day.
+
+- Group 90000's characters and characters 93016 and 93017 are dead on day 141, and groups 91843 and 93009 are empty.
+- Character 92514 starts the day with 0.31 health and dies in its own group's attack.
+- Stobie_Rangers' characters run out of freshness during the day.
+  The replay gives each order fresh time ([#102](https://github.com/mdhender/shadowcairn/issues/102)) but not fresh characters, so after dozens of orders they are too exhausted to be able enough for `FOR`.
+
 Most of the other errors reject an executor or target, or, for `CHAT`, find no one to talk to.
 
-The other actions do not run the check yet ([#104](https://github.com/mdhender/shadowcairn/issues/104)), so some of them still let empty groups and dead executors act where legacy refused.
+Criminal, diplomatic, combat and a few other actions do not run the check yet ([#104](https://github.com/mdhender/shadowcairn/issues/104)), so they still let empty groups and dead executors act where legacy refused.
 Orders also share the day's random sequence, so an order that starts or stops running changes the random results of the orders after it.
 
 Rerun the replay at checkpoints P2–P5 and record what changed on [#48](https://github.com/mdhender/shadowcairn/issues/48).

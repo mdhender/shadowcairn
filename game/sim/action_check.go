@@ -31,46 +31,122 @@ type StatusCheck struct {
 	EmptyGroup                                          Check
 }
 
-// The acting parameters each legacy action passes to
-// Ensure_Correct_Action_Parameters.
+// ActionCheck holds the parameters a legacy action passes to
+// Ensure_Correct_Action_Parameters. A minimum of 0 is not checked.
+type ActionCheck struct {
+	Acting, Target StatusCheck
+	MinAge         float64
+	MinAbleness    float64
+	// AllowSameTarget is legacy's b_acting_and_target_must_differ = False.
+	AllowSameTarget bool
+}
+
+// The parameters each legacy action passes to Ensure_Correct_Action_Parameters.
 var (
 	// msim_movement.Movement_Main, for MOV and MOVT.
-	movementCheck = StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}
+	movementCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
 	// msim_enter_habitation.Simulation_Preparation_For_Entering and Exit_Habitation.
-	habitationCheck = StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}
+	habitationCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
 	// msim_enter_building.Enter_Building.
-	enterBuildingCheck = StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, Traveling: CheckFalseForAll}
+	enterBuildingCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, Traveling: CheckFalseForAll}}
 	// msim_enter_building.Exit_Building.
-	exitBuildingCheck = StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}
+	exitBuildingCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}}
 	// msim_dungeon_adventure.Dungeon_Main.
-	exploreDungeonCheck = StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, EmptyGroup: CheckMustBeFalse}
+	exploreDungeonCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, EmptyGroup: CheckMustBeFalse}}
+
+	// msim_character_actions_healing.Rest and Treat_Wounds.
+	restCheck        = ActionCheck{Acting: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	treatWoundsCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	// msim_character_actions_training.Train.
+	trainCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, AllowSameTarget: true}
+	// msim_character_actions.Odd_Jobs, Forage and Craft_Item.
+	oddJobsCheck   = ActionCheck{Acting: mostRestrictive, MinAge: 5, MinAbleness: 0.1}
+	forageCheck    = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAge: 10, MinAbleness: 0.1}
+	craftItemCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAbleness: 0.05}
+	// msim_organizational_actions.Join_Group and Leave_Group, mstd_group.Create_Group.
+	groupMembershipCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}}
+	// mstd_group.Appoint_Leader.
+	appointLeaderCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}, MinAge: 6, MinAbleness: 0.05}
+	// msim_message.Send_Message.
+	sendMessageCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, MinAge: 5, MinAbleness: 0.1}
+	// msim_duty.Assign_Duty and Relieve_Duty.
+	assignDutyCheck  = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Enslaved: CheckMustBeFalse}, MinAge: 5, MinAbleness: 0.05}
+	relieveDutyCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}, MinAge: 5, MinAbleness: 0.01}
+	// msim_set_parameter.SETC_Param_Init and msim_combat.Set_Combat_Tactic.
+	aliveCheck = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}}
+	// msim_character_actions_examine.Examine_Habitation, Examine_Building,
+	// Examine_Item and Market_Prices.
+	examineHabitationCheck = ActionCheck{Acting: mostRestrictive}
+	examineBuildingCheck   = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAbleness: 0.1}
+	examineItemCheck       = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}, MinAbleness: 0.1}
+	marketPricesCheck      = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	// msim_character_actions_information.Taverns_Init_All, Visit_Building,
+	// Chat and Reveal_Knowledge.
+	tavernsCheck         = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, EmptyGroup: CheckMustBeFalse}}
+	visitBuildingCheck   = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, Traveling: CheckFalseForAll, EmptyGroup: CheckMustBeFalse}}
+	chatCheck            = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse}}
+	revealKnowledgeCheck = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse}, AllowSameTarget: true}
+	// msim_organizational_actions_transfer.Transfer_Item, Destroy_Item and
+	// Transfer_Soldier_Unit.
+	transferItemCheck    = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Dead: CheckMustBeFalse, Traveling: CheckFalseForAll, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse, Traveling: CheckFalseForAll}, MinAbleness: 0.1}
+	destroyItemCheck     = ActionCheck{Acting: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAge: 1, MinAbleness: 0.05}
+	transferSoldierCheck = ActionCheck{MinAbleness: 0.1}
+	// msim_economy.Buy and Sell.
+	buyCheck  = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	sellCheck = ActionCheck{Acting: mostRestrictive}
+	// msim_quest.Query_Quest and Claim_Reward.
+	questCheck = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	// msim_magic_generator_spell_symbol.Cast_Spell_Kernel and Cast_Item_Spell_Kernel.
+	castSpellCheck = ActionCheck{MinAbleness: 0.01, AllowSameTarget: true}
+	// msim_chart.Chart.
+	chartCheck = ActionCheck{Acting: mostRestrictive}
+	// morg_gamemaster.Special_Action.
+	specialActionCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
 )
 
-// checkActionParameters implements the status part of
-// mstd_character_actions_check.Ensure_Correct_Action_Parameters: acting and
-// target must differ, groups must (not) be empty, and characters and groups
-// must meet each status condition. Callers check the object types, the
-// executor's position and its time first. ok is false with the user or system
-// error to return when a condition fails or cannot be read.
+// mostRestrictive is legacy's Most_Restrictive_Check_Parameter.
+var mostRestrictive = StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}
+
+// checkActionParameters implements
+// mstd_character_actions_check.Ensure_Correct_Action_Parameters after its
+// type checks: acting and target must differ, groups must (not) be empty,
+// characters and groups must be old and able enough, and they must meet each
+// status condition. Callers check the object types, the executor's position
+// and its time first. ok is false with the user or system error to return
+// when a condition fails or cannot be read.
 //
-// SIMPLIFIED: the minimum age and ableness checks, the type, position, owner
-// and group comparisons, and the Find_Main step that moves the actor to its
-// target are not ported yet; no caller wired so far asks for them.
-func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, target objects.Object, actingCheck, targetCheck StatusCheck) (orders.ActionResult, bool) {
+// SIMPLIFIED: the type, position, owner and group comparisons and the
+// Find_Main step that moves the actor to its target are not ported yet.
+func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, target objects.Object, ac ActionCheck) (orders.ActionResult, bool) {
 	fail := func(msg string) (orders.ActionResult, bool) {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(acting.Type), ExecutorID: acting.ID, Message: msg}, false
 	}
 	broken := func(err error) (orders.ActionResult, bool) {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}, false
 	}
-	if acting.ID > 0 && acting == target {
-		return fail("acting and target are the same")
-	}
-	for _, side := range []struct {
+	sides := []struct {
 		obj   objects.Object
 		check StatusCheck
 		role  string
-	}{{acting, actingCheck, "acting"}, {target, targetCheck, "target"}} {
+	}{{acting, ac.Acting, "acting"}, {target, ac.Target, "target"}}
+	// Check_GOB_OK's existence test, for the types read below.
+	for _, side := range sides {
+		table := map[objects.Type]string{objects.Character: "characters", objects.Group: "groups"}[side.obj.Type]
+		if table == "" || side.obj.ID <= 0 {
+			continue
+		}
+		var n int
+		if err := db.QueryRowContext(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE game_id = ? AND id = ?`, table), gameID, side.obj.ID).Scan(&n); err != nil {
+			return broken(err)
+		}
+		if n == 0 {
+			return fail(side.role + " does not exist")
+		}
+	}
+	if !ac.AllowSameTarget && acting.ID > 0 && acting == target {
+		return fail("acting and target are the same")
+	}
+	for _, side := range sides {
 		if side.obj.Type != objects.Group || side.check.EmptyGroup == CheckDoesntMatter {
 			continue
 		}
@@ -85,10 +161,25 @@ func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, tar
 			return fail(side.role + " group is not empty")
 		}
 	}
-	for _, side := range []struct {
-		obj   objects.Object
-		check StatusCheck
-	}{{acting, actingCheck}, {target, targetCheck}} {
+	for _, limit := range []struct {
+		value float64
+		what  string
+		of    func(context.Context, DB, int64, int64) (float64, error)
+	}{{ac.MinAge, "old", standardAge}, {ac.MinAbleness, "able", CurrentAbleness}} {
+		if limit.value <= 0 {
+			continue
+		}
+		for _, side := range sides {
+			enough, err := anyCharacterReaches(ctx, db, gameID, side.obj, limit.value, limit.of)
+			if err != nil {
+				return broken(err)
+			}
+			if !enough {
+				return fail(fmt.Sprintf("%s is not %s enough", side.role, limit.what))
+			}
+		}
+	}
+	for _, side := range sides {
 		msg, err := checkStatuses(ctx, db, gameID, side.obj, side.check)
 		if err != nil {
 			return broken(err)
@@ -98,6 +189,61 @@ func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, tar
 		}
 	}
 	return orders.ActionResult{}, true
+}
+
+// anyCharacterReaches implements Have_Minimum_Age and Have_Minimum_Ableness:
+// a character must reach the minimum itself, a group through at least one
+// soul in it or a direct subgroup. Other objects always reach it.
+func anyCharacterReaches(ctx context.Context, db DB, gameID int64, obj objects.Object, minimum float64, of func(context.Context, DB, int64, int64) (float64, error)) (bool, error) {
+	var ids []int64
+	switch obj.Type {
+	case objects.Character:
+		ids = []int64{obj.ID}
+	case objects.Group:
+		rows, err := db.QueryContext(ctx, `
+			SELECT c.id FROM characters c JOIN groups g ON g.game_id = c.game_id AND g.id = c.soul_in_group_id
+			WHERE c.game_id = ? AND (g.id = ? OR g.parent_group_id = ?) ORDER BY c.id`, gameID, obj.ID, obj.ID)
+		if err != nil {
+			return false, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				return false, err
+			}
+			ids = append(ids, id)
+		}
+		if err := rows.Err(); err != nil {
+			return false, err
+		}
+	default:
+		return true, nil
+	}
+	for _, id := range ids {
+		v, err := of(ctx, db, gameID, id)
+		if err != nil {
+			return false, err
+		}
+		if v >= minimum {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// standardAge implements mstd_character.Age_Of(id, True): the age scaled to a
+// race that matures at gcn_STANDARD_MATURITY_AGE, 15.
+func standardAge(ctx context.Context, db DB, gameID, charID int64) (float64, error) {
+	var age, maturity float64
+	err := db.QueryRowContext(ctx, `
+		SELECT COALESCE(c.age, 0), COALESCE(r.maturity_age, 0)
+		FROM characters c LEFT JOIN races r ON r.game_id = c.game_id AND r.id = c.race_id
+		WHERE c.game_id = ? AND c.id = ?`, gameID, charID).Scan(&age, &maturity)
+	if maturity == 0 {
+		return age, err
+	}
+	return age * 15 / maturity, err
 }
 
 // conditionOK implements Check_Condition_OK for one value.

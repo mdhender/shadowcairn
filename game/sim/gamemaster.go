@@ -114,6 +114,9 @@ func ActionSpecialAction(ctx context.Context, env *orders.ExecEnv, args []orders
 	if objID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "invalid SPAC actor"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, specialActionCheck); !ok {
+		return res
+	}
 	desc := "Special action requested by player"
 	if len(args) > idx+1 && !args[idx+1].IsNull() {
 		if s := strings.TrimSpace(args[idx+1].String()); s != "" {

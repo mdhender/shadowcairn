@@ -97,6 +97,9 @@ func makeCastSpellAction(rng *random.RNG) orders.ActionFunc {
 		if err != nil || caster.CurrentHealth <= 0 || caster.TimeLeft <= 0 || caster.CurrentSoulHealth <= 0.05 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "caster unavailable or depleted aura"}
 		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: casterID}, objects.Object{}, castSpellCheck); !ok {
+			return res
+		}
 
 		formula := ""
 		if len(args) > idx+1 && !args[idx+1].IsNull() {
@@ -336,6 +339,9 @@ func makeCastItemSpellAction(rng *random.RNG) orders.ActionFunc {
 		}
 		if err != nil || caster.CurrentHealth <= 0 || caster.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: casterID, Message: "caster unavailable"}
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: casterID}, objects.Object{}, castSpellCheck); !ok {
+			return res
 		}
 		held, err := GetItemQuantity(ctx, db, gameID, int(objects.Character), casterID, itemID)
 		if err != nil {

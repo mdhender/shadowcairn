@@ -41,6 +41,9 @@ func ActionExamineHabitation(ctx context.Context, env *orders.ExecEnv, args []or
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, examineHabitationCheck); !ok {
+		return res
+	}
 
 	m, x, y, habID, _, err := characterEffectiveLocation(ctx, db, c)
 	if err != nil {
@@ -102,6 +105,9 @@ func ActionExamineBuilding(ctx context.Context, env *orders.ExecEnv, args []orde
 	}
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, examineBuildingCheck); !ok {
+		return res
 	}
 
 	m, x, y, curHab, bldID, err := characterEffectiveLocation(ctx, db, c)
@@ -168,6 +174,9 @@ func ActionExamineItem(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Item, ID: itemID}, examineItemCheck); !ok {
+		return res
+	}
 
 	var nameEN, nameDE string
 	var weight, price float64
@@ -224,6 +233,9 @@ func makeVisitTavernsAction(rng *random.RNG) orders.ActionFunc {
 		}
 		if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "visitor unavailable"}
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, tavernsCheck); !ok {
+			return res
 		}
 		days := 0.5
 		if len(args) > idx+2 && !args[idx+2].IsNull() && args[idx+2].Float64() > 0 {
@@ -310,6 +322,9 @@ func ActionVisitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "visitor unavailable"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Building, ID: bldID}, visitBuildingCheck); !ok {
+		return res
+	}
 	bld, err := LoadBuilding(ctx, db, gameID, bldID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "building not found"}
@@ -384,6 +399,9 @@ func ActionChat(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	}
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "speaker unavailable"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Character, ID: targetID}, chatCheck); !ok {
+		return res
 	}
 
 	partnerEN, partnerDE := "a local", "einem Einheimischen"
@@ -506,6 +524,9 @@ func ActionRevealKnowledge(ctx context.Context, env *orders.ExecEnv, args []orde
 	}
 	if err != nil || speaker.CurrentHealth <= 0 || speaker.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: speakerID, Message: "speaker unavailable"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: speakerID}, objects.Object{Type: objects.Character, ID: listenerID}, revealKnowledgeCheck); !ok {
+		return res
 	}
 	listener, err := LoadCharacterState(ctx, db, gameID, listenerID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

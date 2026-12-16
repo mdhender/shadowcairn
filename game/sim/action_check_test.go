@@ -14,48 +14,66 @@ func TestActionsCheckExecutorStatus(t *testing.T) {
 	const rested = `UPDATE characters SET time_left = 1, current_health = 1 WHERE game_id = 10 AND id IN (93012, 93013, 93014);`
 	for _, tc := range []struct {
 		name, setup, order string
-		wantStatus         int
-		wantMessage        string
+		// refusal is the user error the check gives; empty means the order
+		// must get past the check.
+		refusal string
 	}{
 		{
-			name:        "explorers refused with one member dead",
-			setup:       `UPDATE characters SET current_health = 0 WHERE game_id = 10 AND id = 93013;`,
-			order:       `EXDU(172,0,0,"g#93003","d#1",0.5)`,
-			wantStatus:  orders.StatusUserError,
-			wantMessage: "one of the group's members is dead",
+			name:    "explorers refused with one member dead",
+			setup:   `UPDATE characters SET current_health = 0 WHERE game_id = 10 AND id = 93013;`,
+			order:   `EXDU(172,0,0,"g#93003","d#1",0.5)`,
+			refusal: "one of the group's members is dead",
 		},
 		{
-			name:       "leaving a habitation allowed with one member dead",
-			setup:      `UPDATE characters SET current_health = 0 WHERE game_id = 10 AND id = 93013;`,
-			order:      `EXIH(172,0,0,"g#93003")`,
-			wantStatus: orders.StatusSuccessful,
+			name:  "leaving a habitation allowed with one member dead",
+			setup: `UPDATE characters SET current_health = 0 WHERE game_id = 10 AND id = 93013;`,
+			order: `EXIH(172,0,0,"g#93003")`,
 		},
 		{
-			name:        "leaving a habitation refused with all members dead",
-			setup:       `UPDATE characters SET current_health = 0 WHERE game_id = 10 AND id IN (93012, 93013, 93014);`,
-			order:       `EXIH(172,0,0,"g#93003")`,
-			wantStatus:  orders.StatusUserError,
-			wantMessage: "all of the group's members are dead",
+			name:    "leaving a habitation refused with all members dead",
+			setup:   `UPDATE characters SET current_health = 0 WHERE game_id = 10 AND id IN (93012, 93013, 93014);`,
+			order:   `EXIH(172,0,0,"g#93003")`,
+			refusal: "all of the group's members are dead",
 		},
 		{
-			name:        "explorers refused when the group is empty",
-			setup:       `UPDATE characters SET group_id = 0, soul_in_group_id = 0 WHERE game_id = 10 AND id IN (93012, 93013, 93014);`,
-			order:       `EXDU(172,0,0,"g#93003","d#1",0.5)`,
-			wantStatus:  orders.StatusUserError,
-			wantMessage: "acting group is empty",
+			name:    "explorers refused when the group is empty",
+			setup:   `UPDATE characters SET group_id = 0, soul_in_group_id = 0 WHERE game_id = 10 AND id IN (93012, 93013, 93014);`,
+			order:   `EXDU(172,0,0,"g#93003","d#1",0.5)`,
+			refusal: "acting group is empty",
 		},
 		{
-			name:        "a character traveling with its group cannot enter a building",
-			setup:       `UPDATE groups SET currently_moving = 1, speed_selected = 1 WHERE game_id = 10 AND id = 93003;`,
-			order:       `ENTB(172,0,0,"c#93012","b#6")`,
-			wantStatus:  orders.StatusUserError,
-			wantMessage: "the character is traveling",
+			name:    "a character traveling with its group cannot enter a building",
+			setup:   `UPDATE groups SET currently_moving = 1, speed_selected = 1 WHERE game_id = 10 AND id = 93003;`,
+			order:   `ENTB(172,0,0,"c#93012","b#6")`,
+			refusal: "the character is traveling",
+		},
+		// cd_FORAGE_MINIMUM_AGE is 10 years for a race that matures at 15.
+		{
+			name:    "a forager under the minimum age is refused",
+			setup:   `UPDATE characters SET age = 9.5 WHERE game_id = 10 AND id = 93012;`,
+			order:   `FOR(172,0,0,"c#93012",0.5)`,
+			refusal: "acting is not old enough",
+		},
+		{
+			name:  "a forager over the minimum age may forage",
+			setup: `UPDATE characters SET age = 10.5 WHERE game_id = 10 AND id = 93012;`,
+			order: `FOR(172,0,0,"c#93012",0.5)`,
+		},
+		{
+			name:    "no chat with a dead character",
+			setup:   `UPDATE characters SET current_health = 0 WHERE game_id = 10 AND id = 93013;`,
+			order:   `CHAT(172,0,0,"c#93012","c#93013",0.25)`,
+			refusal: "the character is dead",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res := runScheduledOrders(t, rested+tc.setup, tc.order).Results[99600]
-			if res.Status != tc.wantStatus || !strings.Contains(res.Message, tc.wantMessage) {
-				t.Errorf("result = %+v, want status %d with %q", res, tc.wantStatus, tc.wantMessage)
+			refused := res.Status == orders.StatusUserError
+			if tc.refusal == "" && refused {
+				t.Errorf("result = %+v, want the order past the check", res)
+			}
+			if tc.refusal != "" && (!refused || !strings.Contains(res.Message, tc.refusal)) {
+				t.Errorf("result = %+v, want a user error with %q", res, tc.refusal)
 			}
 		})
 	}

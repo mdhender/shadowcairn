@@ -85,6 +85,9 @@ func ActionQueryQuest(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "querier unavailable"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Type(giverType), ID: giverID}, questCheck); !ok {
+		return res
+	}
 
 	var count int
 	switch giverType {
@@ -134,6 +137,9 @@ func ActionClaimReward(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	}
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "claimant unavailable"}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Type(rewarderType), ID: rewarderID}, questCheck); !ok {
+		return res
 	}
 
 	// Find a rewarding deed offered by rewarder.
