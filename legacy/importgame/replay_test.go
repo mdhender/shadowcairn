@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -120,19 +121,15 @@ func TestBusyDayReplay(t *testing.T) {
 // prepareBusyDay turns the archived end-of-day-140 state into the start of
 // day 141: positions 2 and 16, which played in 2003 but are missing from the
 // 2008 setup data, get bare rows so day begin does not prune their orders;
-// Channing's routine names lose their myr_ prefix so the port's parser reads
-// them; every order legacy had run becomes pending again; and the game
-// resumes after day 140.
+// order lines move from legacy's stored form to the port's (see portLine);
+// every order legacy had run becomes pending again; and the game resumes
+// after day 140.
 func prepareBusyDay(t *testing.T, ctx context.Context, dst *db.DB) {
 	t.Helper()
 	for _, q := range []string{
 		`INSERT OR IGNORE INTO positions (id, game_id, name)
 		 SELECT DISTINCT position_id, game_id, 'Position ' || position_id
 		 FROM scheduled_orders WHERE game_id = ?`,
-		`UPDATE scheduled_orders
-		 SET order_line = REPLACE(order_line, 'myr_', ''),
-		     condition_line = REPLACE(condition_line, 'myr_', '')
-		 WHERE game_id = ?`,
 		`UPDATE scheduled_orders SET order_execution_status_id = 0, user_error_type_id = 0
 		 WHERE game_id = ? AND order_execution_status_id <> 3`,
 		`UPDATE games SET current_module_date = 140, current_module_date_updated = 1 WHERE id = ?`,
@@ -141,6 +138,60 @@ func prepareBusyDay(t *testing.T, ctx context.Context, dst *db.DB) {
 			t.Fatal(err)
 		}
 	}
+
+	rows, err := dst.QueryContext(ctx, `
+		SELECT id, COALESCE(order_line, ''), COALESCE(condition_line, '')
+		FROM scheduled_orders WHERE game_id = ?`, busyDayGame)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type lines struct {
+		id               int64
+		order, condition string
+	}
+	var all []lines
+	for rows.Next() {
+		var l lines
+		if err := rows.Scan(&l.id, &l.order, &l.condition); err != nil {
+			t.Fatal(err)
+		}
+		all = append(all, l)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range all {
+		if _, err := dst.ExecContext(ctx, `
+			UPDATE scheduled_orders SET order_line = ?, condition_line = ? WHERE game_id = ? AND id = ?`,
+			portLine(l.order), portLine(l.condition), busyDayGame, l.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// portLine rewrites an order or condition line as legacy stored it, such as
+// myr_MOVe('c#93012','4'), into the port's form, MOVe("c#93012","4"): it drops
+// the myr_ prefix of Channing's routine names and turns strings delimited by
+// single quotes, with ” for a quote (cs_STRING_DELIMITER in
+// morg_player_order_compilation), into double-quoted ones.
+func portLine(line string) string {
+	line = strings.ReplaceAll(line, "myr_", "")
+	var b strings.Builder
+	inString := false
+	for i := 0; i < len(line); i++ {
+		switch {
+		case line[i] != '\'':
+			b.WriteByte(line[i])
+		case inString && i+1 < len(line) && line[i+1] == '\'':
+			b.WriteByte('\'')
+			i++
+		default:
+			b.WriteByte('"')
+			inString = !inString
+		}
+	}
+	return b.String()
 }
 
 type legacyOrder struct {

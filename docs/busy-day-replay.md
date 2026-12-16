@@ -28,7 +28,7 @@ The test builds day 141's starting state as follows:
 1. It migrates a fresh test database and seeds the 2008 rules tables and the setup system's scenarios, accounts and positions. The 2004 export lacks `tfix_user_error_type`, so its own rules tables cannot be seeded.
 2. It imports game 10's world, relation and runtime rows from the 2004 export with `importGameTx`.
 3. It adds bare rows for positions 2 and 16, which played in 2003 but are missing from the 2008 setup data. Without them, day begin prunes their 162 orders.
-4. It strips Channing's `myr_` prefix from order and condition lines so the port's parser reads them.
+4. It rewrites order and condition lines from legacy's stored form to the port's. It strips Channing's `myr_` prefix and turns legacy's single-quoted strings, which use `''` for a quote, into double-quoted ones. Without that, the port's parser reads `'c#93012'` as unquoted text, quotes included.
 5. It resets every order except the 124 revoked ones to pending. The archived statuses are what legacy recorded the last time each order ran, on days 0–140.
 6. It sets the game to resume after day 140 and runs one `sim.RunDay` with seed 1, the seed legacy logged on day 140, without backups and with reports.
 
@@ -45,23 +45,19 @@ Its results still differ from legacy for reasons that are not port bugs:
 ## Baseline
 
 Day 141 examines 514 orders, executes 495 and skips 19 on their condition, with no unported actions and no simulation log errors.
-225 orders end with their legacy status and 124 revoked orders stay unrun.
-The other 286 differ:
+245 orders end with their legacy status and 124 revoked orders stay unrun.
+The other 266 differ:
 
-| Legacy status | Port result | Orders |
-| --- | --- | ---: |
-| successful | user error | 174 |
-| unsuccessful | user error | 43 |
-| half successful | user error | 22 |
-| system error | user error | 9 |
-| user error | unsuccessful | 8 |
-| unsuccessful, half successful, successful or user error | revoked before running | 15 |
-| user error | successful | 6 |
-| successful or half successful | unsuccessful | 6 |
-| other | | 3 |
+| Difference | Orders |
+| --- | ---: |
+| Legacy ran the order; the port ends in a user error | 181 |
+| Legacy ended in a user error; the port runs the order | 43 |
+| Both ran it, with a different degree of success | 26 |
+| The port revokes the order before it runs | 15 |
+| The port leaves the order pending | 1 |
 
 Most of the port's user errors reject an order's arguments.
-388 of its 435 user and system errors say an executor or target is invalid, because order actions accept only object IDs and the archived orders name their objects.
+225 of its 338 user and system errors say an executor or target is invalid, mostly because order actions accept only object IDs and the archived orders name their objects.
 [#99](https://github.com/mdhender/shadowcairn/issues/99) tracks resolving names at run time.
 
 Rerun the replay at checkpoints P2–P5 and record what changed on [#48](https://github.com/mdhender/shadowcairn/issues/48).
