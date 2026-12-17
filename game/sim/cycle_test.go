@@ -134,11 +134,16 @@ func TestAttributeEffectFactorAndCurrentDate(t *testing.T) {
 	if got := AttributeEffectFactor(3.0); math.Abs(got-1.0) > 1e-9 {
 		t.Errorf("AttributeEffectFactor(3) = %v, want 1.0", got)
 	}
-	if got := AttributeEffectFactor(0.5); math.Abs(got-1.0/3.0) > 1e-9 {
-		t.Errorf("AttributeEffectFactor(0.5) = %v, want 1/3", got)
+	// cd_MAX_EFFECT_FACTOR is 10000, so the factor is attribute/3 between
+	// 3/10000 and 30000, and 1/10000 below.
+	if got := AttributeEffectFactor(0.5); math.Abs(got-0.5/3.0) > 1e-9 {
+		t.Errorf("AttributeEffectFactor(0.5) = %v, want 1/6", got)
 	}
-	if got := AttributeEffectFactor(12.0); math.Abs(got-3.0) > 1e-9 {
-		t.Errorf("AttributeEffectFactor(12) = %v, want 3.0", got)
+	if got := AttributeEffectFactor(12.0); math.Abs(got-4.0) > 1e-9 {
+		t.Errorf("AttributeEffectFactor(12) = %v, want 4", got)
+	}
+	if got := AttributeEffectFactor(0.0002); math.Abs(got-1.0/10000) > 1e-12 {
+		t.Errorf("AttributeEffectFactor(0.0002) = %v, want 1/10000", got)
 	}
 	if got := CurrentDate(171, 0); got != 171 {
 		t.Errorf("CurrentDate(171, 0) = %d, want 171", got)

@@ -14,7 +14,7 @@ import (
 // Constants from msim_day_begin and mstd_character.
 const (
 	mediumAttribute   = 3.0
-	maxEffectFactor   = 3.0
+	maxEffectFactor   = 10000.0 // cd_MAX_EFFECT_FACTOR
 	traitAmbitiousID  = 13
 	socialClassBonded = 2
 
