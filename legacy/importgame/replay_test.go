@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/binary"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -99,7 +101,7 @@ func TestBusyDayReplay(t *testing.T) {
 		SeedOverride:    busyDaySeed,
 		SkipBackup:      true,
 		Now:             time.Date(2003, time.December, 16, 0, 0, 0, 0, time.UTC),
-		RegisterActions: freshTimePerOrder(t, ctx),
+		RegisterActions: perLegacyDay(t, ctx),
 	})
 	if err != nil {
 		t.Fatalf("RunDay: %v", err)
@@ -120,65 +122,144 @@ func TestBusyDayReplay(t *testing.T) {
 	compareBaseline(t, got, readBaseline(t))
 }
 
-// The characters and soldier units that the replayed positions order, directly
-// or through a group they lead.
-const orderedTimeQueries = `
-	SELECT 'characters', id, COALESCE(time_left, 0) FROM characters
+// The time and freshness of the characters and soldier units that the
+// replayed positions order, directly or through a group they lead.
+const orderedStateQuery = `
+	SELECT 'characters', id, COALESCE(time_left, 0), COALESCE(current_freshness, 1) FROM characters
 	WHERE game_id = 10 AND (
 	      ordering_game_position IN (SELECT position_id FROM scheduled_orders WHERE game_id = 10)
 	   OR group_id IN (SELECT id FROM groups WHERE game_id = 10
 	                   AND ordering_game_position IN (SELECT position_id FROM scheduled_orders WHERE game_id = 10)))
 	UNION ALL
-	SELECT 'soldier_units', id, COALESCE(time_left, 0) FROM soldier_units
+	SELECT 'soldier_units', id, COALESCE(time_left, 0), COALESCE(freshness, 1) FROM soldier_units
 	WHERE game_id = 10 AND group_id IN (SELECT id FROM groups WHERE game_id = 10
 	                   AND ordering_game_position IN (SELECT position_id FROM scheduled_orders WHERE game_id = 10))`
 
-type timeKey struct {
+// legacyRunDayQuery gives the module day legacy last ran each order on: the
+// day of its execution report. That is later than the order's own module day,
+// the day it first came due, when legacy retried it for lack of time or it
+// took several days.
+const legacyRunDayQuery = `
+	SELECT s.id, COALESCE(CAST(r.module_day AS INTEGER), s.module_day, 0)
+	FROM scheduled_orders s
+	LEFT JOIN reports r ON r.game_id = s.game_id AND r.id = s.execution_report_id
+	WHERE s.game_id = 10`
+
+type stateKey struct {
 	table string
 	id    int64
 }
 
-// freshTimePerOrder registers the day's actions so that each order starts with
-// the time its characters and soldier units had after day begin. Legacy ran
-// the archived orders over 140 days, most executors one to three a day, while
-// the replay runs them all on one day, giving one group 57 orders. Without the
-// reset, executors run out of time after their first few orders, and that
-// hides how the port judges each order.
-func freshTimePerOrder(t *testing.T, ctx context.Context) func(*orders.Executor, *random.RNG) {
+type executorState struct {
+	timeLeft  float64
+	freshness float64
+}
+
+// perLegacyDay registers the day's actions so that orders interact the way
+// they did in legacy, which ran the archived orders over about 90 days, while
+// the replay runs them all on one day (#102):
+//
+//   - Each legacy day keeps its own time and freshness for the ordering
+//     positions' characters and soldier units, starting from day 141's day
+//     begin. Orders legacy ran on the same day share them, so an executor can
+//     run out of time as it did in legacy; orders from different days don't.
+//     Health, places and group membership carry over, as real consequences.
+//   - Each order draws from its own random sequence, seeded from the day's
+//     seed and the order's ID. The port's draws never line up with legacy's,
+//     so the shared sequence only made unrelated orders change whenever an
+//     earlier one did. Production keeps legacy's single sequence.
+func perLegacyDay(t *testing.T, ctx context.Context) func(*orders.Executor, *random.RNG) {
 	return func(exec *orders.Executor, rng *random.RNG) {
 		sim.RegisterAllActions(exec, rng)
-		start := readOrderedTime(t, ctx, exec.DB)
+		dayBegin := readOrderedState(t, ctx, exec.DB)
+		runDay := readLegacyRunDays(t, ctx, exec.DB)
+		saved := map[int]map[stateKey]executorState{}
+		current := -1
 		for code, act := range exec.Actions {
 			exec.Actions[code] = func(ctx context.Context, env *orders.ExecEnv, args []orders.Value) orders.ActionResult {
-				for k, now := range readOrderedTime(t, ctx, env.Executor.DB) {
-					if was, ok := start[k]; ok && was != now {
-						if _, err := env.Executor.DB.ExecContext(ctx,
-							fmt.Sprintf(`UPDATE %s SET time_left = ? WHERE game_id = 10 AND id = ?`, k.table), was, k.id); err != nil {
-							return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-						}
+				if day := runDay[env.Order.ID]; day != current {
+					now := readOrderedState(t, ctx, env.Executor.DB)
+					if current >= 0 {
+						saved[current] = now
 					}
+					want, ok := saved[day]
+					if !ok {
+						want = dayBegin
+					}
+					if err := restoreState(ctx, env.Executor.DB, now, want); err != nil {
+						return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+					}
+					current = day
 				}
+				rng.Reset(float64(orderSeed(env.Order.ID)))
 				return act(ctx, env, args)
 			}
 		}
 	}
 }
 
-func readOrderedTime(t *testing.T, ctx context.Context, q orders.DBExecer) map[timeKey]float64 {
+// orderSeed derives an order's seed from the replay's day seed and the order's
+// ID, in legacy's range of 1 to 8640000.
+func orderSeed(orderID int64) int64 {
+	sum := sha256.Sum256(fmt.Appendf(nil, "%d/%d", busyDaySeed, orderID))
+	return int64(binary.BigEndian.Uint64(sum[:8])%8640000) + 1
+}
+
+func restoreState(ctx context.Context, q orders.DBExecer, now, want map[stateKey]executorState) error {
+	for k, w := range want {
+		if n, ok := now[k]; ok && n == w {
+			continue
+		}
+		column := "current_freshness"
+		if k.table == "soldier_units" {
+			column = "freshness"
+		}
+		if _, err := q.ExecContext(ctx,
+			fmt.Sprintf(`UPDATE %s SET time_left = ?, %s = ? WHERE game_id = 10 AND id = ?`, k.table, column),
+			w.timeLeft, w.freshness, k.id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func readOrderedState(t *testing.T, ctx context.Context, q orders.DBExecer) map[stateKey]executorState {
 	t.Helper()
-	rows, err := q.QueryContext(ctx, orderedTimeQueries)
+	rows, err := q.QueryContext(ctx, orderedStateQuery)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	out := map[timeKey]float64{}
+	out := map[stateKey]executorState{}
 	for rows.Next() {
-		var k timeKey
-		var v float64
-		if err := rows.Scan(&k.table, &k.id, &v); err != nil {
+		var k stateKey
+		var v executorState
+		if err := rows.Scan(&k.table, &k.id, &v.timeLeft, &v.freshness); err != nil {
 			t.Fatal(err)
 		}
 		out[k] = v
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func readLegacyRunDays(t *testing.T, ctx context.Context, q orders.DBExecer) map[int64]int {
+	t.Helper()
+	rows, err := q.QueryContext(ctx, legacyRunDayQuery)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	out := map[int64]int{}
+	for rows.Next() {
+		var id int64
+		var day int
+		if err := rows.Scan(&id, &day); err != nil {
+			t.Fatal(err)
+		}
+		out[id] = day
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
