@@ -40,13 +40,12 @@ func Store(r *web.Request) *web.Response {
 
 	if form.Sync {
 		res, err := sim.RunDay(r, db.From(r), sim.CycleOptions{
-			GameID:             gameID,
-			GenerateRandomSeed: form.Seed == 0,
-			SeedOverride:       form.Seed,
-			BackupDir:          filepath.Join("storage", "backups"),
-			SkipBackup:         form.SkipBackup,
-			SkipReports:        form.SkipReports,
-			Now:                date.Now(r),
+			GameID:       gameID,
+			SeedOverride: form.Seed,
+			BackupDir:    filepath.Join("storage", "backups"),
+			SkipBackup:   form.SkipBackup,
+			SkipReports:  form.SkipReports,
+			Now:          date.Now(r),
 		})
 		if err != nil {
 			return web.Fail(err)
@@ -56,12 +55,11 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	runID, err := workflow.Start(r, workflows.SimulateDay{
-		GameID:             gameID,
-		GenerateRandomSeed: form.Seed == 0,
-		SeedOverride:       form.Seed,
-		BackupDir:          filepath.Join("storage", "backups"),
-		SkipBackup:         form.SkipBackup,
-		SkipReports:        form.SkipReports,
+		GameID:       gameID,
+		SeedOverride: form.Seed,
+		BackupDir:    filepath.Join("storage", "backups"),
+		SkipBackup:   form.SkipBackup,
+		SkipReports:  form.SkipReports,
 	})
 	if err != nil {
 		return web.Fail(err)

@@ -18,7 +18,7 @@ type SimulateDay struct {
 	gameID     int64
 	days       int
 	seed       int64
-	newSeed    bool
+	newBase    bool
 	skipBackup bool
 	skipReport bool
 	backupDir  string
@@ -30,8 +30,8 @@ func (*SimulateDay) Description() string { return "Simulate one or more game-wor
 func (cmd *SimulateDay) Flags(flags *flag.FlagSet) {
 	flags.Int64Var(&cmd.gameID, "game", 10, "Game ID to simulate")
 	flags.IntVar(&cmd.days, "days", 1, "Number of days to simulate")
-	flags.Int64Var(&cmd.seed, "seed", 0, "Optional deterministic RNG seed override")
-	flags.BoolVar(&cmd.newSeed, "new-seed", true, "Generate a fresh random seed each day")
+	flags.Int64Var(&cmd.seed, "seed", 0, "Optional seed to use for every day instead of the derived day seeds")
+	flags.BoolVar(&cmd.newBase, "new-base", false, "Replace the game's secret base seed before the first day")
 	flags.BoolVar(&cmd.skipBackup, "no-backup", false, "Skip pre-day SQLite backup")
 	flags.BoolVar(&cmd.skipReport, "no-reports", false, "Skip report generation")
 	flags.StringVar(&cmd.backupDir, "backup-dir", filepath.Join("storage", "backups"), "Directory for pre-day SQLite backups")
@@ -45,7 +45,7 @@ func (cmd *SimulateDay) Run(ctx context.Context, c *console.Console) error {
 	for i := 0; i < cmd.days; i++ {
 		res, err := sim.RunDay(ctx, sqlDB, sim.CycleOptions{
 			GameID:             cmd.gameID,
-			GenerateRandomSeed: cmd.newSeed || i > 0,
+			GenerateRandomSeed: cmd.newBase && i == 0,
 			SeedOverride:       cmd.seed,
 			BackupDir:          cmd.backupDir,
 			SkipBackup:         cmd.skipBackup,

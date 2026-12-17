@@ -2,7 +2,10 @@ package sim
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -18,14 +21,18 @@ import (
 
 // CycleOptions configures a single simulation day run (msim_main.Simulation_Cycle_Main).
 type CycleOptions struct {
-	GameID             int64
+	GameID int64
+	// GenerateRandomSeed replaces the game's secret base seed, from which
+	// each day's seed is derived. A game without one gets one anyway.
 	GenerateRandomSeed bool
-	SeedOverride       int64
-	BackupDir          string
-	SkipBackup         bool
-	SkipReports        bool
-	ReportPositionIDs  []int64
-	Now                time.Time
+	// SeedOverride, when not 0, is the day's seed itself, for rerunning a
+	// day with a known seed.
+	SeedOverride      int64
+	BackupDir         string
+	SkipBackup        bool
+	SkipReports       bool
+	ReportPositionIDs []int64
+	Now               time.Time
 	// RegisterActions registers the day's actions, which draw from rng.
 	RegisterActions func(exec *orders.Executor, rng *random.RNG)
 }
@@ -60,10 +67,32 @@ type CycleResult struct {
 	ReportsGenerated  int                        `json:"reports_generated"`
 }
 
+// newSeedBase returns a new secret base for a game's day seeds.
+func newSeedBase() (int64, error) {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return 0, fmt.Errorf("generate random seed base: %w", err)
+	}
+	return int64(binary.BigEndian.Uint64(b[:])>>1) | 1, nil
+}
+
+// daySeed derives a day's seed from the game's secret base and the path
+// game/day, so a rerun of a day draws the same numbers while players, who
+// never see the base, cannot work out a coming day's draws. The seed lies in
+// legacy's range of 1 to 8640000.
+//
+// INTENT: legacy kept the same seed every day unless asked for a new one,
+// so every day started with the same draws. The owner decided each day gets
+// its own seed (#103).
+func daySeed(base, gameID int64, day int) int64 {
+	sum := sha256.Sum256(fmt.Appendf(nil, "%d/%d/%d", base, gameID, day))
+	return int64(binary.BigEndian.Uint64(sum[:8])%8640000) + 1
+}
+
 // StepPrepare implements msim_main.Simulation_Cycle_Preparation:
 // acquires the game lock, enables WAL mode, advances current_module_date if the
-// previous day finished, takes a pre-day SQLite backup, and selects/stores the
-// daily RNG seed.
+// previous day finished, takes a pre-day SQLite backup, and derives and stores the
+// day's RNG seed.
 func StepPrepare(ctx context.Context, db DB, opts CycleOptions) (_ PrepareResult, err error) {
 	now := opts.Now
 	if now.IsZero() {
@@ -113,14 +142,20 @@ func StepPrepare(ctx context.Context, db DB, opts CycleOptions) (_ PrepareResult
 		}
 	}
 
-	seed := st.RandomSeedUsed
-	switch {
-	case opts.SeedOverride != 0:
-		seed = opts.SeedOverride
-	case seed == 0 || opts.GenerateRandomSeed:
-		seed = (now.UnixMilli() % 8640000) + 1
+	var base int64
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(random_seed_base, 0) FROM games WHERE id = ?`, opts.GameID).Scan(&base); err != nil {
+		return PrepareResult{}, fmt.Errorf("load random seed base: %w", err)
 	}
-	if _, err := db.ExecContext(ctx, `UPDATE games SET random_seed_used = ? WHERE id = ?`, seed, opts.GameID); err != nil {
+	if base == 0 || opts.GenerateRandomSeed {
+		if base, err = newSeedBase(); err != nil {
+			return PrepareResult{}, err
+		}
+	}
+	seed := opts.SeedOverride
+	if seed == 0 {
+		seed = daySeed(base, opts.GameID, nextDate)
+	}
+	if _, err := db.ExecContext(ctx, `UPDATE games SET random_seed_base = ?, random_seed_used = ? WHERE id = ?`, base, seed, opts.GameID); err != nil {
 		return PrepareResult{}, fmt.Errorf("save random seed: %w", err)
 	}
 

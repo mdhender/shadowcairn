@@ -15,4 +15,5 @@ var All = []db.Migration{
 	{Name: "2026_12_15_000007_add_simulation_and_workflow_tables", Run: addSimulationAndWorkflowTables},
 	{Name: "2026_12_15_000008_create_setup_system_tables", Run: createSetupSystemTables},
 	{Name: "2026_12_15_000009_create_website_tables", Run: createWebsiteTables},
+	{Name: "2026_12_17_000001_add_random_seed_base", Run: addRandomSeedBase},
 }

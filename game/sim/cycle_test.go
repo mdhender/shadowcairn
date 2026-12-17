@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -494,4 +495,52 @@ func TestOrdersDrawFromTheDaysSeed(t *testing.T) {
 	if first == other {
 		t.Errorf("seeds 1 and 2 both paid %v, want different pay", first)
 	}
+}
+
+// Each day's seed is derived from the game's secret base, so the same base
+// gives the same seeds on rerun, every day gets its own seed, and another
+// base gives other seeds. The base itself stays the same.
+func TestDaySeedsFollowTheBase(t *testing.T) {
+	now := time.Date(2004, 11, 22, 0, 5, 0, 0, time.UTC)
+	seeds := func(base int64) []int64 {
+		t.Helper()
+		db, _ := copyAppDBToTemp(t)
+		ctx := context.Background()
+		if _, err := db.ExecContext(ctx, `UPDATE games SET random_seed_base = ? WHERE id = 10`, base); err != nil {
+			t.Fatal(err)
+		}
+		var out []int64
+		for day := range 2 {
+			res, err := RunDay(ctx, db, CycleOptions{GameID: 10, SkipBackup: true, SkipReports: true, Now: now.Add(time.Duration(day) * 24 * time.Hour)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, res.RandomSeed)
+		}
+		var kept, used int64
+		if err := db.QueryRowContext(ctx, `SELECT random_seed_base, random_seed_used FROM games WHERE id = 10`).Scan(&kept, &used); err != nil {
+			t.Fatal(err)
+		}
+		if base != 0 && kept != base {
+			t.Errorf("base = %d after two days, want %d", kept, base)
+		}
+		if base == 0 && kept == 0 {
+			t.Error("a game without a base got none")
+		}
+		if used != out[1] {
+			t.Errorf("random_seed_used = %d, want the last day's seed %d", used, out[1])
+		}
+		return out
+	}
+	first, rerun, other := seeds(12345), seeds(12345), seeds(54321)
+	if !slices.Equal(first, rerun) {
+		t.Errorf("seeds = %v, then %v on rerun; want the same", first, rerun)
+	}
+	if first[0] == first[1] || first[0] < 1 || first[0] > 8640000 {
+		t.Errorf("day seeds = %v, want two different seeds in 1..8640000", first)
+	}
+	if first[0] == other[0] {
+		t.Errorf("bases 12345 and 54321 both gave seed %d", first[0])
+	}
+	seeds(0)
 }
