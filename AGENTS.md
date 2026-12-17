@@ -55,6 +55,7 @@ Elsewhere the route does not exist.
 - Write expressive, direct, idiomatic Go. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`client.Get`, `client.Post`, etc.) with subsystem fakes (`queuetest.New`, `mailtest.New`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 - Commit directly to `main`; do not create branches. Coding agents are authorized to commit after a change once all tests pass (`go test ./...`).
+- Name the issue a commit works on in its message, in the trailer block above the Amp trailers: `Fixes #N` when the commit resolves the issue, `Refs #N` when it only advances it. When work spans several commits, only the last one says `Fixes`.
 
 ## Skills
 
