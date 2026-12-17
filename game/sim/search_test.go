@@ -161,3 +161,87 @@ func TestHiddenness(t *testing.T) {
 		})
 	}
 }
+
+// The expected times follow msim_find.Time_Used_For_Searching,
+// Total_Time_Used_For_Searching and Time_Searching_Modifier.
+func TestSearchTime(t *testing.T) {
+	for _, tc := range []struct {
+		name, setup string
+		time        func(context.Context, DB) (searchTime, error)
+		want        searchTime
+	}{
+		{
+			// 93015, fully able with quickness 3, wears armor of hindrance
+			// 0.95 on zone 9756 and 0.9 on zone 8220: zones of weight 0.33
+			// are hindered by 0.855 and of weight 0.4 by 0.95, so 0.93215.
+			// His area is 20 km wide, with sight range 0.2 and weather 0.5.
+			name:  "an area",
+			setup: `UPDATE characters SET current_freshness = 1, current_health = 1 WHERE game_id = 10 AND id = 93015;`,
+			time: func(ctx context.Context, db DB) (searchTime, error) {
+				c := objects.New(objects.Character, 93015)
+				return searchTimeOf(ctx, db, 10, c, objects.NewArea(10, 22, 17))
+			},
+			want: searchTime{open: 400 / (math.Sqrt(math.Pi*0.04*0.5) * math.Sqrt(3*0.93215) * 12)},
+		},
+		{
+			// Perditia's 4686 inhabitants, then group 93003, the only group
+			// left there, whose three characters and 400 soldiers take
+			// longer than the minimum of five minutes.
+			name: "a habitation with a group in it",
+			setup: `UPDATE groups SET habitation_id = 0 WHERE game_id = 10 AND id IN (93002, 93005);
+				INSERT INTO characters (game_id, id, race_id, habitation_id) VALUES (10, 99902, 1, 90002);
+				INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded)
+				VALUES (10, 99901, 93003, 13, 400, 1, 1, 1);`,
+			time: func(ctx context.Context, db DB) (searchTime, error) {
+				return totalSearchTime(ctx, db, 10, objects.New(objects.Character, 99902), objects.New(objects.Character, 93012), objects.New(objects.Habitation, 90002))
+			},
+			want: searchTime{closed: (4686 + 403) / 86400.0},
+		},
+		{
+			// Dungeon 91086 gains a level of 20 rooms beside its level of 1
+			// room, and an exit that is no entry.
+			name: "a dungeon",
+			setup: `INSERT INTO dungeon_levels (game_id, dungeon_id, dungeon_level_id, level_type_id) VALUES (10, 91086, 1, 4);
+				INSERT INTO dungeon_level_x_areas (game_id, dungeon_id, dungeon_level_id, map_id, x_coord_id, y_coord_id, entry, exit)
+				VALUES (10, 91086, 1, 10, 23, 18, 0, 1);`,
+			time: func(ctx context.Context, db DB) (searchTime, error) {
+				return searchTimeOf(ctx, db, 10, objects.New(objects.Character, 93015), objects.New(objects.Dungeon, 91086))
+			},
+			want: searchTime{closed: math.Pow(21, 1.4) * 0.004},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db, _ := copyAppDBToTemp(t)
+			ctx := context.Background()
+			if _, err := db.ExecContext(ctx, tc.setup); err != nil {
+				t.Fatal(err)
+			}
+			got, err := tc.time(ctx, db)
+			if err != nil || math.Abs(got.open-tc.want.open) > 1e-9 || math.Abs(got.closed-tc.want.closed) > 1e-9 {
+				t.Errorf("time = %+v (err=%v), want %+v", got, err, tc.want)
+			}
+		})
+	}
+
+	// 93015 has intelligence 3. 99903, of the flying race 14, has
+	// intelligence 0.5, a sixth of the race's, and searches at (0.5/1)² of
+	// his time, ten times that where flying counts.
+	t.Run("searchers' time", func(t *testing.T) {
+		db, _ := copyAppDBToTemp(t)
+		ctx := context.Background()
+		if _, err := db.ExecContext(ctx, `INSERT INTO characters (game_id, id, race_id, intelligence) VALUES (10, 99903, 14, 0.5);`); err != nil {
+			t.Fatal(err)
+		}
+		persons := objects.List{objects.New(objects.Character, 93015), objects.New(objects.Character, 99903)}
+		for _, flying := range []bool{false, true} {
+			want := 1.25
+			if flying {
+				want = 3.5
+			}
+			got, err := searchTimeModifier(ctx, db, 10, persons, flying)
+			if err != nil || math.Abs(got-want) > 1e-9 {
+				t.Errorf("searchTimeModifier(flying=%v) = %v (err=%v), want %v", flying, got, err, want)
+			}
+		}
+	})
+}
