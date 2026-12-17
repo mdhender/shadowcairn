@@ -86,4 +86,4 @@ Most of the other errors reject an executor or target, or, for `CHAT`, find no o
 
 Orders also share the day's random sequence, so an order that starts or stops running changes the random results of the orders after it.
 
-Rerun the replay at checkpoints P2–P5 and record what changed on [#48](https://github.com/mdhender/shadowcairn/issues/48).
+Rerun the replay at checkpoints P3–P5, and at P2 when Phase B touches the simulation, and record what changed on that phase's issue: [#27](https://github.com/mdhender/shadowcairn/issues/27), [#32](https://github.com/mdhender/shadowcairn/issues/32), [#39](https://github.com/mdhender/shadowcairn/issues/39) or [#43](https://github.com/mdhender/shadowcairn/issues/43).
