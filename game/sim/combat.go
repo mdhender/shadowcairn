@@ -38,7 +38,7 @@ func ActionSetTactic(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 	if objID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "invalid TACT executor"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, aliveCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, aliveCheck, env.Executor); !ok {
 		return res
 	}
 
@@ -202,7 +202,7 @@ func makeRaidAction(code string, rng *random.RNG) orders.ActionFunc {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: raiderType, ExecutorID: raiderID, Message: "invalid raider or target"}
 		}
 		if code == "STRP" {
-			if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(raiderType), ID: raiderID}, objects.Object{Type: objects.Type(targetType), ID: targetID}, stripPrisonerCheck); !ok {
+			if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(raiderType), ID: raiderID}, objects.Object{Type: objects.Type(targetType), ID: targetID}, stripPrisonerCheck, env.Executor); !ok {
 				return res
 			}
 		}

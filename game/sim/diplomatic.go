@@ -67,7 +67,7 @@ func makeHireAction(rng *random.RNG) orders.ActionFunc {
 		if hirerID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: hirerID, Message: "invalid hirer or target"}
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: hirerID}, objects.Object{Type: objects.Character, ID: targetID}, hireCheck); !ok {
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: hirerID}, objects.Object{Type: objects.Character, ID: targetID}, hireCheck, env.Executor); !ok {
 			return res
 		}
 		hirer, err := LoadCharacterState(ctx, db, gameID, hirerID)
@@ -165,7 +165,7 @@ func ActionDismiss(ctx context.Context, env *orders.ExecEnv, args []orders.Value
 	if employerID <= 0 || followerID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: employerID, Message: "invalid employer or follower"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: employerID}, objects.Object{Type: objects.Character, ID: followerID}, dismissCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: employerID}, objects.Object{Type: objects.Character, ID: followerID}, dismissCheck, env.Executor); !ok {
 		return res
 	}
 	employer, err := LoadCharacterState(ctx, db, gameID, employerID)
@@ -220,7 +220,7 @@ func makeDiplomaticAction(code string, rng *random.RNG) orders.ActionFunc {
 		if actorID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: actorID, Message: "invalid actor or target"}
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: actorID}, objects.Object{Type: objects.Character, ID: targetID}, diplomaticChecks[code]); !ok {
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: actorID}, objects.Object{Type: objects.Character, ID: targetID}, diplomaticChecks[code], env.Executor); !ok {
 			return res
 		}
 		actor, err := LoadCharacterState(ctx, db, gameID, actorID)

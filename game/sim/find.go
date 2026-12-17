@@ -36,15 +36,26 @@ var (
 )
 
 // checkSamePhysicalLocation implements
-// mstd_character_actions_check.Check_Same_Physical_Location: the actor finds
-// its target, and then both are in the same place or the actor is inside the
-// target.
+// mstd_character_actions_check.Check_Same_Physical_Location: the actor
+// searches for its target with all its time left, as legacy's actions pass
+// it, and is charged the time the search takes; then both must be in the
+// same place, or the actor inside the target.
 //
 // SIMPLIFIED: legacy then moves an actor in the countryside to the target's
 // subarea; the port has no subareas yet.
-func checkSamePhysicalLocation(ctx context.Context, db DB, gameID int64, acting, target objects.Object) (bool, error) {
-	found, err := findTarget(ctx, db, gameID, acting, target)
-	if err != nil || !found {
+func checkSamePhysicalLocation(ctx context.Context, db DB, gameID int64, exec *orders.Executor, acting, target objects.Object) (bool, error) {
+	if exec == nil || exec.RNG == nil {
+		return false, errors.New("searching for a target needs the day's random sequence")
+	}
+	days, err := GetGOBTimeLeft(ctx, db, gameID, int(acting.Type), acting.ID)
+	if err != nil {
+		return false, err
+	}
+	found, left, err := findMain(ctx, db, gameID, exec.RNG, exec.Day, acting, target, days)
+	if err != nil {
+		return false, err
+	}
+	if err := ReduceGOBTimeLeft(ctx, db, gameID, int(acting.Type), acting.ID, days-left); err != nil || !found {
 		return false, err
 	}
 	actingPlace, err := physicalLocationOf(ctx, db, gameID, acting, true)
@@ -56,31 +67,6 @@ func checkSamePhysicalLocation(ctx context.Context, db DB, gameID int64, acting,
 		return false, err
 	}
 	return actingPlace.Equal(targetPlace) || actingPlace.Equal(target), nil
-}
-
-// findTarget implements msim_find.Find_Main as Check_Same_Physical_Location
-// calls it, without searching inside habitations, dungeons or buildings.
-//
-// SIMPLIFIED: only the cases that need no search are ported. A target that
-// needs a real search counts as found, as a target that is not hidden does,
-// so the hiddenness, search skill and time calculations, and their random
-// draws, are left out. The time a search takes is not charged.
-func findTarget(ctx context.Context, db DB, gameID int64, searching, sought objects.Object) (bool, error) {
-	if !slices.Contains(findSearchers, searching.Type) || !slices.Contains(findTargets, sought.Type) {
-		return false, nil
-	}
-	if res, ok := checkActionParameters(ctx, db, gameID, searching, sought, findCheck); !ok {
-		if res.Status == orders.StatusSystemError {
-			return false, errors.New(res.Message)
-		}
-		return false, nil
-	}
-	able, err := ableToSearch(ctx, db, gameID, searching)
-	if err != nil || !able {
-		return false, err
-	}
-	c, err := trivialFindCase(ctx, db, gameID, searching, sought)
-	return c != findImpossible && c != findKnownImpossible, err
 }
 
 // Constants of msim_find.Find_Main.
@@ -104,7 +90,7 @@ func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date in
 	if !slices.Contains(findSearchers, searching.Type) || !slices.Contains(findTargets, sought.Type) {
 		return false, days, nil
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, searching, sought, findCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, searching, sought, findCheck, nil); !ok {
 		if res.Status == orders.StatusSystemError {
 			return false, days, errors.New(res.Message)
 		}
@@ -186,7 +172,11 @@ func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date in
 		case !found, timeModifier <= 1:
 			days = 0
 		default:
-			days /= timeModifier
+			// INTENT: legacy sets the days left to days / timeModifier, the
+			// time the search needed, so the more time searchers gave a
+			// search, the less they kept. Its comment says to "reduce only
+			// needed time", as its other cases subtract what they used.
+			days -= days / timeModifier
 		}
 	default:
 		days -= searchNearlyTrivialTime

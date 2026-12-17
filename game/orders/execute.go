@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"math"
 	"strings"
+
+	"app/game/random"
 )
 
 // Order execution statuses matching tfix_order_execution_status.
@@ -144,6 +146,8 @@ type Executor struct {
 	Day         int
 	Actions     map[string]ActionFunc
 	Expressions map[string]ExprFunc
+	// RNG is the day's random sequence, for the checks actions share.
+	RNG *random.RNG
 
 	objectSlots map[string][]objectSlot // loaded on first use by resolveNames
 }

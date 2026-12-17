@@ -450,6 +450,7 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	if rng == nil {
 		rng = random.New()
 	}
+	exec.RNG = rng
 	exec.Register("REST", ActionRest)
 	exec.Register("TRWO", makeTreatWoundsAction(rng))
 	exec.Register("TRN", makeTrainAction(rng))
@@ -554,7 +555,7 @@ func ActionRest(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, restCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, restCheck, env.Executor); !ok {
 		return res
 	}
 
@@ -683,8 +684,12 @@ func makeTreatWoundsAction(rng *random.RNG) orders.ActionFunc {
 		if healer.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: healerID, Message: "not enough time left"}
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: healerID}, objects.Object{Type: objects.Type(targetType), ID: targetID}, treatWoundsCheck); !ok {
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: healerID}, objects.Object{Type: objects.Type(targetType), ID: targetID}, treatWoundsCheck, env.Executor); !ok {
 			return res
+		}
+		// Searching for the target took time.
+		if healer.TimeLeft, err = GetGOBTimeLeft(ctx, db, gameID, int(objects.Character), healerID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 
 		days := 1.0

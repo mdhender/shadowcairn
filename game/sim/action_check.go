@@ -160,7 +160,10 @@ var mostRestrictive = StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: Ch
 // SkipFind the actor must find its target in its own place. Callers check the
 // object types, the executor's position and its time first. ok is false with
 // the user or system error to return when a condition fails or cannot be read.
-func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, target objects.Object, ac ActionCheck) (orders.ActionResult, bool) {
+//
+// The search draws from exec's RNG on its day; checks that skip it may pass
+// a nil exec.
+func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, target objects.Object, ac ActionCheck, exec *orders.Executor) (orders.ActionResult, bool) {
 	fail := func(msg string) (orders.ActionResult, bool) {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(acting.Type), ExecutorID: acting.ID, Message: msg}, false
 	}
@@ -239,7 +242,7 @@ func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, tar
 		return fail(msg)
 	}
 	if !ac.SkipFind && acting.Type != objects.None && acting.ID > 0 && target.Type != objects.None && target.ID > 0 {
-		found, err := checkSamePhysicalLocation(ctx, db, gameID, acting, target)
+		found, err := checkSamePhysicalLocation(ctx, db, gameID, exec, acting, target)
 		if err != nil {
 			return broken(err)
 		}

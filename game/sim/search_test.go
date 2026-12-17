@@ -268,8 +268,8 @@ func TestFindMain(t *testing.T) {
 		left    float64
 	}{
 		// Opposed(3, 1) × modifier × 3 far exceeds any roll, and the
-		// search takes 1/modifier of the time.
-		{"a target hiding badly", 2, true, 0.5 / modifier},
+		// search takes 1/modifier of the time (INTENT, see findMain).
+		{"a target hiding badly", 2, true, 0.5 - 0.5/modifier},
 		// Stealth 20 hides Carian at 10: the chance is about 0.015, and a
 		// failed search takes all the time.
 		{"a target hiding well", 20, false, 0},

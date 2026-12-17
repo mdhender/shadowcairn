@@ -41,7 +41,7 @@ func ActionExamineHabitation(ctx context.Context, env *orders.ExecEnv, args []or
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, examineHabitationCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, examineHabitationCheck, env.Executor); !ok {
 		return res
 	}
 
@@ -106,7 +106,7 @@ func ActionExamineBuilding(ctx context.Context, env *orders.ExecEnv, args []orde
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, examineBuildingCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, examineBuildingCheck, env.Executor); !ok {
 		return res
 	}
 
@@ -174,7 +174,7 @@ func ActionExamineItem(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Item, ID: itemID}, examineItemCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Item, ID: itemID}, examineItemCheck, env.Executor); !ok {
 		return res
 	}
 
@@ -234,7 +234,7 @@ func makeVisitTavernsAction(rng *random.RNG) orders.ActionFunc {
 		if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "visitor unavailable"}
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, tavernsCheck); !ok {
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, tavernsCheck, env.Executor); !ok {
 			return res
 		}
 		days := 0.5
@@ -322,8 +322,12 @@ func ActionVisitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "visitor unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Building, ID: bldID}, visitBuildingCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Building, ID: bldID}, visitBuildingCheck, env.Executor); !ok {
 		return res
+	}
+	// Searching for the target took time.
+	if c.TimeLeft, err = GetGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	bld, err := LoadBuilding(ctx, db, gameID, bldID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -400,8 +404,12 @@ func ActionChat(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "speaker unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Character, ID: targetID}, chatCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Character, ID: targetID}, chatCheck, env.Executor); !ok {
 		return res
+	}
+	// Searching for the target took time.
+	if c.TimeLeft, err = GetGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
 	partnerEN, partnerDE := "a local", "einem Einheimischen"
@@ -525,8 +533,12 @@ func ActionRevealKnowledge(ctx context.Context, env *orders.ExecEnv, args []orde
 	if err != nil || speaker.CurrentHealth <= 0 || speaker.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: speakerID, Message: "speaker unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: speakerID}, objects.Object{Type: objects.Character, ID: listenerID}, revealKnowledgeCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: speakerID}, objects.Object{Type: objects.Character, ID: listenerID}, revealKnowledgeCheck, env.Executor); !ok {
 		return res
+	}
+	// Searching for the target took time.
+	if speaker.TimeLeft, err = GetGOBTimeLeft(ctx, db, gameID, int(objects.Character), speakerID); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	listener, err := LoadCharacterState(ctx, db, gameID, listenerID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

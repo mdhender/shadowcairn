@@ -85,8 +85,12 @@ func ActionQueryQuest(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "querier unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Type(giverType), ID: giverID}, questCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Type(giverType), ID: giverID}, questCheck, env.Executor); !ok {
 		return res
+	}
+	// Searching for the target took time.
+	if c.TimeLeft, err = GetGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
 	var count int
@@ -138,8 +142,12 @@ func ActionClaimReward(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "claimant unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Type(rewarderType), ID: rewarderID}, questCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{Type: objects.Type(rewarderType), ID: rewarderID}, questCheck, env.Executor); !ok {
 		return res
+	}
+	// Searching for the target took time.
+	if c.TimeLeft, err = GetGOBTimeLeft(ctx, db, gameID, int(objects.Character), charID); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 
 	// Find a rewarding deed offered by rewarder.

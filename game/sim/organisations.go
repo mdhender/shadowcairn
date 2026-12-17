@@ -116,7 +116,7 @@ func ActionJoinGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Val
 	if joinType != int(objects.Character) && joinType != int(objects.Group) {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported JOGR joiner"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(joinType), ID: joinID}, objects.Object{Type: objects.Group, ID: groupID}, groupMembershipCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(joinType), ID: joinID}, objects.Object{Type: objects.Group, ID: groupID}, groupMembershipCheck, env.Executor); !ok {
 		return res
 	}
 
@@ -195,7 +195,7 @@ func ActionLeaveGroup(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "leaver does not belong to position"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, groupMembershipCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, groupMembershipCheck, env.Executor); !ok {
 		return res
 	}
 
@@ -358,7 +358,7 @@ func ActionCreateGroup(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: founderID, Message: "founder does not belong to position"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: founderID}, objects.Object{}, groupMembershipCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: founderID}, objects.Object{}, groupMembershipCheck, env.Executor); !ok {
 		return res
 	}
 	founder, err := LoadCharacterState(ctx, db, gameID, founderID)
@@ -478,7 +478,7 @@ func ActionAppointLeader(ctx context.Context, env *orders.ExecEnv, args []orders
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Group), ExecutorID: groupID, Message: "group does not belong to position"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: leaderID}, objects.Object{Type: objects.Group, ID: groupID}, appointLeaderCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: leaderID}, objects.Object{Type: objects.Group, ID: groupID}, appointLeaderCheck, env.Executor); !ok {
 		return res
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, leaderID)
@@ -580,7 +580,7 @@ func ActionSendMessage(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: senderID, Message: "sender does not belong to position"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: senderID}, objects.Object{Type: objects.Character, ID: recipientID}, sendMessageCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: senderID}, objects.Object{Type: objects.Character, ID: recipientID}, sendMessageCheck, env.Executor); !ok {
 		return res
 	}
 	sender, err := LoadCharacterState(ctx, db, gameID, senderID)
@@ -628,7 +628,7 @@ func ActionAssignDuty(ctx context.Context, env *orders.ExecEnv, args []orders.Va
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "assignee does not belong to position"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, assignDutyCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, assignDutyCheck, env.Executor); !ok {
 		return res
 	}
 
@@ -709,7 +709,7 @@ func ActionRelieveDuty(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	if ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "assignee does not belong to position"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, relieveDutyCheck); !ok {
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, relieveDutyCheck, env.Executor); !ok {
 		return res
 	}
 

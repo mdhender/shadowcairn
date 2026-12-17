@@ -62,8 +62,12 @@ func makeTrainAction(rng *random.RNG) orders.ActionFunc {
 		if len(args) > idx+2 && !args[idx+2].IsNull() {
 			teacherType, teacherID = parseObjectArg(args[idx+2], int(objects.Character))
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(pupilType), ID: pupilID}, objects.Object{Type: objects.Type(teacherType), ID: teacherID}, trainCheck); !ok {
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(pupilType), ID: pupilID}, objects.Object{Type: objects.Type(teacherType), ID: teacherID}, trainCheck, env.Executor); !ok {
 			return res
+		}
+		// Searching for the target took time.
+		if avail, err = GetGOBTimeLeft(ctx, db, gameID, pupilType, pupilID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		days := 1.0
 		if len(args) > idx+3 && !args[idx+3].IsNull() && args[idx+3].Float64() > 0 {
@@ -300,7 +304,7 @@ func makeOddJobsAction(rng *random.RNG) orders.ActionFunc {
 		if c.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "not enough time left"}
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, oddJobsCheck); !ok {
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, oddJobsCheck, env.Executor); !ok {
 			return res
 		}
 
@@ -379,7 +383,7 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, forageCheck); !ok {
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, forageCheck, env.Executor); !ok {
 			return res
 		}
 
