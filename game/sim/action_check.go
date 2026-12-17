@@ -103,6 +103,8 @@ var (
 	visitBuildingCheck   = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, Traveling: CheckFalseForAll, EmptyGroup: CheckMustBeFalse}}
 	chatCheck            = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse}}
 	revealKnowledgeCheck = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse}, AllowSameTarget: true}
+	// msim_organizational_actions.Combine_Soldier_Units.
+	combineSoldierUnitsCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse}, SkipFind: true, Positions: CompareSame, Groups: CompareSame, Owners: CompareSame}
 	// msim_organizational_actions_transfer.Transfer_Item, Destroy_Item and
 	// Transfer_Soldier_Unit.
 	transferItemCheck    = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Dead: CheckMustBeFalse, Traveling: CheckFalseForAll, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse, Traveling: CheckFalseForAll}, MinAbleness: 0.1}
@@ -127,6 +129,12 @@ var (
 	escapeCheck      = ActionCheck{Acting: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
 	freeCheck        = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
 	rescueCheck      = ActionCheck{Acting: mostRestrictive, Target: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	// msim_combat.Attack, for ATK and AMBU. Legacy's Ambush was a stub that
+	// gave a system error; the port runs AMBU as an attack, so it checks as one.
+	attackCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	// msim_combat.Plunder_Player_Order. A position plunders only its own
+	// holdings, as the rules table's PLND targets say.
+	plunderCheck = ActionCheck{Acting: mostRestrictive, Positions: CompareSame}
 	// Strip_Prisoner, for STRP.
 	stripPrisonerCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckTrueForAll, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}, SkipFind: true}
 	// Kidnap, Capture and Arrest, by order code.

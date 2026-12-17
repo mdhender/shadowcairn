@@ -73,9 +73,9 @@ func TestMilitaryUnitsAndBattle(t *testing.T) {
 
 func TestMilitaryOrdersReportDatabaseErrors(t *testing.T) {
 	summary := runScheduledOrders(t, `
-		INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded, daily_pay, payments_made, time_left)
-		VALUES (10, 88501, 93003, 1, 30, 1.0, 1.0, 1.0, 1.0, 0, 1.0),
-		       (10, 88502, 93003, 1, 10, 1.0, 1.0, 1.0, 1.0, 0, 1.0);
+		INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded, daily_pay, payments_made, time_left, owning_character_id)
+		VALUES (10, 88501, 93003, 1, 30, 1.0, 1.0, 1.0, 1.0, 0, 1.0, 93012),
+		       (10, 88502, 93003, 1, 10, 1.0, 1.0, 1.0, 1.0, 0, 1.0, 93012);
 		CREATE TRIGGER keep_units BEFORE DELETE ON soldier_units
 		BEGIN SELECT RAISE(ABORT, 'soldier units are permanent'); END;
 	`, `COSO(172,0,0,"u#88501","u#88502")`)

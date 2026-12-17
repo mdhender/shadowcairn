@@ -268,6 +268,9 @@ func ActionCombineSoldierUnits(ctx context.Context, env *orders.ExecEnv, args []
 	if dstID <= 0 || srcID <= 0 || dstID == srcID || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.SoldierUnit), ExecutorID: dstID, Message: "invalid COSO units"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.SoldierUnit, ID: dstID}, objects.Object{Type: objects.SoldierUnit, ID: srcID}, combineSoldierUnitsCheck, env.Executor); !ok {
+		return res
+	}
 	dst, err1 := LoadSoldierUnit(ctx, db, gameID, dstID)
 	src, err2 := LoadSoldierUnit(ctx, db, gameID, srcID)
 	for _, err := range []error{err1, err2} {

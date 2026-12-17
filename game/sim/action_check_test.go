@@ -118,6 +118,40 @@ func TestActionsCheckExecutorStatus(t *testing.T) {
 			name:  "a companion in the same group is found",
 			order: `CHAT(172,0,0,"c#93012","c#93013",0.25)`,
 		},
+		{
+			name:    "an empty group cannot attack",
+			setup:   `UPDATE characters SET group_id = 0, soul_in_group_id = 0 WHERE game_id = 10 AND id IN (93012, 93013, 93014);`,
+			order:   `ATK(172,0,0,"g#93003","c#93013")`,
+			refusal: "acting group is empty",
+		},
+		{
+			name:    "no attacking a dead character",
+			setup:   `UPDATE characters SET current_health = 0 WHERE game_id = 10 AND id = 93013;`,
+			order:   `ATK(172,0,0,"c#93012","c#93013")`,
+			refusal: "the character is dead",
+		},
+		// Plunder_Player_Order passes gci_CHECK_SAME_GAME_POSITION: the rules
+		// table says PLND targets the player's own holdings.
+		{
+			name:    "no plundering another player's character",
+			setup:   `UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0 WHERE game_id = 10 AND id = 93014;`,
+			order:   `PLND(172,0,0,"c#93012","c#93014",1)`,
+			refusal: "acting and target are not of the same player",
+		},
+		// Combine_Soldier_Units passes gci_CHECK_SAME_OWNER.
+		{
+			name: "no combining soldier units of different owners",
+			setup: `INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded, daily_pay, payments_made, time_left, owning_character_id)
+				VALUES (10, 88501, 93003, 1, 30, 1, 1, 1, 1, 0, 1, 93012), (10, 88502, 93003, 1, 10, 1, 1, 1, 1, 0, 1, 93013);`,
+			order:   `COSO(172,0,0,"u#88501","u#88502")`,
+			refusal: "acting and target are not of the same owner",
+		},
+		{
+			name: "soldier units of one owner combine",
+			setup: `INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded, daily_pay, payments_made, time_left, owning_character_id)
+				VALUES (10, 88501, 93003, 1, 30, 1, 1, 1, 1, 0, 1, 93012), (10, 88502, 93003, 1, 10, 1, 1, 1, 1, 0, 1, 93012);`,
+			order: `COSO(172,0,0,"u#88501","u#88502")`,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res := runScheduledOrders(t, rested+tc.setup, tc.order).Results[99600]

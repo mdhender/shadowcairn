@@ -113,6 +113,9 @@ func makeAttackAction(isAmbush bool, rng *random.RNG) orders.ActionFunc {
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: attType, ExecutorID: attID, Message: "not enough time left"}
 		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(attType), ID: attID}, objects.Object{Type: objects.Type(defType), ID: defID}, attackCheck, env.Executor); !ok {
+			return res
+		}
 
 		// Resolve lead combatants for character or group engagements.
 		attCharID := attID
@@ -201,10 +204,12 @@ func makeRaidAction(code string, rng *random.RNG) orders.ActionFunc {
 		if raiderID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: raiderType, ExecutorID: raiderID, Message: "invalid raider or target"}
 		}
-		if code == "STRP" {
-			if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(raiderType), ID: raiderID}, objects.Object{Type: objects.Type(targetType), ID: targetID}, stripPrisonerCheck, env.Executor); !ok {
-				return res
-			}
+		check := stripPrisonerCheck
+		if code == "PLND" {
+			check = plunderCheck
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(raiderType), ID: raiderID}, objects.Object{Type: objects.Type(targetType), ID: targetID}, check, env.Executor); !ok {
+			return res
 		}
 		avail, err := GetGOBTimeLeft(ctx, db, gameID, raiderType, raiderID)
 		if err != nil {
