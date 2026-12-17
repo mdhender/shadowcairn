@@ -47,28 +47,40 @@ Its results still differ from legacy for reasons that are not port bugs:
 ## Baseline
 
 Day 141 examines 514 orders, executes 498 and skips 16 on their condition, with no unported actions and no simulation log errors.
-258 orders end with their legacy status and 123 revoked orders stay unrun.
-The other 254 differ:
+257 orders end with their legacy status and 123 revoked orders stay unrun.
+The other 255 differ:
 
 | Difference | Orders |
 | --- | ---: |
-| Legacy ran the order; the port ends in a user or system error | 85 |
-| Legacy ended in a user error or revoked it; the port runs the order | 93 |
-| Both ran it, with a different degree of success | 62 |
+| Legacy ran the order; the port ends in a user or system error | 97 |
+| Legacy ended in a user error or revoked it; the port runs the order | 89 |
+| Both ran it, with a different degree of success | 55 |
 | The port revokes the order before it runs | 13 |
 | The port leaves the order pending | 1 |
 
-The port gives 194 user and system errors, none of them "not enough time".
-80 come from the port of legacy's `Ensure_Correct_Action_Parameters`, which every ported action whose legacy routine called it now runs.
-Legacy gave a user error for 35 of those 80 too, and a system error for 3.
-The other 42 are replay artifacts: legacy ran those orders weeks before day 141, while the replay runs them against the end-of-day-140 state or late in one crowded day.
+The port gives 210 user and system errors, none of them "not enough time".
+96 come from the port of legacy's `Ensure_Correct_Action_Parameters`, which every ported action whose legacy routine called it now runs.
+27 of those 96 refuse the place the executor acts from, as legacy's location-type test does.
+Legacy gave a user error for 39 of the 96 too, and a system error for 3.
+The other 54 are replay artifacts: legacy ran those orders weeks before day 141, while the replay runs them against the end-of-day-140 state or late in one crowded day.
 
 - Group 90000's characters and characters 93016 and 93017 are dead on day 141, and groups 91843 and 93009 are empty.
 - Character "nork" is too weak on day 141 for `SEDC`'s minimum ableness of 0.4; legacy ran the order on day 47.
 - Stobie_Rangers' characters run out of freshness during the day.
   The replay gives each order fresh time ([#102](https://github.com/mdhender/shadowcairn/issues/102)) but not fresh characters, so after dozens of orders they are too exhausted to be able enough for `FOR`.
-- 13 orders do not find their target.
-  For example, group 92172's orders from legacy days 2 to 5 take it out of habitation 90009 before its day-38 attack on a character there runs.
+- 18 orders run from a place where legacy did not run them.
+  Their executors stand on open land where the order needs a town, or in a town, den, cave or dungeon where it needs open land.
+  Character 92297's odd jobs on days 131 and 136 come before it founded its group on day 136, so the replay finds it in a group, where odd jobs are refused.
+- 12 orders that legacy ran do not find their target:
+  - 8 come from the starting state, since actors and targets begin where they were after day 140.
+    Wurog's 617, 634, 646, 647 and 899 come from after he left group 92172 and Bikk Grot Stratt on day 47.
+    665 looks for 'Hawk' Wilkens, who is outside Nywhoghwic.
+    898 looks for a morg that was near Bikk Grot Stratt on day 37 and is at 22/16 after day 140.
+    1149 looks for the Stobie_Rangers, who are at 26/12, not near Porta Occidentis.
+  - 4 are likely artifacts: 568, 619, 644 and 645 fail because the port runs group 92172's `EXIH`, `FOR` and `MOV` (127–129), which take it out of habitation 90009.
+    Legacy refused those three on day 2 without a report, probably because the group was empty then (nork joined on day 42).
+    Position 2 has no turn archive to confirm this.
+    568's target, Dlurkra, is in building 36107, which has no location in the 2004 data.
 
 Most of the other errors reject an executor or target, or, for `CHAT`, find no one to talk to.
 
