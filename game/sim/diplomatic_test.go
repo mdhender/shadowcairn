@@ -103,11 +103,12 @@ func TestDiplomaticAndLanguageActions(t *testing.T) {
 
 func TestDiplomaticOrdersReportDatabaseErrors(t *testing.T) {
 	summary := runScheduledOrders(t, `
-		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id IN (93012, 93013);
+		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id IN (93012, 93013, 93016);
+		UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0 WHERE game_id = 10 AND id = 93016;
 		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
 		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
 	`,
-		`BFR(172,0,0,"c#93012","c#93013",0.5)`,
+		`BFR(172,0,0,"c#93012","c#93016",0.5)`,
 		`DISM(172,0,0,"c#93012","c#93013")`,
 		`BFR(172,0,0,"c#93012","c#999999",0.5)`,
 	)
@@ -116,7 +117,7 @@ func TestDiplomaticOrdersReportDatabaseErrors(t *testing.T) {
 			t.Errorf("order %d result = %+v, want StatusSystemError mentioning the trigger", id, res)
 		}
 	}
-	if res := summary.Results[99602]; res.Status != orders.StatusUnsuccessful || res.Message != "target unavailable" {
-		t.Errorf("BFR on a missing target = %+v, want StatusUnsuccessful \"target unavailable\"", res)
+	if res := summary.Results[99602]; res.Status != orders.StatusUserError || res.Message != "target does not exist" {
+		t.Errorf("BFR on a missing target = %+v, want StatusUserError \"target does not exist\"", res)
 	}
 }

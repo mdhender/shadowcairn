@@ -2,6 +2,8 @@ package sim
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"app/game/objects"
@@ -39,7 +41,19 @@ type ActionCheck struct {
 	MinAbleness    float64
 	// AllowSameTarget is legacy's b_acting_and_target_must_differ = False.
 	AllowSameTarget bool
+	// The comparisons of acting and target (v_compare_*).
+	Types, Positions, Owners, Groups Compare
 }
+
+// Compare is a comparison of mstd_character_actions_check (gci_CHECK_SAME_*,
+// gci_CHECK_DIFFERENT_*).
+type Compare int
+
+const (
+	CompareIrrelevant Compare = 0
+	CompareSame       Compare = 1
+	CompareDifferent  Compare = 2
+)
 
 // The parameters each legacy action passes to Ensure_Correct_Action_Parameters.
 var (
@@ -102,6 +116,34 @@ var (
 	chartCheck = ActionCheck{Acting: mostRestrictive}
 	// morg_gamemaster.Special_Action.
 	specialActionCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
+
+	// msim_character_actions_criminal.
+	stealCheck       = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent}
+	spyCheck         = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent}
+	assassinateCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent}
+	escapeCheck      = ActionCheck{Acting: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
+	freeCheck        = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
+	rescueCheck      = ActionCheck{Acting: mostRestrictive, Target: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	// Strip_Prisoner, for STRP.
+	stripPrisonerCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckTrueForAll, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
+	// Kidnap, Capture and Arrest, by order code.
+	captureChecks = map[string]ActionCheck{
+		"KIDN": {Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent},
+		"CAPT": {Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent},
+		"ARR":  {Acting: mostRestrictive, Target: StatusCheck{Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent},
+	}
+
+	// msim_character_actions_diplomatic.
+	hireCheck    = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	dismissCheck = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}}
+	// Befriend, Convince, Bribe, Threaten and Seduce, by order code.
+	diplomaticChecks = map[string]ActionCheck{
+		"BFR":  {Acting: StatusCheck{Dead: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent},
+		"CONV": {Acting: StatusCheck{Dead: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent},
+		"BRB":  {Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}, Target: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent},
+		"THRT": {Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent},
+		"SEDC": {Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse}, Target: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse}, MinAge: 15, MinAbleness: 0.4},
+	}
 )
 
 // mostRestrictive is legacy's Most_Restrictive_Check_Parameter.
@@ -110,13 +152,13 @@ var mostRestrictive = StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: Ch
 // checkActionParameters implements
 // mstd_character_actions_check.Ensure_Correct_Action_Parameters after its
 // type checks: acting and target must differ, groups must (not) be empty,
-// characters and groups must be old and able enough, and they must meet each
-// status condition. Callers check the object types, the executor's position
+// characters and groups must be old and able enough, they must meet each
+// status condition, and acting and target must compare as asked. Callers check the object types, the executor's position
 // and its time first. ok is false with the user or system error to return
 // when a condition fails or cannot be read.
 //
-// SIMPLIFIED: the type, position, owner and group comparisons and the
-// Find_Main step that moves the actor to its target are not ported yet.
+// SIMPLIFIED: the Find_Main step that moves the actor to its target is not
+// ported yet.
 func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, target objects.Object, ac ActionCheck) (orders.ActionResult, bool) {
 	fail := func(msg string) (orders.ActionResult, bool) {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(acting.Type), ExecutorID: acting.ID, Message: msg}, false
@@ -188,7 +230,147 @@ func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, tar
 			return fail(msg)
 		}
 	}
+	msg, err := compareActingAndTarget(ctx, db, gameID, acting, target, ac)
+	if err != nil {
+		return broken(err)
+	}
+	if msg != "" {
+		return fail(msg)
+	}
 	return orders.ActionResult{}, true
+}
+
+// compareActingAndTarget implements Check_Game_Object_Types, Check_Position,
+// Check_Owner and Check_Groups, in that order.
+func compareActingAndTarget(ctx context.Context, db DB, gameID int64, acting, target objects.Object, ac ActionCheck) (string, error) {
+	// Check_Groups compares characters and groups only.
+	bothInGroups := isCharacterOrGroup(acting) && isCharacterOrGroup(target)
+	for _, cmp := range []struct {
+		c       Compare
+		applies bool
+		what    string
+		same    func() (bool, error)
+	}{
+		{ac.Types, true, "of the same type", func() (bool, error) { return acting.Type == target.Type, nil }},
+		{ac.Positions, true, "of the same player", func() (bool, error) { return samePosition(ctx, db, gameID, acting, target) }},
+		{ac.Owners, true, "of the same owner", func() (bool, error) { return sameOwner(ctx, db, gameID, acting, target) }},
+		{ac.Groups, bothInGroups, "in the same group", func() (bool, error) { return sameTopGroup(ctx, db, gameID, acting, target) }},
+	} {
+		if cmp.c == CompareIrrelevant || !cmp.applies {
+			continue
+		}
+		same, err := cmp.same()
+		if err != nil {
+			return "", err
+		}
+		if cmp.c == CompareSame && !same {
+			return "acting and target are not " + cmp.what, nil
+		}
+		if cmp.c == CompareDifferent && same {
+			return "acting and target are " + cmp.what, nil
+		}
+	}
+	return "", nil
+}
+
+func isCharacterOrGroup(obj objects.Object) bool {
+	return obj.Type == objects.Character || obj.Type == objects.Group
+}
+
+// samePosition implements mstd_game_object.Belongs_to_Same_Game_Position: the
+// same object, or two objects of one player position.
+func samePosition(ctx context.Context, db DB, gameID int64, a, b objects.Object) (bool, error) {
+	if a == b {
+		return true, nil
+	}
+	r, err := objects.LoadResolver(ctx, db, gameID)
+	if err != nil {
+		return false, err
+	}
+	pa, err := r.PositionOf(ctx, a)
+	if err != nil {
+		return false, err
+	}
+	pb, err := r.PositionOf(ctx, b)
+	return pa != 0 && pa == pb, err
+}
+
+// sameOwner implements mstd_game_object.Has_Same_Owner. Like Is_Same_GObject,
+// it counts two ownerless objects as having the same owner.
+//
+// SIMPLIFIED: ownerOf follows Owner_Of for characters, groups and soldier
+// units, the only types a wired action compares owners of.
+func sameOwner(ctx context.Context, db DB, gameID int64, a, b objects.Object) (bool, error) {
+	oa, err := ownerOf(ctx, db, gameID, a)
+	if err != nil {
+		return false, err
+	}
+	ob, err := ownerOf(ctx, db, gameID, b)
+	return oa == ob, err
+}
+
+// ownerOf returns the ID of the character owning a character (its controlling
+// character), a group (its leader) or a soldier unit, or 0.
+func ownerOf(ctx context.Context, db DB, gameID int64, obj objects.Object) (int64, error) {
+	query := map[objects.Type]string{
+		objects.Character:   `SELECT COALESCE(controlling_character_id, 0) FROM characters WHERE game_id = ? AND id = ?`,
+		objects.Group:       `SELECT COALESCE(leading_character_id, 0) FROM groups WHERE game_id = ? AND id = ?`,
+		objects.SoldierUnit: `SELECT COALESCE(owning_character_id, 0) FROM soldier_units WHERE game_id = ? AND id = ?`,
+	}[obj.Type]
+	if query == "" {
+		return 0, nil
+	}
+	var id int64
+	err := db.QueryRowContext(ctx, query, gameID, obj.ID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
+}
+
+// sameTopGroup implements mstd_character.Belongs_To_Same_Parent_Group: both
+// objects are in the same outermost group.
+//
+// INTENT: legacy passes both ids to Parent_Group_Of as character ids, so a
+// group acting in Kidnap, Capture or Arrest was looked up as the character
+// with its id. The check compares the groups the actors are in, so a group
+// starts from itself here.
+func sameTopGroup(ctx context.Context, db DB, gameID int64, a, b objects.Object) (bool, error) {
+	ga, err := topGroupOf(ctx, db, gameID, a)
+	if err != nil {
+		return false, err
+	}
+	gb, err := topGroupOf(ctx, db, gameID, b)
+	return ga != 0 && ga == gb, err
+}
+
+// topGroupOf implements mstd_game_object.Parent_Group_Of: the outermost group
+// around a character (where its soul is, when separated) or a group, or 0.
+func topGroupOf(ctx context.Context, db DB, gameID int64, obj objects.Object) (int64, error) {
+	var group int64
+	switch obj.Type {
+	case objects.Character:
+		err := db.QueryRowContext(ctx, `
+			SELECT CASE WHEN COALESCE(separated_soul, 0) <> 0 THEN COALESCE(soul_in_group_id, 0) ELSE COALESCE(group_id, 0) END
+			FROM characters WHERE game_id = ? AND id = ?`, gameID, obj.ID).Scan(&group)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return 0, err
+		}
+	case objects.Group:
+		group = obj.ID
+	}
+	for seen := 0; group > 0 && seen < 100; seen++ {
+		var parent int64
+		err := db.QueryRowContext(ctx, `SELECT COALESCE(parent_group_id, 0) FROM groups WHERE game_id = ? AND id = ?`, gameID, group).Scan(&parent)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && parent <= 0) {
+			return group, nil
+		}
+		if err != nil {
+			return 0, err
+		}
+		group = parent
+	}
+	return group, nil
 }
 
 // anyCharacterReaches implements Have_Minimum_Age and Have_Minimum_Ableness:

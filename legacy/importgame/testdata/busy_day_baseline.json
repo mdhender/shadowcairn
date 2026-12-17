@@ -64,7 +64,6 @@
     "order FOR: legacy unsuccessful, port left it revoked unrun": 8,
     "order FOR: legacy unsuccessful, port user error 0": 5,
     "order FOR: legacy user error, port successful": 2,
-    "order FREE: legacy user error, port successful": 1,
     "order HIRE: legacy unsuccessful, port user error 0": 5,
     "order HIRE: legacy user error, port unsuccessful": 3,
     "order JOGR: legacy successful, port user error 0": 5,
@@ -98,7 +97,7 @@
     "order QUQU: legacy user error, port successful": 1,
     "order REOR: legacy user error, port successful": 2,
     "order REST: legacy successful, port user error 0": 2,
-    "order SEDC: legacy successful, port user error 1": 1,
+    "order SEDC: legacy successful, port user error 0": 1,
     "order SELL: legacy user error, port unsuccessful": 1,
     "order SEND: legacy successful, port user error 0": 2,
     "order SEND: legacy unsuccessful, port successful": 1,
@@ -124,7 +123,7 @@
     "order VTAV: legacy user error, port successful": 3
   },
   "observations": {
-    "orders matching their legacy status": 238,
+    "orders matching their legacy status": 239,
     "orders revoked in legacy and not run": 123,
     "reports of type 10 on legacy day 140": 35,
     "reports of type 11 on legacy day 140": 1,

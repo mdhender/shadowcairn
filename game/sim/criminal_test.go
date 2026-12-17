@@ -23,10 +23,12 @@ func TestCriminalAndCustodyActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Give target #93016 low stats and some shillings.
+	// Give target #93016 low stats and some shillings, and make it another
+	// player's character: legacy refuses crimes against the player's own.
 	_, err = db.ExecContext(ctx, `
-		UPDATE characters SET agility = 1.0, strength = 1.0, perception = 1.0, constitution = 1.0, current_health = 1.0
-		WHERE game_id = 10 AND id = 93016
+		UPDATE characters SET agility = 1.0, strength = 1.0, perception = 1.0, constitution = 1.0, current_health = 1.0,
+		    controlling_character_id = 0, ordering_game_position = 0
+		WHERE game_id = 10 AND id IN (93016, 93017)
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -44,7 +46,7 @@ func TestCriminalAndCustodyActions(t *testing.T) {
 		(10, 99702, 5, 'SPY',  0, 0, 172, 0, 0, 0, '', 'SPY(172,0,0,"c#93013","c#93016",0.5)', 0, 3, 0, 0, 0, 0),
 		(10, 99703, 5, 'CAPT', 0, 0, 172, 0, 0, 0, '', 'CAPT(172,0,0,"c#93013","c#93016")', 0, 3, 0, 0, 0, 0),
 		(10, 99704, 5, 'FREE', 0, 0, 172, 0, 0, 0, '', 'FREE(172,0,0,"c#93013","c#93016")', 0, 3, 0, 0, 0, 0),
-		(10, 99705, 5, 'ASS',  0, 0, 172, 0, 0, 0, '', 'ASS(172,0,0,"c#93013","c#93016")', 0, 3, 0, 0, 0, 0)
+		(10, 99705, 5, 'ASS',  0, 0, 172, 0, 0, 0, '', 'ASS(172,0,0,"c#93013","c#93017")', 0, 3, 0, 0, 0, 0)
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -74,14 +76,21 @@ func TestCriminalAndCustodyActions(t *testing.T) {
 	if target.Imprisoned {
 		t.Error("expected target to be freed after FREE")
 	}
-	if target.CurrentHealth >= 1.0 {
-		t.Errorf("target health after ASS = %v, expected < 1.0", target.CurrentHealth)
+	// The capture leaves #93016 under its captor's control, so the
+	// assassination targets #93017 instead.
+	victim, err := LoadCharacterState(ctx, db, 10, 93017)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if victim.CurrentHealth >= 1.0 {
+		t.Errorf("victim health after ASS = %v, expected < 1.0", victim.CurrentHealth)
 	}
 }
 
 func TestCriminalOrdersReportDatabaseErrors(t *testing.T) {
 	summary := runScheduledOrders(t, `
 		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
+		UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0 WHERE game_id = 10 AND id = 93016;
 		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
 		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
 	`, `STEL(172,0,0,"c#93012","c#93016",0.5)`)
@@ -91,6 +100,7 @@ func TestCriminalOrdersReportDatabaseErrors(t *testing.T) {
 
 	frozen := runScheduledOrders(t, `
 		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
+		UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0 WHERE game_id = 10 AND id = 93016;
 		CREATE TRIGGER fail_time BEFORE UPDATE OF time_left ON characters
 		BEGIN SELECT RAISE(ABORT, 'time is frozen'); END;
 	`, `ASS(172,0,0,"c#93012","c#93016")`)
@@ -101,7 +111,7 @@ func TestCriminalOrdersReportDatabaseErrors(t *testing.T) {
 	missing := runScheduledOrders(t, `
 		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
 	`, `ASS(172,0,0,"c#93012","c#999999")`)
-	if res := missing.Results[99600]; res.Status != orders.StatusUnsuccessful || res.Message != "target unavailable" {
-		t.Errorf("ASS of a missing target = %+v, want StatusUnsuccessful \"target unavailable\"", res)
+	if res := missing.Results[99600]; res.Status != orders.StatusUserError || res.Message != "target does not exist" {
+		t.Errorf("ASS of a missing target = %+v, want StatusUserError \"target does not exist\"", res)
 	}
 }

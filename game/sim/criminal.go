@@ -35,6 +35,9 @@ func makeStealAction(rng *random.RNG) orders.ActionFunc {
 		if thiefID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: thiefID, Message: "invalid thief or target"}
 		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: thiefID}, objects.Object{Type: objects.Type(targetType), ID: targetID}, stealCheck); !ok {
+			return res
+		}
 		thief, err := LoadCharacterState(ctx, db, gameID, thiefID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -126,13 +129,16 @@ func makeSpyAction(rng *random.RNG) orders.ActionFunc {
 		gameID := env.Executor.GameID
 
 		_, spyID := parseObjectArg(args[idx], int(objects.Character))
-		_, targetID := parseObjectArg(args[idx+1], int(objects.Character))
+		targetType, targetID := parseObjectArg(args[idx+1], int(objects.Character))
 		ownerPos, err := gobPositionID(ctx, db, gameID, int(objects.Character), spyID)
 		if err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		if spyID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: spyID, Message: "invalid spy or target"}
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: spyID}, objects.Object{Type: objects.Type(targetType), ID: targetID}, spyCheck); !ok {
+			return res
 		}
 		spy, err := LoadCharacterState(ctx, db, gameID, spyID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -184,6 +190,9 @@ func makeAssassinateAction(rng *random.RNG) orders.ActionFunc {
 		}
 		if assassinID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: assassinID, Message: "invalid assassin or target"}
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: assassinID}, objects.Object{Type: objects.Character, ID: targetID}, assassinateCheck); !ok {
+			return res
 		}
 		assassin, err := LoadCharacterState(ctx, db, gameID, assassinID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -241,6 +250,9 @@ func makeCaptureAction(code string, rng *random.RNG) orders.ActionFunc {
 		if captorID <= 0 || targetID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: captorID, Message: "invalid captor or target"}
 		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: captorID}, objects.Object{Type: objects.Character, ID: targetID}, captureChecks[code]); !ok {
+			return res
+		}
 		captor, err := LoadCharacterState(ctx, db, gameID, captorID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -294,6 +306,9 @@ func makeEscapeAction(rng *random.RNG) orders.ActionFunc {
 		if charID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid character"}
 		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, escapeCheck); !ok {
+			return res
+		}
 		c, err := LoadCharacterState(ctx, db, gameID, charID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
@@ -339,6 +354,9 @@ func ActionFree(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if libID <= 0 || prisID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: libID, Message: "invalid liberator or prisoner"}
 	}
+	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: libID}, objects.Object{Type: objects.Character, ID: prisID}, freeCheck); !ok {
+		return res
+	}
 	if _, err := db.ExecContext(ctx, `UPDATE characters SET imprisoned = 0, enslaved = 0 WHERE game_id = ? AND id = ?`, gameID, prisID); err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
@@ -363,6 +381,9 @@ func makeRescueAction(rng *random.RNG) orders.ActionFunc {
 		}
 		if rescuerID <= 0 || prisID <= 0 || ownerPos != env.PositionID {
 			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: rescuerID, Message: "invalid rescuer or prisoner"}
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: rescuerID}, objects.Object{Type: objects.Character, ID: prisID}, rescueCheck); !ok {
+			return res
 		}
 		rescuer, err := LoadCharacterState(ctx, db, gameID, rescuerID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {

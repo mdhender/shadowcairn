@@ -65,6 +65,24 @@ func TestActionsCheckExecutorStatus(t *testing.T) {
 			order:   `CHAT(172,0,0,"c#93012","c#93013",0.25)`,
 			refusal: "the character is dead",
 		},
+		// Befriend passes gci_CHECK_DIFFERENT_GAME_POSITION and
+		// gci_CHECK_DIFFERENT_GROUP.
+		{
+			name:    "no befriending the player's own character",
+			order:   `BFR(172,0,0,"c#93012","c#93013",0.5)`,
+			refusal: "acting and target are of the same player",
+		},
+		{
+			name:    "no befriending a stranger in the actor's own group",
+			setup:   `UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0 WHERE game_id = 10 AND id = 93014;`,
+			order:   `BFR(172,0,0,"c#93012","c#93014",0.5)`,
+			refusal: "acting and target are in the same group",
+		},
+		{
+			name:  "befriending a stranger outside the group passes the check",
+			setup: `UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0, current_health = 1 WHERE game_id = 10 AND id = 93016;`,
+			order: `BFR(172,0,0,"c#93012","c#93016",0.5)`,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res := runScheduledOrders(t, rested+tc.setup, tc.order).Results[99600]
