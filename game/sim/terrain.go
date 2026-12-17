@@ -267,29 +267,3 @@ func (a AreaInfo) HasFord(dir int) bool {
 func (a AreaInfo) HasRiverEdge(dir int) bool {
 	return random.BitCheck(a.RiverStructureByte(), dir-1)
 }
-
-// StepTimeCost returns the travel time in days to step from area `from` into
-// adjacent area `to` along direction `dir` (1-8).
-func StepTimeCost(from, to AreaInfo, dir int, useRoads bool) float64 {
-	// Base cost: ~0.5 day per orthogonal area on flat grassland (movement_cost = 0).
-	base := 0.5
-	if dir == DirNorthEast || dir == DirSouthEast || dir == DirSouthWest || dir == DirNorthWest {
-		base *= random.RootOf2
-	}
-	// terrain_types.movement_cost is negative for harder terrain (e.g. -2 forest, -6 mountains).
-	terrainPenalty := 1.0 + math.Max(0, float64(-to.MovementCost))*0.15
-	cost := base * terrainPenalty
-
-	// Road bonus if both areas connect by road along this edge.
-	opp := OppositeDirection(dir)
-	if useRoads && (from.HasRoad(dir) || to.HasRoad(opp)) {
-		cost *= 0.7
-	}
-
-	// River crossing penalty when crossing a river edge without a ford or road.
-	if (from.HasRiverEdge(dir) || to.HasRiverEdge(opp)) && !from.HasFord(dir) && !to.HasFord(opp) && !(useRoads && (from.HasRoad(dir) || to.HasRoad(opp))) {
-		cost += 0.25
-	}
-
-	return cost
-}
