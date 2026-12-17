@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"app/game/objects"
+	"app/game/random"
 )
 
 // Carian (93012) has scouting 2, spying 1.5, adventuring 3 and perception 1,
@@ -71,6 +72,91 @@ func TestSearchingSkill(t *testing.T) {
 			skill, err := searchingSkill(ctx, db, 10, tc.searchers, tc.target, sit)
 			if err != nil || math.Abs(skill-tc.skill) > 1e-9 {
 				t.Errorf("searchingSkill = %v (err=%v), want %v", skill, err, tc.skill)
+			}
+		})
+	}
+}
+
+// The expected levels follow msim_find.Hiddeness_Of, Hiddeness_Of_GOL and
+// Get_Challenge_level. A chaos level below -1 makes Random_Roll return 0.5,
+// so a town's minority is exactly 1% of its inhabitants; the other draws
+// cannot change these results.
+func TestHiddenness(t *testing.T) {
+	// Carian (93012) and Gwynna (93013) form group 93003 in Perditia
+	// (4686 inhabitants, all of race 1), with Carian leading, once 93014
+	// leaves it. Group stealth
+	// 1; Carian has stealth 2 and tactics 1, Gwynna stealth 1. A hundred
+	// soldiers of race 5, without stealth, join them unequipped.
+	const party = `
+		UPDATE groups SET applying_stealth = 1 WHERE game_id = 10 AND id = 93003;
+		UPDATE characters SET group_id = 0, soul_in_group_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 93014;
+		DELETE FROM character_x_items WHERE game_id = 10 AND character_id IN (93012, 93013);
+		INSERT OR REPLACE INTO character_x_skills (game_id, character_id, skill_id, experience_points, effective_skill_level, momentarily_forgotten)
+		VALUES (10, 93012, 42, 0, 2.0, 0), (10, 93012, 43, 0, 1.0, 0), (10, 93013, 42, 0, 1.0, 0);
+		INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded, equipped, prisoners)
+		VALUES (10, 99901, 93003, 13, 100, 1, 1, 1, 0, 0);`
+	// Members hide at 0.5 × stealth × skill in a habitation: 1, 0.5 and 0.
+	// 102 persons, led with tactics 1; 102 exceed the minority of 46.86;
+	// the soldiers' race does not live there and counts as half monsters.
+	group := (1.5/102 + 1) * 0.5 / math.Pow(102, 1.0/6) / math.Sqrt(102/46.86) * (1 - 0.5*50/102)
+
+	for _, tc := range []struct {
+		name, setup string
+		level       func(context.Context, DB, *random.RNG) (float64, error)
+		want        float64
+	}{
+		{
+			// Alone on terrain with hide factor 1.5, traveling incognito
+			// with stealth and adventuring 1: 0.75×1×1 + 0.25×1. Three items
+			// of bulk 1666.6666 against size 2.8.
+			name: "a character in the countryside",
+			setup: `UPDATE characters SET applying_stealth = 1, traveling_incognito = 1 WHERE game_id = 10 AND id = 93015;
+				DELETE FROM character_x_items WHERE game_id = 10 AND character_id = 93015;
+				INSERT INTO character_x_items (game_id, character_id, item_id, amount, fraction, item_condition) VALUES (10, 93015, 3, 3, 0, 1);`,
+			level: func(ctx context.Context, db DB, rng *random.RNG) (float64, error) {
+				return hiddennessOf(ctx, db, 10, rng, objects.New(objects.Character, 93015))
+			},
+			want: 1.0*1.5 - 3*1.6666666/math.Pow(2.8*0.6, 3),
+		},
+		{
+			name:  "a group in a town",
+			setup: party,
+			level: func(ctx context.Context, db DB, rng *random.RNG) (float64, error) {
+				return hiddennessOf(ctx, db, 10, rng, objects.New(objects.Group, 93003))
+			},
+			want: group,
+		},
+		{
+			// A stranger in Perditia seeks Carian: Carian alone hides at
+			// (1+1)×0.5 = 1, more than his group, so the group adds nothing.
+			name: "the challenge of finding a group member",
+			setup: party + `INSERT INTO characters (game_id, id, race_id, habitation_id) VALUES (10, 99902, 1, 90002);
+				UPDATE habitations SET hiddeness = 4 WHERE game_id = 10 AND id = 90002;`,
+			level: func(ctx context.Context, db DB, rng *random.RNG) (float64, error) {
+				return challengeLevel(ctx, db, 10, rng, objects.New(objects.Character, 99902), objects.New(objects.Character, 93012), objects.New(objects.Habitation, 90002))
+			},
+			want: 1,
+		},
+		{
+			name:  "an empty group as a cache inside a hidden parent",
+			setup: `INSERT INTO groups (game_id, id, parent_group_id, hiddeness_as_cache) VALUES (10, 99903, 93003, 0.1);` + party,
+			level: func(ctx context.Context, db DB, rng *random.RNG) (float64, error) {
+				return hiddennessOf(ctx, db, 10, rng, objects.New(objects.Group, 99903))
+			},
+			want: group,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db, _ := copyAppDBToTemp(t)
+			ctx := context.Background()
+			if _, err := db.ExecContext(ctx, tc.setup); err != nil {
+				t.Fatal(err)
+			}
+			rng := random.NewSeeded(1)
+			rng.SetChaosLevel(-2)
+			got, err := tc.level(ctx, db, rng)
+			if err != nil || math.Abs(got-tc.want) > 1e-6 {
+				t.Errorf("level = %v (err=%v), want %v", got, err, tc.want)
 			}
 		})
 	}
