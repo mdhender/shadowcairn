@@ -12,6 +12,7 @@ import (
 // group with any dead member, while EXIH refuses one only when all are dead.
 func TestActionsCheckExecutorStatus(t *testing.T) {
 	const rested = `UPDATE characters SET time_left = 1, current_health = 1 WHERE game_id = 10 AND id IN (93012, 93013, 93014);`
+	const outside = `UPDATE characters SET group_id = 0, soul_in_group_id = 0, body_map_id = 10, body_x_coord_id = 22, body_y_coord_id = 17 WHERE game_id = 10 AND id = 93012;`
 	for _, tc := range []struct {
 		name, setup, order string
 		// refusal is the user error the check gives; empty means the order
@@ -42,21 +43,22 @@ func TestActionsCheckExecutorStatus(t *testing.T) {
 			refusal: "acting group is empty",
 		},
 		{
-			name:    "a character traveling with its group cannot enter a building",
+			name:    "a traveling group cannot enter a building",
 			setup:   `UPDATE groups SET currently_moving = 1, speed_selected = 1 WHERE game_id = 10 AND id = 93003;`,
-			order:   `ENTB(172,0,0,"c#93012","b#6")`,
-			refusal: "the character is traveling",
+			order:   `ENTB(172,0,0,"g#93003","b#6")`,
+			refusal: "of the group's members is traveling",
 		},
 		// cd_FORAGE_MINIMUM_AGE is 10 years for a race that matures at 15.
+		// Foraging needs the countryside, so the forager stands beside Hawk.
 		{
 			name:    "a forager under the minimum age is refused",
-			setup:   `UPDATE characters SET age = 9.5 WHERE game_id = 10 AND id = 93012;`,
+			setup:   outside + `UPDATE characters SET age = 9.5 WHERE game_id = 10 AND id = 93012;`,
 			order:   `FOR(172,0,0,"c#93012",0.5)`,
 			refusal: "acting is not old enough",
 		},
 		{
 			name:  "a forager over the minimum age may forage",
-			setup: `UPDATE characters SET age = 10.5 WHERE game_id = 10 AND id = 93012;`,
+			setup: outside + `UPDATE characters SET age = 10.5 WHERE game_id = 10 AND id = 93012;`,
 			order: `FOR(172,0,0,"c#93012",0.5)`,
 		},
 		{
@@ -116,6 +118,48 @@ func TestActionsCheckExecutorStatus(t *testing.T) {
 			name:  "a group outside a town may enter it",
 			setup: `UPDATE groups SET habitation_id = 0, map_id = 10, x_coord_id = 22, y_coord_id = 16 WHERE game_id = 10 AND id = 93003;`,
 			order: `ENTH(172,0,0,"g#93003","h#90002")`,
+		},
+		// Forage needs an area, Sell and Odd_Jobs a habitation, and
+		// Enter_Building an area, habitation or estate. Odd_Jobs stops at a
+		// group, so a character in one works no odd jobs.
+		{
+			name:    "a group cannot forage in a town",
+			order:   `FOR(172,0,0,"g#93003",0.5)`,
+			refusal: "the order cannot be carried out in",
+		},
+		{
+			name:    "no selling outside a town",
+			setup:   outside,
+			order:   `SELL(172,0,0,"c#93012",1,"i#1",0)`,
+			refusal: "the order cannot be carried out in",
+		},
+		{
+			name:    "a character in a group cannot work odd jobs",
+			order:   `ODDJ(172,0,0,"c#93012",0.5,0,0)`,
+			refusal: "being a member of the group",
+		},
+		{
+			name:    "a character in a group cannot enter a building alone",
+			order:   `ENTB(172,0,0,"c#93012","b#6")`,
+			refusal: "being a member of the group",
+		},
+		// Buy allows an area too, where legacy buys food from estates.
+		{
+			name:  "buying in the countryside passes the check",
+			setup: outside,
+			order: `BUY(172,0,0,"c#93012",1,"i#1",0)`,
+		},
+		// INTENT: legacy's Chart passed no location and refused every CHRT;
+		// the charter's own place must be an area.
+		{
+			name:  "a charter in the countryside may chart",
+			setup: outside,
+			order: `CHRT(172,0,0,"c#93012",0.5)`,
+		},
+		{
+			name:    "a group cannot chart from inside a town",
+			order:   `CHRT(172,0,0,"g#93003",0.5)`,
+			refusal: "the order cannot be carried out in",
 		},
 		// Check_Same_Physical_Location: Find_Main must find the target, and
 		// both must then be in the same place. 93016 travels with an

@@ -304,7 +304,12 @@ func makeOddJobsAction(rng *random.RNG) orders.ActionFunc {
 		if c.TimeLeft <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "not enough time left"}
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, oddJobsCheck, env.Executor); !ok {
+		worker := objects.Object{Type: objects.Character, ID: charID}
+		location, err := locationOfUntil(ctx, db, gameID, worker, objects.Habitation, objects.Area, objects.Group, objects.Building, objects.Dungeon)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, worker, objects.Object{}, oddJobsCheck.at(location), env.Executor); !ok {
 			return res
 		}
 
@@ -383,7 +388,12 @@ func makeForageAction(rng *random.RNG) orders.ActionFunc {
 		if avail <= 0 {
 			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 		}
-		if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, forageCheck, env.Executor); !ok {
+		forager := objects.Object{Type: objects.Type(objType), ID: objID}
+		location, err := locationOfUntil(ctx, db, gameID, forager, objects.Habitation, objects.Area, objects.Building, objects.Dungeon)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if res, ok := checkActionParameters(ctx, db, gameID, forager, objects.Object{}, forageCheck.at(location), env.Executor); !ok {
 			return res
 		}
 

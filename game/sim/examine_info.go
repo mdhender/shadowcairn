@@ -41,22 +41,26 @@ func ActionExamineHabitation(ctx context.Context, env *orders.ExecEnv, args []or
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, examineHabitationCheck, env.Executor); !ok {
-		return res
-	}
-
-	m, x, y, habID, _, err := characterEffectiveLocation(ctx, db, c)
-	if err != nil {
-		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-	}
+	examiner := objects.Object{Type: objects.Character, ID: charID}
+	var location objects.Object
 	if len(args) > idx+1 && !args[idx+1].IsNull() {
-		_, argHab := parseObjectArg(args[idx+1], int(objects.Habitation))
-		if argHab > 0 {
-			habID = argHab
+		if _, argHab := parseObjectArg(args[idx+1], int(objects.Habitation)); argHab > 0 {
+			location = objects.New(objects.Habitation, argHab)
 		}
 	}
-	if habID <= 0 {
-		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "no habitation to examine"}
+	if location.IsZero() {
+		if location, err = locationOfUntil(ctx, db, gameID, examiner, objects.Habitation); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, examiner, objects.Object{}, examineHabitationCheck.at(location), env.Executor); !ok {
+		return res
+	}
+	habID := location.ID
+
+	m, x, y, _, _, err := characterEffectiveLocation(ctx, db, c)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
 	hab, err := LoadHabitation(ctx, db, gameID, habID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -106,7 +110,12 @@ func ActionExamineBuilding(ctx context.Context, env *orders.ExecEnv, args []orde
 	if err != nil || c.CurrentHealth <= 0 || c.TimeLeft <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "examiner unavailable"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, examineBuildingCheck, env.Executor); !ok {
+	examiner := objects.Object{Type: objects.Character, ID: charID}
+	location, err := physicalLocationOf(ctx, db, gameID, examiner, false)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, examiner, objects.Object{}, examineBuildingCheck.at(location), env.Executor); !ok {
 		return res
 	}
 

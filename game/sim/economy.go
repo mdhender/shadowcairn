@@ -359,7 +359,22 @@ func ActionBuy(ctx context.Context, env *orders.ExecEnv, args []orders.Value) or
 	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid BUY character"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, buyCheck, env.Executor); !ok {
+	buyer := objects.Object{Type: objects.Character, ID: charID}
+	location, err := physicalLocationOf(ctx, db, gameID, buyer, false)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	// A buyer in a building in a town buys at the town's market.
+	if location.Type == objects.Building {
+		around, err := locationOf(ctx, db, gameID, location)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		if around.Type == objects.Habitation {
+			location = around
+		}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, buyer, objects.Object{}, buyCheck.at(location), env.Executor); !ok {
 		return res
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -369,13 +384,12 @@ func ActionBuy(ctx context.Context, env *orders.ExecEnv, args []orders.Value) or
 	if err != nil || c.CurrentHealth <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "buyer unavailable"}
 	}
-	_, _, _, habID, _, err := characterEffectiveLocation(ctx, db, c)
-	if err != nil {
-		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	// SIMPLIFIED: in an area legacy's Buy buys only food, from estates
+	// (Buy_Food_In_Estate), which the port does not have yet.
+	if location.Type != objects.Habitation {
+		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "no market to buy from in the countryside"}
 	}
-	if habID <= 0 {
-		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "must be inside a habitation to buy"}
-	}
+	habID := location.ID
 
 	bought := 0
 	for i := idx + 1; i+1 < len(args); i += 3 {
@@ -449,7 +463,12 @@ func ActionSell(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if charID <= 0 || ownerPos != env.PositionID {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "invalid SELL character"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Character, ID: charID}, objects.Object{}, sellCheck, env.Executor); !ok {
+	seller := objects.Object{Type: objects.Character, ID: charID}
+	location, err := locationOfUntil(ctx, db, gameID, seller, objects.Habitation, objects.Dungeon, objects.Area)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, seller, objects.Object{}, sellCheck.at(location), env.Executor); !ok {
 		return res
 	}
 	c, err := LoadCharacterState(ctx, db, gameID, charID)
@@ -459,13 +478,7 @@ func ActionSell(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if err != nil || c.CurrentHealth <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, Message: "seller unavailable"}
 	}
-	_, _, _, habID, _, err := characterEffectiveLocation(ctx, db, c)
-	if err != nil {
-		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-	}
-	if habID <= 0 {
-		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: int(objects.Character), ExecutorID: charID, Message: "must be inside a habitation to sell"}
-	}
+	habID := location.ID
 
 	sold := 0
 	for i := idx + 1; i+1 < len(args); i += 3 {

@@ -106,7 +106,17 @@ func ActionChart(ctx context.Context, env *orders.ExecEnv, args []orders.Value) 
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, chartCheck, env.Executor); !ok {
+	// INTENT: Chart passes no location (Empty_Game_Object) but allows only an
+	// area, so from 2003 legacy refused every CHRT with "you forgot to
+	// ascertain a location" (order 1324, day 131). The order has no location
+	// parameter, and the rules table says it is done in an area, so the
+	// charter's own location must be an area, as in Movement_Main.
+	charter := objects.Object{Type: objects.Type(objType), ID: objID}
+	location, err := locationOf(ctx, db, gameID, charter)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, charter, objects.Object{}, chartCheck.at(location), env.Executor); !ok {
 		return res
 	}
 	days := 0.5

@@ -17,7 +17,8 @@ func TestTrainingTeachOddJobsAndForage(t *testing.T) {
 	// Ensure Carian (#93012), Gwynna (#93013), Hawk (#93015) have full time_left.
 	_, err := db.ExecContext(ctx, `
 		UPDATE characters SET time_left = 1.0, current_health = 1.0, current_freshness = 1.0
-		WHERE game_id = 10 AND id IN (93012, 93013, 93015)
+		WHERE game_id = 10 AND id IN (93012, 93013, 93015);
+		UPDATE characters SET group_id = 0, soul_in_group_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 93013;
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -116,6 +117,7 @@ func TestTrainingOrdersReportDatabaseErrors(t *testing.T) {
 	ready := `
 		UPDATE characters SET time_left = 3.0, current_health = 1.0, current_freshness = 1.0
 		WHERE game_id = 10 AND id IN (93012, 93013, 93015);
+		UPDATE characters SET group_id = 0, soul_in_group_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 93013;
 		INSERT OR REPLACE INTO character_x_skills (game_id, character_id, skill_id, experience_points, effective_skill_level, momentarily_forgotten)
 		VALUES (10, 93012, 13, 160, 4.0, 0);
 	`

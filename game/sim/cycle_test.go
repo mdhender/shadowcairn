@@ -461,6 +461,7 @@ func TestOrdersDrawFromTheDaysSeed(t *testing.T) {
 		ctx := context.Background()
 		if _, err := db.ExecContext(ctx, `
 			UPDATE characters SET time_left = 1.0, current_health = 1.0, current_freshness = 1.0 WHERE game_id = 10 AND id = 93013;
+			UPDATE characters SET group_id = 0, soul_in_group_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 93013;
 			INSERT INTO scheduled_orders (
 				game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
 				module_day, retries_left, repeats_left, default_urgency,

@@ -79,7 +79,7 @@ var (
 	enterHabitationCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, LocationTypes: []objects.Type{objects.Area}}
 	exitHabitationCheck  = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, LocationTypes: []objects.Type{objects.Habitation}}
 	// msim_enter_building.Enter_Building.
-	enterBuildingCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, Traveling: CheckFalseForAll}, SkipFind: true}
+	enterBuildingCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, Traveling: CheckFalseForAll}, SkipFind: true, LocationTypes: []objects.Type{objects.Area, objects.Habitation, objects.Estate}}
 	// msim_enter_building.Exit_Building.
 	exitBuildingCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}}
 	// msim_dungeon_adventure.Dungeon_Main.
@@ -91,8 +91,8 @@ var (
 	// msim_character_actions_training.Train.
 	trainCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, AllowSameTarget: true}
 	// msim_character_actions.Odd_Jobs, Forage and Craft_Item.
-	oddJobsCheck   = ActionCheck{Acting: mostRestrictive, MinAge: 5, MinAbleness: 0.1}
-	forageCheck    = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAge: 10, MinAbleness: 0.1}
+	oddJobsCheck   = ActionCheck{Acting: mostRestrictive, MinAge: 5, MinAbleness: 0.1, LocationTypes: []objects.Type{objects.Habitation}}
+	forageCheck    = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAge: 10, MinAbleness: 0.1, LocationTypes: []objects.Type{objects.Area}}
 	craftItemCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAbleness: 0.05, SkipFind: true}
 	// msim_organizational_actions.Join_Group and Leave_Group, mstd_group.Create_Group.
 	groupMembershipCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}}
@@ -107,8 +107,8 @@ var (
 	aliveCheck = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}}
 	// msim_character_actions_examine.Examine_Habitation, Examine_Building,
 	// Examine_Item and Market_Prices.
-	examineHabitationCheck = ActionCheck{Acting: mostRestrictive}
-	examineBuildingCheck   = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAbleness: 0.1}
+	examineHabitationCheck = ActionCheck{Acting: mostRestrictive, LocationTypes: []objects.Type{objects.Habitation}}
+	examineBuildingCheck   = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAbleness: 0.1, LocationTypes: []objects.Type{objects.Estate, objects.Habitation, objects.Area, objects.Building}}
 	examineItemCheck       = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}, MinAbleness: 0.1, SkipFind: true}
 	marketPricesCheck      = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
 	// msim_character_actions_information.Taverns_Init_All, Visit_Building,
@@ -125,14 +125,14 @@ var (
 	destroyItemCheck     = ActionCheck{Acting: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAge: 1, MinAbleness: 0.05}
 	transferSoldierCheck = ActionCheck{MinAbleness: 0.1}
 	// msim_economy.Buy and Sell.
-	buyCheck  = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
-	sellCheck = ActionCheck{Acting: mostRestrictive}
+	buyCheck  = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, LocationTypes: []objects.Type{objects.Habitation, objects.Area}}
+	sellCheck = ActionCheck{Acting: mostRestrictive, LocationTypes: []objects.Type{objects.Habitation}}
 	// msim_quest.Query_Quest and Claim_Reward.
 	questCheck = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
 	// msim_magic_generator_spell_symbol.Cast_Spell_Kernel and Cast_Item_Spell_Kernel.
 	castSpellCheck = ActionCheck{MinAbleness: 0.01, AllowSameTarget: true}
 	// msim_chart.Chart.
-	chartCheck = ActionCheck{Acting: mostRestrictive}
+	chartCheck = ActionCheck{Acting: mostRestrictive, LocationTypes: []objects.Type{objects.Area}}
 	// morg_gamemaster.Special_Action.
 	specialActionCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
 

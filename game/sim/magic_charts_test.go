@@ -17,7 +17,8 @@ func TestMagicAndChartActions(t *testing.T) {
 	_, err := db.ExecContext(ctx, `
 		UPDATE characters
 		SET supernaturalism = 8.0, time_left = 3.0, current_health = 1.0,
-		    current_freshness = 1.0, current_soul_health = 1.0, ordering_game_position = 5
+		    current_freshness = 1.0, current_soul_health = 1.0, ordering_game_position = 5,
+		    group_id = 0, soul_in_group_id = 0, body_map_id = 10, body_x_coord_id = 22, body_y_coord_id = 17
 		WHERE game_id = 10 AND id = 93014
 	`)
 	if err != nil {
@@ -81,7 +82,7 @@ func TestMagicAndChartActions(t *testing.T) {
 func TestMagicAndChartOrdersReportDatabaseErrors(t *testing.T) {
 	summary := runScheduledOrders(t, `
 		UPDATE characters
-		SET supernaturalism = 8.0, time_left = 3.0, current_health = 1.0, current_soul_health = 1.0
+		SET supernaturalism = 8.0, time_left = 3.0, current_health = 1.0, current_soul_health = 1.0, group_id = 0, soul_in_group_id = 0, body_map_id = 10, body_x_coord_id = 22, body_y_coord_id = 17
 		WHERE game_id = 10 AND id = 93012;
 		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
 		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
@@ -96,7 +97,7 @@ func TestMagicAndChartOrdersReportDatabaseErrors(t *testing.T) {
 	}
 
 	broken := runScheduledOrders(t, `
-		UPDATE characters SET time_left = 3.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
+		UPDATE characters SET time_left = 3.0, current_health = 1.0, group_id = 0, soul_in_group_id = 0, body_map_id = 10, body_x_coord_id = 22, body_y_coord_id = 17 WHERE game_id = 10 AND id = 93012;
 		ALTER TABLE areas RENAME COLUMN roads TO roads_old;
 	`, `CHRT(172,0,0,"c#93012",0.5)`)
 	if res := broken.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "roads") {
