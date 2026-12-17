@@ -80,8 +80,43 @@ func TestActionsCheckExecutorStatus(t *testing.T) {
 		},
 		{
 			name:  "befriending a stranger outside the group passes the check",
-			setup: `UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0, current_health = 1 WHERE game_id = 10 AND id = 93016;`,
+			setup: `UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0, current_health = 1, group_id = 0, soul_in_group_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 93016;`,
 			order: `BFR(172,0,0,"c#93012","c#93016",0.5)`,
+		},
+		// Check_Same_Physical_Location: Find_Main must find the target, and
+		// both must then be in the same place. 93016 travels with an
+		// expedition in a dungeon at (23/17); 93012 is in Perditia (22/16).
+		{
+			name:    "a stranger in another place is not found",
+			setup:   `UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0, current_health = 1 WHERE game_id = 10 AND id = 93016;`,
+			order:   `BFR(172,0,0,"c#93012","c#93016",0.5)`,
+			refusal: "the target was not found",
+		},
+		{
+			name:    "a stranger in a building is not found from the street outside",
+			setup:   `UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0, current_health = 1, group_id = 0, soul_in_group_id = 0, building_id = 90028 WHERE game_id = 10 AND id = 93016;`,
+			order:   `BFR(172,0,0,"c#93012","c#93016",0.5)`,
+			refusal: "the target was not found",
+		},
+		// Check_Trivial_Cases: a soul in spirit space cannot be found from
+		// the material world, even beside the searcher.
+		{
+			name:    "a companion's wandering soul is not found",
+			setup:   `UPDATE characters SET separated_soul = 1, soul_materializing = 0 WHERE game_id = 10 AND id = 93013;`,
+			order:   `CHAT(172,0,0,"c#93012","c#93013",0.25)`,
+			refusal: "the target was not found",
+		},
+		// Find_Main refuses an imprisoned searcher, though Chat lets
+		// prisoners talk.
+		{
+			name:    "an imprisoned character finds no one to chat with",
+			setup:   `UPDATE characters SET imprisoned = 1 WHERE game_id = 10 AND id = 93012;`,
+			order:   `CHAT(172,0,0,"c#93012","c#93013",0.25)`,
+			refusal: "the target was not found",
+		},
+		{
+			name:  "a companion in the same group is found",
+			order: `CHAT(172,0,0,"c#93012","c#93013",0.25)`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -43,6 +43,9 @@ type ActionCheck struct {
 	AllowSameTarget bool
 	// The comparisons of acting and target (v_compare_*).
 	Types, Positions, Owners, Groups Compare
+	// SkipFind is legacy's b_call_find_routine = False: the actor need not
+	// find its target or be in its place.
+	SkipFind bool
 }
 
 // Compare is a comparison of mstd_character_actions_check (gci_CHECK_SAME_*,
@@ -62,11 +65,11 @@ var (
 	// msim_enter_habitation.Simulation_Preparation_For_Entering and Exit_Habitation.
 	habitationCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
 	// msim_enter_building.Enter_Building.
-	enterBuildingCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, Traveling: CheckFalseForAll}}
+	enterBuildingCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, Traveling: CheckFalseForAll}, SkipFind: true}
 	// msim_enter_building.Exit_Building.
 	exitBuildingCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}}
 	// msim_dungeon_adventure.Dungeon_Main.
-	exploreDungeonCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, EmptyGroup: CheckMustBeFalse}}
+	exploreDungeonCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, EmptyGroup: CheckMustBeFalse}, SkipFind: true}
 
 	// msim_character_actions_healing.Rest and Treat_Wounds.
 	restCheck        = ActionCheck{Acting: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
@@ -76,13 +79,13 @@ var (
 	// msim_character_actions.Odd_Jobs, Forage and Craft_Item.
 	oddJobsCheck   = ActionCheck{Acting: mostRestrictive, MinAge: 5, MinAbleness: 0.1}
 	forageCheck    = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAge: 10, MinAbleness: 0.1}
-	craftItemCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAbleness: 0.05}
+	craftItemCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAbleness: 0.05, SkipFind: true}
 	// msim_organizational_actions.Join_Group and Leave_Group, mstd_group.Create_Group.
 	groupMembershipCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}}
 	// mstd_group.Appoint_Leader.
-	appointLeaderCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}, MinAge: 6, MinAbleness: 0.05}
+	appointLeaderCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}, MinAge: 6, MinAbleness: 0.05, SkipFind: true}
 	// msim_message.Send_Message.
-	sendMessageCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, MinAge: 5, MinAbleness: 0.1}
+	sendMessageCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, MinAge: 5, MinAbleness: 0.1, SkipFind: true}
 	// msim_duty.Assign_Duty and Relieve_Duty.
 	assignDutyCheck  = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Enslaved: CheckMustBeFalse}, MinAge: 5, MinAbleness: 0.05}
 	relieveDutyCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse}, MinAge: 5, MinAbleness: 0.01}
@@ -92,7 +95,7 @@ var (
 	// Examine_Item and Market_Prices.
 	examineHabitationCheck = ActionCheck{Acting: mostRestrictive}
 	examineBuildingCheck   = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, MinAbleness: 0.1}
-	examineItemCheck       = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}, MinAbleness: 0.1}
+	examineItemCheck       = ActionCheck{Acting: StatusCheck{Dead: CheckMustBeFalse}, MinAbleness: 0.1, SkipFind: true}
 	marketPricesCheck      = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
 	// msim_character_actions_information.Taverns_Init_All, Visit_Building,
 	// Chat and Reveal_Knowledge.
@@ -125,7 +128,7 @@ var (
 	freeCheck        = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Target: StatusCheck{Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
 	rescueCheck      = ActionCheck{Acting: mostRestrictive, Target: StatusCheck{Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
 	// Strip_Prisoner, for STRP.
-	stripPrisonerCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckTrueForAll, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}}
+	stripPrisonerCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckTrueForAll, Dead: CheckMustBeFalse, Traveling: CheckMustBeFalse}, SkipFind: true}
 	// Kidnap, Capture and Arrest, by order code.
 	captureChecks = map[string]ActionCheck{
 		"KIDN": {Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Target: StatusCheck{Imprisoned: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, Traveling: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, Positions: CompareDifferent, Groups: CompareDifferent},
@@ -153,12 +156,10 @@ var mostRestrictive = StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: Ch
 // mstd_character_actions_check.Ensure_Correct_Action_Parameters after its
 // type checks: acting and target must differ, groups must (not) be empty,
 // characters and groups must be old and able enough, they must meet each
-// status condition, and acting and target must compare as asked. Callers check the object types, the executor's position
-// and its time first. ok is false with the user or system error to return
-// when a condition fails or cannot be read.
-//
-// SIMPLIFIED: the Find_Main step that moves the actor to its target is not
-// ported yet.
+// status condition, acting and target must compare as asked, and unless
+// SkipFind the actor must find its target in its own place. Callers check the
+// object types, the executor's position and its time first. ok is false with
+// the user or system error to return when a condition fails or cannot be read.
 func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, target objects.Object, ac ActionCheck) (orders.ActionResult, bool) {
 	fail := func(msg string) (orders.ActionResult, bool) {
 		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: int(acting.Type), ExecutorID: acting.ID, Message: msg}, false
@@ -236,6 +237,15 @@ func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, tar
 	}
 	if msg != "" {
 		return fail(msg)
+	}
+	if !ac.SkipFind && acting.Type != objects.None && acting.ID > 0 && target.Type != objects.None && target.ID > 0 {
+		found, err := checkSamePhysicalLocation(ctx, db, gameID, acting, target)
+		if err != nil {
+			return broken(err)
+		}
+		if !found {
+			return fail("the target was not found")
+		}
 	}
 	return orders.ActionResult{}, true
 }

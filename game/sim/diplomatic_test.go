@@ -18,7 +18,7 @@ func TestDiplomaticAndLanguageActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cm, cx, cy, _, _, err := characterEffectiveLocation(ctx, db, carian)
+	cm, cx, cy, ch, _, err := characterEffectiveLocation(ctx, db, carian)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,10 +33,10 @@ func TestDiplomaticAndLanguageActions(t *testing.T) {
 	}
 	_, err = db.ExecContext(ctx, `
 		UPDATE characters
-		SET body_map_id = ?, body_x_coord_id = ?, body_y_coord_id = ?,
+		SET body_map_id = ?, body_x_coord_id = ?, body_y_coord_id = ?, habitation_id = ?,
 		    group_id = 0, people_id = ?, willpower = 1.0, class_level = 1.0
 		WHERE game_id = 10 AND id = ?
-	`, cm, cx, cy, carian.RaceID, npcID)
+	`, cm, cx, cy, ch, carian.RaceID, npcID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,6 +105,7 @@ func TestDiplomaticOrdersReportDatabaseErrors(t *testing.T) {
 	summary := runScheduledOrders(t, `
 		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id IN (93012, 93013, 93016);
 		UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0 WHERE game_id = 10 AND id = 93016;
+		UPDATE groups SET dungeon_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 90000;
 		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
 		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
 	`,

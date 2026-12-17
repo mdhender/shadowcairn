@@ -135,12 +135,12 @@ func TestTrainingOrdersReportDatabaseErrors(t *testing.T) {
 
 	broken := runScheduledOrders(t, ready+`ALTER TABLE teaches RENAME COLUMN salary TO salary_old;`,
 		`TRN(172,0,0,"c#93013","sk#13","c#93012",0.5)`,
-		`TRN(172,0,0,"c#93013","sk#13","b#999999",0.5)`,
+		`TRN(172,0,0,"c#93013","sk#13","b#90028",0.5)`,
 	)
 	if res := broken.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "salary") {
 		t.Errorf("TRN when the salary lookup fails = %+v, want StatusSystemError naming the missing column", res)
 	}
 	if res := broken.Results[99601]; res.Status != orders.StatusSuccessful {
-		t.Errorf("TRN with a missing teaching building = %+v, want StatusSuccessful", res)
+		t.Errorf("TRN at a teaching building = %+v, want StatusSuccessful", res)
 	}
 }

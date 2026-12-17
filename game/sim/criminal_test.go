@@ -28,7 +28,8 @@ func TestCriminalAndCustodyActions(t *testing.T) {
 	_, err = db.ExecContext(ctx, `
 		UPDATE characters SET agility = 1.0, strength = 1.0, perception = 1.0, constitution = 1.0, current_health = 1.0,
 		    controlling_character_id = 0, ordering_game_position = 0
-		WHERE game_id = 10 AND id IN (93016, 93017)
+		WHERE game_id = 10 AND id IN (93016, 93017);
+		UPDATE groups SET dungeon_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 90000;
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -91,6 +92,7 @@ func TestCriminalOrdersReportDatabaseErrors(t *testing.T) {
 	summary := runScheduledOrders(t, `
 		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
 		UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0 WHERE game_id = 10 AND id = 93016;
+		UPDATE groups SET dungeon_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 90000;
 		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
 		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
 	`, `STEL(172,0,0,"c#93012","c#93016",0.5)`)
@@ -101,6 +103,7 @@ func TestCriminalOrdersReportDatabaseErrors(t *testing.T) {
 	frozen := runScheduledOrders(t, `
 		UPDATE characters SET time_left = 4.0, current_health = 1.0 WHERE game_id = 10 AND id = 93012;
 		UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0 WHERE game_id = 10 AND id = 93016;
+		UPDATE groups SET dungeon_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 90000;
 		CREATE TRIGGER fail_time BEFORE UPDATE OF time_left ON characters
 		BEGIN SELECT RAISE(ABORT, 'time is frozen'); END;
 	`, `ASS(172,0,0,"c#93012","c#93016")`)

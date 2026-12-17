@@ -161,6 +161,10 @@ func TestOrganisationOrdersTellMissingRowsFromDatabaseErrors(t *testing.T) {
 // the order ran (GOB_by_Name), so the actions receive them as objects.
 func TestOrdersNameTheirExecutorAndTarget(t *testing.T) {
 	db, _ := copyAppDBToTemp(t)
+	// Jeremy must be where the group is to join it.
+	if _, err := db.Exec(`UPDATE characters SET body_map_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 93015`); err != nil {
+		t.Fatal(err)
+	}
 
 	res, summary := runCompiledMove(t, db, `JOin_GRoup("Jeremy","Carian of Oakbridge and friends")`)
 	got := summary.Results[int64(res.Orders[0].ID)]
