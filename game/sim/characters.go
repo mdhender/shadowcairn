@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"app/game/calendar"
 	"app/game/objects"
 	"app/game/orders"
 	"app/game/random"
@@ -237,6 +238,33 @@ func UnopposedSkillTestProb(skillLevel, difficulty float64) float64 {
 // even chance, and one level more succeeds nine times in ten.
 func OpposedSkillTestProb(skillLevel, opposing float64) float64 {
 	return random.SharpJumpProbability(skillLevel-opposing, 0, evenChanceSkillDiff, routineSuccessChance)
+}
+
+// Constants of mstd_character.Personal_Luck.
+const (
+	luckyNumber    = 17  // gci_LUCKY_NUMBER
+	unluckyNumber  = 13  // gci_UNLUCKY_NUMBER
+	luckOnLuckyDay = 0.5 // cn_INCREASED_LUCK_ON_LUCKY_DAY
+	warpedLuckBase = 1.5 // cn_WARPED_LUCK_FACTOR_BASE
+)
+
+// personalLuck implements mstd_character.Personal_Luck with a medium luck
+// level: a roll where low is good, warped toward luck on the 17th day or in
+// the 17th month and away from it on the 13th.
+func personalLuck(rng *random.RNG, cal calendar.Calendar, date int) float64 {
+	luck := mediumAttribute
+	for _, n := range []int{cal.DayOfMonth(date), cal.MonthOf(date)} {
+		switch n {
+		case luckyNumber:
+			luck += luckOnLuckyDay
+		case unluckyNumber:
+			luck -= luckOnLuckyDay
+		}
+	}
+	if luck == mediumAttribute {
+		return rng.Roll()
+	}
+	return math.Pow(rng.Roll(), math.Pow(warpedLuckBase, luck-mediumAttribute))
 }
 
 // parseObjectArg parses a canonical order reference ("c#93012", "g#93003", "u#5", or "93012").

@@ -5,6 +5,7 @@ import (
 	"math"
 	"testing"
 
+	"app/game/calendar"
 	"app/game/objects"
 	"app/game/random"
 )
@@ -244,4 +245,86 @@ func TestSearchTime(t *testing.T) {
 			}
 		}
 	})
+}
+
+// The expected results follow msim_find.Find_Main. A stranger (99902) in
+// Perditia, with perception 3 and no skills, searches half a day for Carian,
+// who hides with stealth 2 in group 93003 (stealth 1), the only group left in
+// town. Carian hides at 0.5 × 1 × 2 = 1, more than his group. Searching
+// takes Perditia's 4686 inhabitants' seconds and the group's five minutes,
+// so half a day gives the time modifier √(0.5 / that).
+func TestFindMain(t *testing.T) {
+	const setup = `
+		UPDATE groups SET applying_stealth = 1 WHERE game_id = 10 AND id = 93003;
+		UPDATE groups SET habitation_id = 0 WHERE game_id = 10 AND id IN (93002, 93005);
+		UPDATE characters SET group_id = 0, soul_in_group_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 93014;
+		DELETE FROM character_x_items WHERE game_id = 10 AND character_id = 93012;
+		INSERT INTO characters (game_id, id, race_id, habitation_id, current_health, current_freshness) VALUES (10, 99902, 1, 90002, 1, 1);`
+	modifier := math.Sqrt(0.5 / (4686/86400.0 + 5/1440.0))
+	for _, tc := range []struct {
+		name    string
+		stealth float64
+		found   bool
+		left    float64
+	}{
+		// Opposed(3, 1) × modifier × 3 far exceeds any roll, and the
+		// search takes 1/modifier of the time.
+		{"a target hiding badly", 2, true, 0.5 / modifier},
+		// Stealth 20 hides Carian at 10: the chance is about 0.015, and a
+		// failed search takes all the time.
+		{"a target hiding well", 20, false, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db, _ := copyAppDBToTemp(t)
+			ctx := context.Background()
+			if _, err := db.ExecContext(ctx, setup+`INSERT OR REPLACE INTO character_x_skills (game_id, character_id, skill_id, experience_points, effective_skill_level, momentarily_forgotten)
+				VALUES (10, 93012, 42, 0, ?, 0)`, tc.stealth); err != nil {
+				t.Fatal(err)
+			}
+			rng := random.NewSeeded(1)
+			rng.SetChaosLevel(-2)
+			found, left, err := findMain(ctx, db, 10, rng, 172, objects.New(objects.Character, 99902), objects.New(objects.Character, 93012), 0.5)
+			if err != nil || found != tc.found || math.Abs(left-tc.left) > 1e-9 {
+				t.Fatalf("findMain = (%v, %v days left, %v), want (%v, %v)", found, left, err, tc.found, tc.left)
+			}
+			// Only a found target's habitation is remembered, and both
+			// searches teach spying, the first skill for a town.
+			var knows int
+			if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM character_knows_hidden_places WHERE game_id = 10 AND character_id = 99902
+				AND habitation_id = 90002 AND has_actually_been_there = 1 AND also_knows_coordinates = 1 AND also_knows_parent_place = 0`).Scan(&knows); err != nil {
+				t.Fatal(err)
+			}
+			if want := map[bool]int{true: 1, false: 0}[tc.found]; knows != want {
+				t.Errorf("knowledge rows of Perditia = %d, want %d", knows, want)
+			}
+			var exp float64
+			if err := db.QueryRowContext(ctx, `SELECT COALESCE(MAX(experience_points), 0) FROM character_x_skills WHERE game_id = 10 AND character_id = 99902 AND skill_id = ?`, SkillSpying).Scan(&exp); err != nil {
+				t.Fatal(err)
+			}
+			if exp <= 0 {
+				t.Error("the searcher gained no spying experience")
+			}
+		})
+	}
+}
+
+// On the 17th of a month luck rises by half a level, so a roll of 0.5
+// becomes 0.5^(1.5^0.5); on the 13th it falls by as much.
+func TestPersonalLuck(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	cal, err := calendar.LoadForGame(context.Background(), db, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for day, exponent := range map[int]float64{17: math.Sqrt(1.5), 13: 1 / math.Sqrt(1.5), 5: 1} {
+		date := 1
+		for cal.DayOfMonth(date) != day || cal.MonthOf(date) == 13 || cal.MonthOf(date) == 17 {
+			date++
+		}
+		rng := random.NewSeeded(1)
+		rng.SetChaosLevel(-2)
+		if got, want := personalLuck(rng, cal, date), math.Pow(0.5, exponent); math.Abs(got-want) > 1e-12 {
+			t.Errorf("personalLuck on day %d of the month = %v, want %v", day, got, want)
+		}
+	}
 }

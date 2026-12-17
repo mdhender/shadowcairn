@@ -5,11 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
+	"app/game/calendar"
 	"app/game/objects"
 	"app/game/orders"
+	"app/game/random"
 )
 
 // findCase is a result of msim_find.Check_Trivial_Cases (ci_SIMPLE_CASE_*).
@@ -78,6 +81,224 @@ func findTarget(ctx context.Context, db DB, gameID int64, searching, sought obje
 	}
 	c, err := trivialFindCase(ctx, db, gameID, searching, sought)
 	return c != findImpossible && c != findKnownImpossible, err
+}
+
+// Constants of msim_find.Find_Main.
+const (
+	imprisonmentHiddenness    = 1.0 // cd_AMOUNT_OF_HIDDENESS_ADDED_BY_IMPRISONMENT
+	spiritSpaceSearchModifier = 5.0 // cd_MODIFIER_FOR_SEARCHING_FROM_SPIRIT_SPACE
+	tooMuchSearchTimeExponent = 0.5 // cd_EXPONENT_REDUCE_TIME_MODIFIER_IF_TOO_MUCH_TIME_GIVEN
+	searchWorkingHoursPerDay  = 10.0
+	searchHoursPerDay         = 24.0
+)
+
+// findMain implements msim_find.Find_Main as Check_Same_Physical_Location
+// calls it: without a report, without searching inside habitations,
+// dungeons or buildings, and without looking for a dungeon's entry. The
+// searchers spend up to days on the search, and it returns whether they
+// found the target and the days they have left. A search that needs luck
+// rolls it against the searchers' skill, the target's hiddenness and the
+// time they give it; what they find they remember, and searching teaches
+// them.
+func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date int, searching, sought objects.Object, days float64) (bool, float64, error) {
+	if !slices.Contains(findSearchers, searching.Type) || !slices.Contains(findTargets, sought.Type) {
+		return false, days, nil
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, searching, sought, findCheck); !ok {
+		if res.Status == orders.StatusSystemError {
+			return false, days, errors.New(res.Message)
+		}
+		return false, days, nil
+	}
+	searchers, err := ablePersons(ctx, db, gameID, searching)
+	if err != nil || len(searchers) == 0 {
+		return false, days, err
+	}
+	sitMain, err := situationOf(ctx, db, gameID, searching)
+	if err != nil {
+		return false, days, err
+	}
+	sitTarget, err := situationOf(ctx, db, gameID, sought)
+	if err != nil {
+		return false, days, err
+	}
+	skill, err := searchingSkill(ctx, db, gameID, searchers, sought, sitTarget)
+	if err != nil {
+		return false, days, err
+	}
+	location, err := physicalLocationOf(ctx, db, gameID, searching, false)
+	if err != nil {
+		return false, days, err
+	}
+	test, err := challengeLevel(ctx, db, gameID, rng, searching, sought, location)
+	if err != nil {
+		return false, days, err
+	}
+	if sought.Type == objects.Character {
+		var imprisoned bool
+		err := db.QueryRowContext(ctx, `SELECT COALESCE(imprisoned, 0) <> 0 FROM characters WHERE game_id = ? AND id = ?`, gameID, sought.ID).Scan(&imprisoned)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return false, days, err
+		}
+		if imprisoned {
+			test += imprisonmentHiddenness
+		}
+	}
+	if sitMain.spirit && !sitTarget.spirit {
+		test *= spiritSpaceSearchModifier
+	}
+	c, err := trivialFindCase(ctx, db, gameID, searching, sought)
+	if err != nil {
+		return false, days, err
+	}
+
+	timeModifier, searched := 1.0, searchTime{open: searchNearlyTrivialTime, closed: searchNearlyTrivialTime}
+	if test > 0 && (c == findImpossible || c == findNotGiven || c == findParentPlaceKnown) {
+		if searched, err = totalSearchTime(ctx, db, gameID, searching, sought, location); err != nil {
+			return false, days, err
+		}
+		if timeModifier, err = searchTimeFactor(ctx, db, gameID, searchers, searched, days); err != nil {
+			return false, days, err
+		}
+	}
+
+	var found bool
+	switch {
+	case c == findFound:
+		days -= searchNearlyTrivialTime
+		found = true
+	case c == findKnownImpossible:
+		days -= searchNearlyTrivialTime
+	case c == findImpossible:
+		days = 0
+	case test > 0 && searched.open+searched.closed > 0:
+		chance := UnopposedSkillTestProb(skill, test)
+		if isPerson(sought) {
+			chance = OpposedSkillTestProb(skill, test)
+		}
+		chance *= timeModifier * skill / test
+		cal, err := calendar.LoadForGame(ctx, db, gameID)
+		if err != nil {
+			return false, days, err
+		}
+		found = personalLuck(rng, cal, date) <= chance
+		switch {
+		case !found, timeModifier <= 1:
+			days = 0
+		default:
+			days /= timeModifier
+		}
+	default:
+		days -= searchNearlyTrivialTime
+		found = true
+	}
+
+	if found {
+		if err := saveKnowledgeOfLocation(ctx, db, gameID, searching, sought); err != nil {
+			return false, days, err
+		}
+	}
+	if c != findFound && c != findKnownImpossible && isCharacterOrGroup(searching) && test > 0 {
+		var skills []expSkill
+		for _, w := range searchSkills(sitTarget) {
+			skills = append(skills, expSkill{w.skill, w.weight})
+		}
+		for _, p := range searchers {
+			if p.Type != objects.Character {
+				continue
+			}
+			if _, err := multipleTrySkillExperience(ctx, db, gameID, rng, p.ID, test, isPerson(sought), true, skills...); err != nil {
+				return false, days, err
+			}
+		}
+	}
+	return found, days, nil
+}
+
+func isPerson(obj objects.Object) bool {
+	return obj.Type == objects.Character || obj.Type == objects.Group || obj.Type == objects.SoldierUnit
+}
+
+// searchTimeFactor is Find_Main's time modifier: how many times over the
+// searchers could search the place in days, the open part at their speed
+// with flying and the closed part without. A search that takes more than
+// a working day's hours stretches over whole days, and time beyond what the
+// search needs helps only by its square root.
+func searchTimeFactor(ctx context.Context, db DB, gameID int64, searchers objects.List, t searchTime, days float64) (float64, error) {
+	if math.IsInf(t.open, 1) {
+		return 0, nil
+	}
+	if total := t.open + t.closed; total*searchHoursPerDay > searchWorkingHoursPerDay {
+		stretch := searchHoursPerDay / searchWorkingHoursPerDay
+		t.open *= stretch
+		t.closed *= stretch
+	}
+	open, err := searchTimeModifier(ctx, db, gameID, searchers, true)
+	if err != nil {
+		return 0, err
+	}
+	closed, err := searchTimeModifier(ctx, db, gameID, searchers, false)
+	if err != nil {
+		return 0, err
+	}
+	total := t.open + t.closed
+	m := days * (t.open/total*open + t.closed/total*closed) / total
+	if m > 1 {
+		m = math.Pow(m, tooMuchSearchTimeExponent)
+	}
+	return m, nil
+}
+
+// saveKnowledgeOfLocation implements msim_find.Save_Knowledge_Of_Location
+// for a search that did not look for an entry: each searching character
+// learns the hidden habitations, buildings and dungeons from the target out
+// to the place the searchers are in, that it has been there and where they
+// lie, and for each but the outermost, the place around it.
+func saveKnowledgeOfLocation(ctx context.Context, db DB, gameID int64, searching, sought objects.Object) error {
+	persons := objects.List{searching}
+	if searching.Type == objects.Group {
+		var err error
+		if persons, err = groupPersons(ctx, db, gameID, searching.ID); err != nil {
+			return err
+		}
+	}
+	home, err := locationOf(ctx, db, gameID, searching)
+	if err != nil {
+		return err
+	}
+	place := sought
+	for range 100 {
+		finished := place.Equal(home)
+		if column := map[objects.Type]string{objects.Habitation: "habitation_id", objects.Building: "building_id", objects.Dungeon: "dungeon_id"}[place.Type]; column != "" {
+			ids := map[string]int64{"habitation_id": 0, "building_id": 0, "dungeon_id": 0}
+			ids[column] = place.ID
+			for _, p := range persons {
+				if p.Type != objects.Character {
+					continue
+				}
+				if _, err := db.ExecContext(ctx, `
+					INSERT INTO character_knows_hidden_places (game_id, character_id, building_id, dungeon_id, habitation_id,
+					    has_actually_been_there, also_knows_an_entry, also_knows_parent_place, also_knows_coordinates)
+					VALUES (?, ?, ?, ?, ?, 1, 0, ?, 1)
+					ON CONFLICT (game_id, character_id, building_id, dungeon_id, habitation_id) DO UPDATE SET
+					    has_actually_been_there = 1, also_knows_coordinates = 1,
+					    also_knows_parent_place = MAX(COALESCE(also_knows_parent_place, 0), excluded.also_knows_parent_place)`,
+					gameID, p.ID, ids["building_id"], ids["dungeon_id"], ids["habitation_id"], !finished); err != nil {
+					return err
+				}
+			}
+		}
+		if finished {
+			return nil
+		}
+		if place, err = locationOf(ctx, db, gameID, place); err != nil {
+			return err
+		}
+		if place.Type == objects.Map || place.Type == objects.None {
+			return nil
+		}
+	}
+	return nil
 }
 
 // ableToSearch implements Check_For_Ableness for Find_Main: someone among
