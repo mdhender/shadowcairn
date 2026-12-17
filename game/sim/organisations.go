@@ -396,8 +396,12 @@ func ActionCreateGroup(ctx context.Context, env *orders.ExecEnv, args []orders.V
 	`, gameID, nextID, founderID, parentID, habID, bldID, mapID, x, y, name, name, env.PositionID, gameID, gameID); err != nil {
 		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 	}
-	if _, err := db.ExecContext(ctx, `UPDATE characters SET group_id = ?, soul_in_group_id = ? WHERE game_id = ? AND id = ?`, nextID, nextID, gameID, founderID); err != nil {
-		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	// Create_Group joins the founder only when he stands where the group is
+	// made; a founder in a group stands in it, so he stays there.
+	if founder.GroupID <= 0 {
+		if _, err := db.ExecContext(ctx, `UPDATE characters SET group_id = ?, soul_in_group_id = ? WHERE game_id = ? AND id = ?`, nextID, nextID, gameID, founderID); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 	}
 
 	if err := insertCharacterEventReport(ctx, db, gameID, founderID, env.Executor.Day,

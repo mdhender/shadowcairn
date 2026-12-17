@@ -62,7 +62,7 @@ The other 233 differ:
 | The port leaves the order pending | 1 |
 
 The port's actions give 230 user and system errors.
-34 of them find the executor out of time or unavailable on its legacy day. Legacy gave a user error for 28 of those 34 too, 17 of them after retrying for lack of time, revoked 1 and ran 5.
+32 of them find the executor out of time or unavailable on its legacy day. Legacy gave a user error for 26 of those 32 too, 16 of them after retrying for lack of time, revoked 1 and ran 5.
 24 refuse the place the executor acts from, as legacy's location-type test does.
 Most of the others come from the port of legacy's `Ensure_Correct_Action_Parameters`, which every ported action whose legacy routine called it runs.
 Many are replay artifacts: legacy ran those orders weeks before day 141, while the replay runs them against the end-of-day-140 state.
@@ -74,8 +74,8 @@ Many are replay artifacts: legacy ran those orders weeks before day 141, while t
   Character 92297's odd jobs on days 131 and 136 come before it founded its group on day 136, so the replay finds it in a group, where odd jobs are refused.
 - 5 orders that legacy ran find their executor out of time on their legacy day:
   - 645, 647, 667 and 669 follow an earlier order on the same day that searched all day for a target the replay can't find: nork's `CHAT` 644 before 645, Wurog's `CHAT` 646 before 647, and `TRIT` 665 before the `EXAI` orders 667 and 669 (listed below).
-  - 1181 (`FOR`, Stobie_Rangers, day 99) follows `MOVT` 1178, which travels all day without the group's guide (see the Begun moves below).
-- 10 orders that legacy ran do not find their target:
+  - 1149 (`ENTH`, Stobie_Rangers, day 96) follows `MOV` 1148, which travels all day (see the Begun moves below).
+- 9 orders that legacy ran do not find their target:
   - 6 come from the starting state, since actors and targets begin where they were after day 140.
     Wurog's 617, 634, 646 and 899 come from after he left group 92172 and Bikk Grot Stratt on day 47.
     665 looks for 'Hawk' Wilkens, who is outside Nywhoghwic.
@@ -84,11 +84,10 @@ Many are replay artifacts: legacy ran those orders weeks before day 141, while t
     Legacy refused all three on day 2 without a report, probably because the group was empty then (nork joined on day 42).
     Position 2 has no turn archive to confirm this.
     568's target, Dlurkra, is in building 36107, which has no location in the 2004 data.
-  - 1149 (`ENTH`, Stobie_Rangers, day 96) looks for Porta Occidentis at 20/10, but the group starts day 141 at 26/12, and `MOV` 1148 resumes the journey `MOV` 1105 left unfinished instead of taking its own step.
 
-16 `MOV` and `MOVT` orders end Begun, to go on the next day, where legacy ended them on their own day: 11 successfully, 2 unsuccessfully and 3 with a user error.
+14 `MOV` and `MOVT` orders end Begun, to go on the next day, where legacy ended them on their own day: 9 successfully, 3 unsuccessfully and 2 with a user error.
 Legacy's travel time decides this ([#113](https://github.com/mdhender/shadowcairn/issues/113)), and the replay's starting state makes most of these travelers slower than they were on their legacy days.
-Stobie_Rangers make 12 of them: the port runs `CGRP` 1096 from day 91, which forms a new group for their leader and guide, character 91766, so they travel without his scouting.
+Stobie_Rangers make 10 of them: they start day 141 in the forest at 26/12, while legacy had them entering Porta Occidentis at 20/10 on day 96, and a forest step can take them a whole day.
 Hawk Wilkens (677), the morg (632) and Wurog (783) start day 141 weakened or in forest or marsh; legacy's own movement table still holds Wurog's 783 unfinished.
 Group 91826's 1217 asks to swim, a travel mode the port ignores on land.
 

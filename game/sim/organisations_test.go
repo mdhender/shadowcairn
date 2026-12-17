@@ -71,6 +71,26 @@ func TestOrganisationOrders(t *testing.T) {
 	}
 }
 
+// TestCreateGroupLeavesFounderInHisGroup checks mstd_group.Create_Group: the
+// founder joins only when he stands where the new group is made, and a
+// founder in a group stands in that group, so he stays in it.
+func TestCreateGroupLeavesFounderInHisGroup(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := t.Context()
+	if res := runDay(t, db, 172, `CGRP(172,0,0,"c#93012","Splinter")`)[99300]; res.Status != orders.StatusSuccessful {
+		t.Fatalf("CGRP = %+v, want StatusSuccessful", res)
+	}
+	var group, soulGroup, leader int64
+	if err := db.QueryRowContext(ctx, `SELECT c.group_id, c.soul_in_group_id, g.leading_character_id
+		FROM characters c, groups g WHERE c.game_id = 10 AND c.id = 93012 AND g.game_id = 10 AND g.group_name = 'Splinter'`).
+		Scan(&group, &soulGroup, &leader); err != nil {
+		t.Fatal(err)
+	}
+	if group != 93003 || soulGroup != 93003 || leader != 93012 {
+		t.Errorf("founder in group %d (soul %d), Splinter led by %d; want 93003, 93003, 93012", group, soulGroup, leader)
+	}
+}
+
 func TestOrganisationOrdersReportDatabaseErrors(t *testing.T) {
 	summary := runScheduledOrders(t, `
 		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
