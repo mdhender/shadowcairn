@@ -257,11 +257,18 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 		if err != nil || c.HabitationID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "not inside a habitation"}
 		}
+		// Character_Exit_Habitation relocates the character to Location_Of(habitation).
+		m, x, y, err := habitationCoords(ctx, db, gameID, c.HabitationID, c.MapID, c.XCoord, c.YCoord)
+		if err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
 		if _, err := db.ExecContext(ctx, `
 			UPDATE characters
-			SET habitation_id = 0, soul_in_habitation_id = 0, building_id = 0, soul_in_building_id = 0
+			SET habitation_id = 0, soul_in_habitation_id = 0, building_id = 0, soul_in_building_id = 0,
+			    body_map_id = ?, body_x_coord_id = ?, body_y_coord_id = ?,
+			    soul_map_id = ?, soul_x_coord_id = ?, soul_y_coord_id = ?
 			WHERE game_id = ? AND id = ?
-		`, gameID, objID); err != nil {
+		`, m, x, y, m, x, y, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		if err := insertCharacterEventReport(ctx, db, gameID, objID, env.Executor.Day,
@@ -271,16 +278,18 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 	case int(objects.Group):
-		_, _, _, habID, _, err := groupLocation(ctx, db, gameID, objID)
+		m, x, y, habID, _, err := groupLocation(ctx, db, gameID, objID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		if err != nil || habID <= 0 {
 			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID, Message: "group not inside a habitation"}
 		}
+		// Group_Exit_Habitation relocates the group to Location_Of(habitation);
+		// groupLocation already resolved the habitation's coordinates.
 		if _, err := db.ExecContext(ctx, `
-			UPDATE groups SET habitation_id = 0, building_id = 0 WHERE game_id = ? AND id = ?
-		`, gameID, objID); err != nil {
+			UPDATE groups SET habitation_id = 0, building_id = 0, map_id = ?, x_coord_id = ?, y_coord_id = ? WHERE game_id = ? AND id = ?
+		`, m, x, y, gameID, objID); err != nil {
 			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
 		}
 		if _, err := db.ExecContext(ctx, `

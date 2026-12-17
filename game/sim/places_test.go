@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"app/game/objects"
 	"app/game/orders"
 	"app/game/random"
 )
@@ -120,5 +121,24 @@ func TestPlaceOrdersReportDatabaseErrors(t *testing.T) {
 		`ENTB(172,0,0,"c#93012","b#4023")`)
 	if res := broken.Results[99600]; res.Status != orders.StatusSystemError || !strings.Contains(res.Message, "building_name_german") {
 		t.Errorf("ENTB when the building lookup fails = %+v, want StatusSystemError naming the missing column", res)
+	}
+}
+
+// Group 93003 holds only its habitation, Perditia at (22/16), as legacy rows
+// do. Leaving puts it on Perditia's area (Group_Exit_Habitation relocates to
+// Location_Of(habitation)), not nowhere.
+func TestExitHabitationLeavesOnTheHabitationsArea(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+	if _, err := db.Exec(`UPDATE characters SET time_left = 1, current_health = 1 WHERE game_id = 10 AND id IN (93012, 93013, 93014)`); err != nil {
+		t.Fatal(err)
+	}
+	res, summary := runCompiledMove(t, db, `EXIt_Habitation("g#93003")`)
+	if got := summary.Results[int64(res.Orders[0].ID)]; got.Status != orders.StatusSuccessful {
+		t.Fatalf("EXIH = %+v, want success", got)
+	}
+	got, err := locationOf(ctx, db, 10, objects.New(objects.Group, 93003))
+	if want := objects.NewArea(10, 22, 16); err != nil || got != want {
+		t.Errorf("group 93003 after EXIH is at %v (err=%v), want %v", got, err, want)
 	}
 }
