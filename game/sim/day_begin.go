@@ -138,9 +138,10 @@ type dayBeginCharRow struct {
 }
 
 // characterTraitValues implements mstd_character.Character_Trait_Value for
-// every character in the game that has the trait or its opposite. Characters
-// without either keep the medium value, so they are left out of the map.
-func characterTraitValues(ctx context.Context, db DB, gameID int64, traitID int) (map[int64]float64, error) {
+// every character in the game that has the trait or its opposite, or only for
+// charID when it is not 0. Characters without either keep the medium value,
+// so they are left out of the map.
+func characterTraitValues(ctx context.Context, db DB, gameID int64, traitID int, charID int64) (map[int64]float64, error) {
 	rows, err := db.QueryContext(ctx, `
 		SELECT cx.character_id,
 		       COALESCE(cx.momentarily_forgotten, 0),
@@ -149,9 +150,9 @@ func characterTraitValues(ctx context.Context, db DB, gameID int64, traitID int)
 		       COALESCE(t.extreme_variation, 0)
 		FROM character_x_character_traits cx
 		JOIN character_traits t ON t.id = cx.character_trait_id
-		WHERE cx.game_id = ? AND (cx.character_trait_id = ? OR t.opposite_trait_id = ?)
+		WHERE cx.game_id = ? AND (cx.character_trait_id = ? OR t.opposite_trait_id = ?) AND (? = 0 OR cx.character_id = ?)
 		ORDER BY cx.character_id, cx.character_trait_id
-	`, gameID, traitID, traitID)
+	`, gameID, traitID, traitID, charID, charID)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +240,7 @@ func resetCharactersDayBegin(ctx context.Context, db DB, gameID int64, season in
 		return 0, err
 	}
 
-	ambitious, err := characterTraitValues(ctx, db, gameID, traitAmbitiousID)
+	ambitious, err := characterTraitValues(ctx, db, gameID, traitAmbitiousID, 0)
 	if err != nil {
 		return 0, err
 	}
