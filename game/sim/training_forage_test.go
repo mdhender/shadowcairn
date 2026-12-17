@@ -35,10 +35,14 @@ func TestTrainingTeachOddJobsAndForage(t *testing.T) {
 	var shillingsBefore, foodBefore float64
 	_ = db.QueryRowContext(ctx, `SELECT COALESCE(amount,0)+COALESCE(fraction,0) FROM character_x_items WHERE game_id=10 AND character_id=93013 AND item_id=?`, ItemShilling).Scan(&shillingsBefore)
 	_ = db.QueryRowContext(ctx, `SELECT COALESCE(amount,0)+COALESCE(fraction,0) FROM character_x_items WHERE game_id=10 AND character_id=93015 AND item_id=?`, ItemFood).Scan(&foodBefore)
-	gwynnaForageBefore, err := EffectiveSkillLevel(ctx, db, 10, 93013, SkillForaging)
-	if err != nil {
-		t.Fatal(err)
+	forageExp := func() float64 {
+		var exp float64
+		if err := db.QueryRowContext(ctx, `SELECT COALESCE(MAX(experience_points), 0) FROM character_x_skills WHERE game_id = 10 AND character_id = 93013 AND skill_id = ?`, SkillForaging).Scan(&exp); err != nil {
+			t.Fatal(err)
+		}
+		return exp
 	}
+	gwynnaForageBefore := forageExp()
 
 	// Schedule TEAC (Carian teaches foraging), TRN (Gwynna trains foraging with Carian),
 	// ODDJ (Gwynna works odd jobs), and FOR (Hawk forages).
@@ -82,13 +86,10 @@ func TestTrainingTeachOddJobsAndForage(t *testing.T) {
 		t.Errorf("teaches row = (%d, %v), want (%d, nil)", teachObj, err, SkillForaging)
 	}
 
-	// Verify TRN increased Gwynna's foraging skill.
-	gwynnaForageAfter, err := EffectiveSkillLevel(ctx, db, 10, 93013, SkillForaging)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if gwynnaForageAfter <= gwynnaForageBefore {
-		t.Errorf("Gwynna foraging skill = %v, want > %v", gwynnaForageAfter, gwynnaForageBefore)
+	// Verify TRN gave Gwynna foraging experience. Below 100 points it gives
+	// no skill level yet.
+	if after := forageExp(); after <= gwynnaForageBefore {
+		t.Errorf("Gwynna foraging experience = %v, want > %v", after, gwynnaForageBefore)
 	}
 
 	// Verify ODDJ earned shillings for Gwynna.

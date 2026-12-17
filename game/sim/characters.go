@@ -218,10 +218,25 @@ func MultipleEffSkillLevel(ctx context.Context, db DB, gameID, charID int64, pri
 	return math.Max(p, s*secondaryFactor), nil
 }
 
-// UnopposedSkillTestProb returns the probability in (0, 1) of succeeding at a
-// skill test of skillLevel against difficulty.
+// Constants of mstd_character's skill tests.
+const (
+	evenChanceSkillDiff  = 1.0 // cn_EVEN_CHANCE_SKILL_DIFF
+	routineSuccessChance = 0.9 // cn_ROUTINE_SUCCESS_CHANCE
+)
+
+// UnopposedSkillTestProb implements mstd_character.Unopposed_Skill_Test_Prob:
+// the chance of a skill test of skillLevel against difficulty. A skill one
+// level short of the difficulty has an even chance, and a skill equal to it
+// succeeds routinely, nine times in ten.
 func UnopposedSkillTestProb(skillLevel, difficulty float64) float64 {
-	return 1.0 / (1.0 + math.Pow(2, difficulty-skillLevel))
+	return random.SharpJumpProbability(skillLevel-difficulty, -evenChanceSkillDiff, 0, routineSuccessChance)
+}
+
+// OpposedSkillTestProb implements mstd_character.Opposed_Skill_Test_Prob:
+// the chance of skillLevel beating an opposing skill. Equal skills have an
+// even chance, and one level more succeeds nine times in ten.
+func OpposedSkillTestProb(skillLevel, opposing float64) float64 {
+	return random.SharpJumpProbability(skillLevel-opposing, 0, evenChanceSkillDiff, routineSuccessChance)
 }
 
 // parseObjectArg parses a canonical order reference ("c#93012", "g#93003", "u#5", or "93012").

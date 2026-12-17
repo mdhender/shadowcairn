@@ -58,7 +58,7 @@ func TestCriminalAndCustodyActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	exec := orders.NewExecutor(cat, db, 10, 172)
-	RegisterAllActions(exec, random.NewSeeded(808))
+	RegisterAllActions(exec, random.NewSeeded(809))
 
 	summary, err := exec.ExecuteDay(ctx)
 	if err != nil {

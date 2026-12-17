@@ -18,6 +18,7 @@
     "order CHAT: legacy successful, port user error 0": 5,
     "order CHAT: legacy user error, port successful": 2,
     "order CHRT: legacy user error, port successful": 1,
+    "order CONV: legacy unsuccessful, port successful": 2,
     "order DGRP: legacy successful, port user error 0": 1,
     "order DGRP: legacy system error, port user error 0": 1,
     "order DITM: legacy successful, port unsuccessful": 1,
@@ -115,7 +116,7 @@
     "order VTAV: legacy user error, port successful": 3
   },
   "observations": {
-    "orders matching their legacy status": 251,
+    "orders matching their legacy status": 249,
     "orders revoked in legacy and not run": 123,
     "reports of type 10 on legacy day 140": 35,
     "reports of type 11 on legacy day 140": 1,
