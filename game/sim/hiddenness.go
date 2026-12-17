@@ -56,11 +56,10 @@ type possession struct {
 	amount float64
 }
 
-// challengeLevel implements msim_find.Get_Challenge_level with the search
-// flags of trivialFindCase: the hiddenness of the target, plus that of each
-// place around it up to location. A group around the target counts only when
-// it hides better than what it holds.
-func challengeLevel(ctx context.Context, db DB, gameID int64, rng *random.RNG, searching, sought, location objects.Object) (float64, error) {
+// challengeLevel implements msim_find.Get_Challenge_level: the hiddenness
+// of the target, plus that of each place around it up to location. A group
+// around the target counts only when it hides better than what it holds.
+func challengeLevel(ctx context.Context, db DB, gameID int64, rng *random.RNG, searching, sought, location objects.Object, inside searchInside) (float64, error) {
 	if sought.Equal(location) || sought.Type == objects.Map || sought.Type == objects.None {
 		return 0, nil
 	}
@@ -68,7 +67,7 @@ func challengeLevel(ctx context.Context, db DB, gameID int64, rng *random.RNG, s
 	if err != nil {
 		return 0, err
 	}
-	c, err := trivialFindCase(ctx, db, gameID, searching, sought)
+	c, _, err := trivialFindCase(ctx, db, gameID, searching, sought, inside)
 	if err != nil {
 		return 0, err
 	}
@@ -83,7 +82,7 @@ func challengeLevel(ctx context.Context, db DB, gameID int64, rng *random.RNG, s
 	if err != nil {
 		return 0, err
 	}
-	outer, err := challengeLevel(ctx, db, gameID, rng, searching, around, location)
+	outer, err := challengeLevel(ctx, db, gameID, rng, searching, around, location, inside)
 	if around.Type == objects.Group {
 		return math.Max(level, outer), err
 	}

@@ -463,7 +463,7 @@ func RegisterAllActions(exec *orders.Executor, rng *random.RNG) {
 	exec.Register("EXIH", ActionExitHabitation)
 	exec.Register("ENTB", ActionEnterBuilding)
 	exec.Register("EXIB", ActionExitBuilding)
-	exec.Register("FIND", makeFindAction(rng))
+	exec.Register("FIND", ActionFind)
 	exec.Register("JOGR", ActionJoinGroup)
 	exec.Register("LEGR", ActionLeaveGroup)
 	exec.Register("SEFG", ActionSeparateFromGroup)

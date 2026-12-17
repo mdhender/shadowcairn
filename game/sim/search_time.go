@@ -38,26 +38,49 @@ type searchTime struct {
 
 // subPlaceQueries select the candidates for the places of each type that
 // Total_Time_Used_For_Searching looks into inside a location of a type.
-// Habitations, buildings and dungeons are left out, as trivialFindCase does
-// not search inside them.
 var subPlaceQueries = map[objects.Type][]struct {
 	typ   objects.Type
 	query string
 }{
 	objects.Area: {
 		{objects.Estate, `SELECT id FROM estates WHERE game_id = ? AND map_id = ? AND x_coord_id = ? AND y_coord_id = ?`},
+		{objects.Building, `SELECT id FROM buildings WHERE game_id = ? AND map_id = ? AND x_coord_id = ? AND y_coord_id = ?`},
+		{objects.Habitation, `SELECT id FROM habitations WHERE game_id = ? AND map_id = ? AND x_coord_id = ? AND y_coord_id = ?`},
+		{objects.Dungeon, `SELECT id FROM dungeons WHERE game_id = ? AND map_id = ? AND x_coord_id = ? AND y_coord_id = ?`},
 		{objects.Group, `SELECT id FROM groups WHERE game_id = ? AND map_id = ? AND x_coord_id = ? AND y_coord_id = ?`},
 	},
-	objects.Habitation: {{objects.Group, `SELECT id FROM groups WHERE game_id = ? AND habitation_id = ?`}},
-	objects.Building:   {{objects.Group, `SELECT id FROM groups WHERE game_id = ? AND building_id = ?`}},
-	objects.Dungeon:    {{objects.Group, `SELECT id FROM groups WHERE game_id = ? AND dungeon_id = ?`}},
-	objects.Group:      {{objects.Group, `SELECT id FROM groups WHERE game_id = ? AND parent_group_id = ?`}},
+	objects.Habitation: {
+		{objects.Dungeon, `SELECT id FROM dungeons WHERE game_id = ? AND habitation_id = ?`},
+		{objects.Group, `SELECT id FROM groups WHERE game_id = ? AND habitation_id = ?`},
+		{objects.Building, `SELECT id FROM buildings WHERE game_id = ? AND habitation_id = ?`},
+	},
+	objects.Estate: {{objects.Building, `SELECT id FROM buildings WHERE game_id = ? AND estate_id = ?`}},
+	objects.Building: {
+		{objects.Group, `SELECT id FROM groups WHERE game_id = ? AND building_id = ?`},
+		{objects.Dungeon, `SELECT id FROM dungeons WHERE game_id = ? AND building_id = ?`},
+	},
+	objects.Dungeon: {{objects.Group, `SELECT id FROM groups WHERE game_id = ? AND dungeon_id = ?`}},
+	objects.Group:   {{objects.Group, `SELECT id FROM groups WHERE game_id = ? AND parent_group_id = ?`}},
 }
 
-// totalSearchTime implements msim_find.Total_Time_Used_For_Searching with
-// the search flags of trivialFindCase: the time to search location itself,
-// plus that of each place inside it the target could be in.
-func totalSearchTime(ctx context.Context, db DB, gameID int64, searching, sought, location objects.Object) (searchTime, error) {
+// canBeInside is Total_Time_Used_For_Searching's b_can_be_inside: whether a
+// target of type sought can lie inside a place of type place.
+func canBeInside(place, sought objects.Type) bool {
+	switch place {
+	case objects.Habitation:
+		return sought != objects.Estate
+	case objects.Estate:
+		return sought != objects.Habitation
+	case objects.Building:
+		return sought == objects.Dungeon || isPerson(objects.Object{Type: sought})
+	}
+	return isPerson(objects.Object{Type: sought})
+}
+
+// totalSearchTime implements msim_find.Total_Time_Used_For_Searching: the
+// time to search location itself, plus that of each place inside it the
+// target could be in and inside lets the searchers look into.
+func totalSearchTime(ctx context.Context, db DB, gameID int64, searching, sought, location objects.Object, inside searchInside) (searchTime, error) {
 	if location.Equal(sought) {
 		return searchTime{closed: searchNearlyTrivialTime}, nil
 	}
@@ -70,10 +93,7 @@ func totalSearchTime(ctx context.Context, db DB, gameID int64, searching, sought
 		args = append(args, location.ID2, location.ID3)
 	}
 	for _, sub := range subPlaceQueries[location.Type] {
-		if sub.typ == objects.Estate && sought.Type == objects.Habitation {
-			continue
-		}
-		if sub.typ == objects.Group && sought.Type != objects.Group && sought.Type != objects.Character && sought.Type != objects.SoldierUnit {
+		if !inside.allows(sub.typ) || !canBeInside(sub.typ, sought.Type) {
 			continue
 		}
 		ids, err := queryIDs(ctx, db, sub.query, args...)
@@ -83,22 +103,26 @@ func totalSearchTime(ctx context.Context, db DB, gameID int64, searching, sought
 		for _, id := range ids {
 			place := objects.New(sub.typ, id)
 			// The port's rows can name more than one place, so a
-			// candidate counts only where locationOf puts it.
+			// candidate counts only where locationOf puts it: in
+			// location, or on any level of it.
 			around, err := locationOf(ctx, db, gameID, place)
 			if err != nil {
 				return searchTime{}, err
 			}
+			if around.Type == objects.Dungeon && location.Type == objects.Dungeon {
+				around.ID2 = location.ID2
+			}
 			if !around.Equal(location) {
 				continue
 			}
-			c, err := trivialFindCase(ctx, db, gameID, searching, place)
+			c, _, err := trivialFindCase(ctx, db, gameID, searching, place, inside)
 			if err != nil {
 				return searchTime{}, err
 			}
 			var t searchTime
 			switch c {
 			case findNotGiven, findParentPlaceKnown:
-				if t, err = totalSearchTime(ctx, db, gameID, searching, sought, place); err != nil {
+				if t, err = totalSearchTime(ctx, db, gameID, searching, sought, place, inside); err != nil {
 					return searchTime{}, err
 				}
 				if c == findParentPlaceKnown {

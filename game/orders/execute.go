@@ -95,6 +95,19 @@ type ScheduledOrderRow struct {
 	ExecutorID             int64
 }
 
+// Prepare implements morg_player_order_execution.Preparation_Days_Over: it
+// adds today's days to the time the order has spent preparing, and returns
+// that total and whether it reaches needed. An order that returns
+// StatusBegun keeps the total for its next day.
+func (o *ScheduledOrderRow) Prepare(today, needed float64) (float64, bool) {
+	days := today
+	if today > 0 {
+		days += o.PreparationDays
+		o.PreparationDays = days
+	}
+	return days, days >= needed
+}
+
 // ActionResult is returned by an action handler registered with Executor.
 type ActionResult struct {
 	Status        int

@@ -50,7 +50,7 @@
     "order EXIH: legacy successful, port unsuccessful": 5,
     "order EXIH: legacy successful, port user error 0": 4,
     "order EXIH: legacy user error, port successful": 1,
-    "order FIND: legacy successful, port unsuccessful": 1,
+    "order FIND: legacy successful, port begun": 1,
     "order FIND: legacy user error, port unsuccessful": 1,
     "order FOR: legacy half successful, port left it revoked unrun": 2,
     "order FOR: legacy half successful, port successful": 2,

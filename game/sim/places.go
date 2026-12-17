@@ -6,10 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 
 	"app/game/objects"
 	"app/game/orders"
-	"app/game/random"
 )
 
 const (
@@ -525,165 +525,114 @@ func ActionExitBuilding(ctx context.Context, env *orders.ExecEnv, args []orders.
 	}
 }
 
-// makeFindAction implements myr_FIND (FIND) / msim_find.
-// Runtime args: [0]=searcher (char/group), [1]=target (char/group/building/habitation), [2]=days (optional).
-func makeFindAction(rng *random.RNG) orders.ActionFunc {
-	return func(ctx context.Context, env *orders.ExecEnv, args []orders.Value) orders.ActionResult {
-		idx := env.Order.FirstRuntimeParamIndex
-		if len(args) <= idx+1 {
-			return orders.ActionResult{Status: orders.StatusUserError, Message: "FIND missing searcher or target"}
-		}
-		db := env.Executor.DB
-		gameID := env.Executor.GameID
-
-		objType, objID := parseObjectArg(args[idx], int(objects.Character))
-		targetType, targetID := parseObjectArg(args[idx+1], int(objects.Character))
-		if objID <= 0 || targetID <= 0 {
-			return orders.ActionResult{Status: orders.StatusUserError, Message: "FIND invalid searcher or target"}
-		}
-		ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
-		if err != nil {
-			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-		}
-		if ownerPos != env.PositionID {
-			return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "searcher does not belong to position"}
-		}
-		avail, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
-		if err != nil {
-			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-		}
-		if avail <= 0 {
-			return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
-		}
-
-		days := 0.5
-		if len(args) > idx+2 && !args[idx+2].IsNull() && args[idx+2].Float64() > 0 {
-			days = args[idx+2].Float64()
-		}
-		if days > avail {
-			days = avail
-		}
-
-		// Determine searcher's area and perception skill.
-		var sMap, sX, sY int64
-		perception := 3.0
-		advSkill := 0.0
-		var searcherNameEN, searcherNameDE string
-		var reportCharID int64
-		switch objType {
-		case int(objects.Character):
-			c, err := LoadCharacterState(ctx, db, gameID, objID)
-			if err != nil && !errors.Is(err, sql.ErrNoRows) {
-				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-			}
-			if err != nil || c.CurrentHealth <= 0 {
-				return orders.ActionResult{Status: orders.StatusUserError, Message: "searcher unavailable"}
-			}
-			sMap, sX, sY, _, _, err = characterEffectiveLocation(ctx, db, c)
-			if err != nil {
-				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-			}
-			perception = c.Perception
-			if advSkill, err = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring); err != nil {
-				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-			}
-			searcherNameEN, searcherNameDE = c.NameEN, c.NameDE
-			reportCharID = c.ID
-		case int(objects.Group):
-			var err error
-			sMap, sX, sY, _, _, err = groupLocation(ctx, db, gameID, objID)
-			if errors.Is(err, sql.ErrNoRows) {
-				return orders.ActionResult{Status: orders.StatusUserError, Message: "group not found"}
-			}
-			if err != nil {
-				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-			}
-			members, err := groupMemberIDs(ctx, db, gameID, objID)
-			if err != nil {
-				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-			}
-			if len(members) > 0 {
-				reportCharID = members[0]
-				c, err := LoadCharacterState(ctx, db, gameID, members[0])
-				if err != nil {
-					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-				}
-				perception = c.Perception
-				if advSkill, err = EffectiveSkillLevel(ctx, db, gameID, c.ID, SkillAdventuring); err != nil {
-					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-				}
-				searcherNameEN, searcherNameDE = c.NameEN, c.NameDE
-			}
-		default:
-			return orders.ActionResult{Status: orders.StatusUserError, Message: "unsupported FIND executor"}
-		}
-
-		// Check whether target is in the same area and determine its stealth/hiddeness.
-		tMap, tX, tY, tErr := resolveTargetCoords(ctx, db, gameID, args[idx+1], sMap)
-		if tErr != nil && !errors.Is(tErr, sql.ErrNoRows) && !errors.Is(tErr, errBadTarget) {
-			return orders.ActionResult{Status: orders.StatusSystemError, Message: tErr.Error()}
-		}
-		if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, days); err != nil {
-			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-		}
-
-		if tErr != nil || tMap != sMap || tX != sX || tY != sY {
-			if reportCharID > 0 {
-				if err := insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
-					fmt.Sprintf("%s searched the area for %.2f day(s) but found no trace of the target.", searcherNameEN, days),
-					fmt.Sprintf("%s durchsuchte das Gebiet %.2f Tag(e) lang, fand aber keine Spur des Ziels.", searcherNameDE, days),
-				); err != nil {
-					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-				}
-			}
-			return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID}
-		}
-
-		difficulty := 1.0
-		switch targetType {
-		case int(objects.Character):
-			var stealth float64
-			err := db.QueryRowContext(ctx, `SELECT COALESCE(applying_stealth, 0) FROM characters WHERE game_id = ? AND id = ?`, gameID, targetID).Scan(&stealth)
-			if err != nil && !errors.Is(err, sql.ErrNoRows) {
-				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-			}
-			difficulty += stealth
-		case int(objects.Building):
-			b, err := LoadBuilding(ctx, db, gameID, targetID)
-			if err != nil && !errors.Is(err, sql.ErrNoRows) {
-				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-			}
-			difficulty += b.Hiddeness
-		case int(objects.Habitation):
-			h, err := LoadHabitation(ctx, db, gameID, targetID)
-			if err != nil && !errors.Is(err, sql.ErrNoRows) {
-				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-			}
-			difficulty += h.Hiddeness
-		}
-
-		searchPower := perception + advSkill*0.5 + math.Min(2.0, days*2.0)
-		prob := UnopposedSkillTestProb(searchPower, difficulty)
-		if rng.Rnd64() <= prob {
-			if reportCharID > 0 {
-				if err := insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
-					fmt.Sprintf("%s searched for %.2f day(s) and located target #%d at (%d/%d).", searcherNameEN, days, targetID, tX, tY),
-					fmt.Sprintf("%s suchte %.2f Tag(e) lang und fand Ziel Nr. %d bei (%d/%d).", searcherNameDE, days, targetID, tX, tY),
-				); err != nil {
-					return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-				}
-			}
-			return orders.ActionResult{Status: orders.StatusSuccessful, ExecutorType: objType, ExecutorID: objID}
-		}
-
-		if reportCharID > 0 {
-			if err := insertCharacterEventReport(ctx, db, gameID, reportCharID, env.Executor.Day,
-				fmt.Sprintf("%s searched for %.2f day(s) but failed to locate target #%d.", searcherNameEN, days, targetID),
-				fmt.Sprintf("%s suchte %.2f Tag(e) lang, konnte Ziel Nr. %d jedoch nicht finden.", searcherNameDE, days, targetID),
-			); err != nil {
-				return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
-			}
-		}
-		return orders.ActionResult{Status: orders.StatusUnsuccessful, ExecutorType: objType, ExecutorID: objID}
+// ActionFind implements myr_FIND (FIND): a character or group searches for
+// a habitation, building, dungeon, group, character or soldier unit with
+// all its time left, after preparing for the days its third parameter asks
+// (one by default). Its last three parameters say whether it searches
+// inside habitations, dungeons and buildings (all by default). The search
+// is Find_Main's, and its texts go to a report for the searcher.
+//
+// SIMPLIFIED: legacy first checks Is_GOB_Available, whether the searcher is
+// training, teaching or on a dungeon adventure; the port has none of those
+// checks yet.
+func ActionFind(ctx context.Context, env *orders.ExecEnv, args []orders.Value) orders.ActionResult {
+	idx := env.Order.FirstRuntimeParamIndex
+	if len(args) <= idx+1 {
+		return orders.ActionResult{Status: orders.StatusUserError, Message: "FIND missing searcher or target"}
 	}
+	db := env.Executor.DB
+	gameID := env.Executor.GameID
+	rng := env.Executor.RNG
+	if rng == nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: "FIND needs the day's random sequence"}
+	}
+
+	objType, objID := parseObjectArg(args[idx], int(objects.Character))
+	acting := objects.New(objects.Type(objType), objID)
+	if objID <= 0 || !isCharacterOrGroup(acting) {
+		return orders.ActionResult{Status: orders.StatusUserError, Message: "FIND invalid searcher"}
+	}
+	ownerPos, err := gobPositionID(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if ownerPos != env.PositionID {
+		return orders.ActionResult{Status: orders.StatusUserError, ExecutorType: objType, ExecutorID: objID, Message: "searcher does not belong to position"}
+	}
+	today, err := GetGOBTimeLeft(ctx, db, gameID, objType, objID)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if today <= 0 {
+		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
+	}
+	targetType, targetID := parseObjectArg(args[idx+1], int(objects.Character))
+	target := objects.New(objects.Type(targetType), targetID)
+
+	preparation := 1.0
+	if len(args) > idx+2 && !args[idx+2].IsNull() {
+		preparation = args[idx+2].Float64()
+	}
+	inside := searchEverywhere
+	for i, flag := range []*bool{&inside.habitations, &inside.dungeons, &inside.buildings} {
+		if len(args) > idx+3+i && !args[idx+3+i].IsNull() {
+			*flag = args[idx+3+i].Bool()
+		}
+	}
+	days, prepared := env.Order.Prepare(today, preparation)
+	if !prepared {
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, today); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+		return orders.ActionResult{Status: orders.StatusBegun, ExecutorType: objType, ExecutorID: objID}
+	}
+
+	if res, ok := checkActionParameters(ctx, db, gameID, acting, target, findCheck, env.Executor); !ok {
+		res.ExecutorType, res.ExecutorID = objType, objID
+		return res
+	}
+	report := &findReport{}
+	found, left, err := findMain(ctx, db, gameID, rng, env.Executor.Day, acting, target, days, inside, report)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	// Reduce_GOBs_Time_Left takes no time back from a search that leaves
+	// more than today's time, as one prepared over several days can.
+	if spent := today - left; spent > 0 {
+		if err := ReduceGOBTimeLeft(ctx, db, gameID, objType, objID, spent); err != nil {
+			return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+		}
+	}
+	if err := writeFindReport(ctx, db, gameID, env.Executor.Day, acting, report); err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	status := orders.StatusUnsuccessful
+	if found {
+		status = orders.StatusSuccessful
+	}
+	return orders.ActionResult{Status: status, ExecutorType: objType, ExecutorID: objID}
+}
+
+// writeFindReport gives a search's texts to the searcher, or to a group's
+// first member, as one event report.
+//
+// SIMPLIFIED: legacy adds them to the position's orders report, which the
+// port does not write yet.
+func writeFindReport(ctx context.Context, db DB, gameID int64, day int, searching objects.Object, report *findReport) error {
+	if len(report.lines) == 0 {
+		return nil
+	}
+	charID := searching.ID
+	if searching.Type == objects.Group {
+		members, err := groupMemberIDs(ctx, db, gameID, searching.ID)
+		if err != nil || len(members) == 0 {
+			return err
+		}
+		charID = members[0]
+	}
+	var en, de []string
+	for _, line := range report.lines {
+		en, de = append(en, line.EN), append(de, line.DE)
+	}
+	return insertCharacterEventReport(ctx, db, gameID, charID, day, strings.Join(en, " "), strings.Join(de, " "))
 }

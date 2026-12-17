@@ -13,6 +13,7 @@ import (
 	"app/game/objects"
 	"app/game/orders"
 	"app/game/random"
+	"app/game/text"
 )
 
 // findCase is a result of msim_find.Check_Trivial_Cases (ci_SIMPLE_CASE_*).
@@ -51,7 +52,7 @@ func checkSamePhysicalLocation(ctx context.Context, db DB, gameID int64, exec *o
 	if err != nil {
 		return false, err
 	}
-	found, left, err := findMain(ctx, db, gameID, exec.RNG, exec.Day, acting, target, days)
+	found, left, err := findMain(ctx, db, gameID, exec.RNG, exec.Day, acting, target, days, searchOutside, nil)
 	if err != nil {
 		return false, err
 	}
@@ -78,15 +79,18 @@ const (
 	searchHoursPerDay         = 24.0
 )
 
-// findMain implements msim_find.Find_Main as Check_Same_Physical_Location
-// calls it: without a report, without searching inside habitations,
-// dungeons or buildings, and without looking for a dungeon's entry. The
-// searchers spend up to days on the search, and it returns whether they
-// found the target and the days they have left. A search that needs luck
-// rolls it against the searchers' skill, the target's hiddenness and the
-// time they give it; what they find they remember, and searching teaches
-// them.
-func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date int, searching, sought objects.Object, days float64) (bool, float64, error) {
+// findMain implements msim_find.Find_Main. The searchers spend up to days
+// on the search, looking into the closed places inside allows, and it
+// returns whether they found the target and the days they have left. A
+// search that needs luck rolls it against the searchers' skill, the
+// target's hiddenness and the time they give it; what they find they
+// remember, and searching teaches them. With a report, as FIND passes one,
+// it collects the texts Find_Main adds, including those it adds only when
+// asked to tell of targets that are not hidden.
+//
+// SIMPLIFIED: it does not look for a dungeon's entry (v_found_entry), which
+// neither FIND nor Check_Same_Physical_Location asks for.
+func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date int, searching, sought objects.Object, days float64, inside searchInside, report *findReport) (bool, float64, error) {
 	if !slices.Contains(findSearchers, searching.Type) || !slices.Contains(findTargets, sought.Type) {
 		return false, days, nil
 	}
@@ -97,8 +101,11 @@ func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date in
 		return false, days, nil
 	}
 	searchers, err := ablePersons(ctx, db, gameID, searching)
-	if err != nil || len(searchers) == 0 {
+	if err != nil {
 		return false, days, err
+	}
+	if len(searchers) == 0 {
+		return false, days, report.add(ctx, db, gameID, rng, textNooneAbleToSearch, nil, nil)
 	}
 	sitMain, err := situationOf(ctx, db, gameID, searching)
 	if err != nil {
@@ -116,7 +123,7 @@ func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date in
 	if err != nil {
 		return false, days, err
 	}
-	test, err := challengeLevel(ctx, db, gameID, rng, searching, sought, location)
+	test, err := challengeLevel(ctx, db, gameID, rng, searching, sought, location, inside)
 	if err != nil {
 		return false, days, err
 	}
@@ -133,14 +140,19 @@ func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date in
 	if sitMain.spirit && !sitTarget.spirit {
 		test *= spiritSpaceSearchModifier
 	}
-	c, err := trivialFindCase(ctx, db, gameID, searching, sought)
+	c, knower, err := trivialFindCase(ctx, db, gameID, searching, sought, inside)
 	if err != nil {
 		return false, days, err
+	}
+	if c == findKnownImpossible && knower > 0 {
+		if err := report.addNamed(ctx, db, gameID, rng, textKnowsTargetIsElsewhere, objects.New(objects.Character, knower)); err != nil {
+			return false, days, err
+		}
 	}
 
 	timeModifier, searched := 1.0, searchTime{open: searchNearlyTrivialTime, closed: searchNearlyTrivialTime}
 	if test > 0 && (c == findImpossible || c == findNotGiven || c == findParentPlaceKnown) {
-		if searched, err = totalSearchTime(ctx, db, gameID, searching, sought, location); err != nil {
+		if searched, err = totalSearchTime(ctx, db, gameID, searching, sought, location, inside); err != nil {
 			return false, days, err
 		}
 		if timeModifier, err = searchTimeFactor(ctx, db, gameID, searchers, searched, days); err != nil {
@@ -148,7 +160,7 @@ func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date in
 		}
 	}
 
-	var found bool
+	found, chance := false, 1.0
 	switch {
 	case c == findFound:
 		days -= searchNearlyTrivialTime
@@ -158,7 +170,7 @@ func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date in
 	case c == findImpossible:
 		days = 0
 	case test > 0 && searched.open+searched.closed > 0:
-		chance := UnopposedSkillTestProb(skill, test)
+		chance = UnopposedSkillTestProb(skill, test)
 		if isPerson(sought) {
 			chance = OpposedSkillTestProb(skill, test)
 		}
@@ -183,6 +195,11 @@ func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date in
 		found = true
 	}
 
+	if c != findFound && c != findKnownImpossible {
+		if err := report.searched(ctx, db, gameID, rng, searching, sought, found, test, chance, timeModifier); err != nil {
+			return false, days, err
+		}
+	}
 	if found {
 		if err := saveKnowledgeOfLocation(ctx, db, gameID, searching, sought); err != nil {
 			return false, days, err
@@ -203,6 +220,103 @@ func findMain(ctx context.Context, db DB, gameID int64, rng *random.RNG, date in
 		}
 	}
 	return found, days, nil
+}
+
+// Find_Main's report texts (cl_TEXT_*), each a pair to pick from.
+var (
+	textNooneAbleToSearch       = [2]int64{9000, 9001}
+	textKnowsTargetIsElsewhere  = [2]int64{9004, 9005}
+	textDidntFindSearchedPart   = [2]int64{9006, 9007}
+	textDidntFindSearchedXTimes = [2]int64{9008, 9009}
+	textTargetFound             = [2]int64{9010, 9011}
+	textStartingToSearch        = [2]int64{9016, 9017}
+)
+
+const standardTextLevels = 5 // ci_STANDARD_NUMBER_OF_TEXT_LEVELS
+
+// findReport collects the texts Find_Main adds to the searchers' orders
+// report. A nil report collects nothing.
+type findReport struct {
+	lines []text.TextList
+}
+
+// add picks one of a pair of texts with the day's random sequence, as
+// Random_Select(Rnd, ...) does, and fills its template.
+func (r *findReport) add(ctx context.Context, db DB, gameID int64, rng *random.RNG, pair [2]int64, argsEN, argsDE []any) error {
+	if r == nil {
+		return nil
+	}
+	id, _ := random.RandomSelect(rng.Rnd64(), pair[:]...)
+	tmpl, err := text.GetText(ctx, db, gameID, id)
+	if err != nil {
+		return fmt.Errorf("find report text %d: %w", id, err)
+	}
+	r.lines = append(r.lines, text.FillTemplateList(tmpl, &text.TemplateOptions{RNG: rng}, argsEN, argsDE))
+	return nil
+}
+
+// addNamed adds a text that names objs.
+func (r *findReport) addNamed(ctx context.Context, db DB, gameID int64, rng *random.RNG, pair [2]int64, objs ...objects.Object) error {
+	if r == nil {
+		return nil
+	}
+	names, err := objects.LoadResolver(ctx, db, gameID)
+	if err != nil {
+		return err
+	}
+	var en, de []any
+	for _, obj := range objs {
+		nameEN, err := names.NameOf(ctx, obj, text.English, false)
+		if err != nil {
+			return err
+		}
+		nameDE, err := names.NameOf(ctx, obj, text.German, false)
+		if err != nil {
+			return err
+		}
+		en, de = append(en, nameEN), append(de, nameDE)
+	}
+	return r.add(ctx, db, gameID, rng, pair, en, de)
+}
+
+// searched adds the texts Find_Main tells of a search: that it began, and
+// how easily the searchers found the target, or how much of the region
+// they searched, or how often, without finding it.
+func (r *findReport) searched(ctx context.Context, db DB, gameID int64, rng *random.RNG, searching, sought objects.Object, found bool, test, chance, timeModifier float64) error {
+	if r == nil {
+		return nil
+	}
+	if err := r.addNamed(ctx, db, gameID, rng, textStartingToSearch, searching, sought); err != nil {
+		return err
+	}
+	var how text.TextList
+	pair := textDidntFindSearchedPart
+	switch {
+	case found && test == 0:
+		how, pair = text.TextList{EN: "no problem", DE: "kein Problem"}, textTargetFound
+	case found:
+		// INTENT: legacy's texts read "difficult"/"easy" and "no too
+		// difficult"; the German "easy" for "difficult" and the English
+		// "no" are slips.
+		how = text.LevelsAsText(chance,
+			text.TextList{EN: "difficult", DE: "schwierig"}, text.TextList{EN: "not too difficult", DE: "nicht sehr schwer"},
+			text.TextList{EN: "easy", DE: "einfach"}, text.TextList{EN: "very", DE: "sehr"}, text.TextList{EN: "very", DE: "sehr"},
+			0, 1, standardTextLevels)
+		pair = textTargetFound
+	case timeModifier > 1:
+		n := math.Floor(timeModifier)
+		how = text.TextList{EN: text.NumberDescription(n, text.English, "", ""), DE: text.NumberDescription(n, text.German, "", "ein")}
+		pair = textDidntFindSearchedXTimes
+	case timeModifier < 0.25:
+		how = text.TextList{EN: "a fourth of the region", DE: "ein Viertel des Geländes"}
+	case timeModifier < 0.5:
+		how = text.TextList{EN: "half of the region", DE: "die Hälfte des Geländes"}
+	case timeModifier < 0.75:
+		how = text.TextList{EN: "three fourth of the region", DE: "drei Viertel des Geländes"}
+	default:
+		how = text.TextList{EN: "the whole region", DE: "die ganze Gegend"}
+	}
+	return r.add(ctx, db, gameID, rng, pair, []any{how.EN}, []any{how.DE})
 }
 
 func isPerson(obj objects.Object) bool {
@@ -317,57 +431,83 @@ func ableToSearch(ctx context.Context, db DB, gameID int64, searching objects.Ob
 	return false, nil
 }
 
-// trivialFindCase implements msim_find.Check_Trivial_Cases with
-// b_search_inside_habitations, _dungeons and _buildings all False.
-func trivialFindCase(ctx context.Context, db DB, gameID int64, searching, sought objects.Object) (findCase, error) {
+// trivialFindCase implements msim_find.Check_Trivial_Cases. A target is
+// impossible to find from where the searchers stand when it lies in a
+// closed place that inside does not let them search. For a target a
+// searcher knows is elsewhere, it also returns that searcher's character.
+func trivialFindCase(ctx context.Context, db DB, gameID int64, searching, sought objects.Object, inside searchInside) (findCase, int64, error) {
 	targetInSpirit, err := inSpiritSpace(ctx, db, gameID, sought)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	if targetInSpirit {
 		searcherInSpirit, err := inSpiritSpace(ctx, db, gameID, searching)
 		if err != nil || !searcherInSpirit {
-			return findKnownImpossible, err
+			return findKnownImpossible, 0, err
 		}
 	}
 	around, err := locationOf(ctx, db, gameID, searching)
 	if err != nil || around.Equal(sought) {
-		return findFound, err
+		return findFound, 0, err
 	}
 	same, err := samePosition(ctx, db, gameID, searching, sought)
 	if err != nil || same {
-		return findFound, err
+		return findFound, 0, err
 	}
-	if c, err := knownHiddenPlace(ctx, db, gameID, searching, sought); err != nil || c != findNotGiven {
-		return c, err
+	if c, knower, err := knownHiddenPlace(ctx, db, gameID, searching, sought); err != nil || c != findNotGiven {
+		return c, knower, err
 	}
 	start, err := physicalLocationOf(ctx, db, gameID, searching, false)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	place := sought
 	for range 100 {
 		if place, err = locationOf(ctx, db, gameID, place); err != nil {
-			return 0, err
+			return 0, 0, err
 		}
 		if place.Equal(start) {
-			return findNotGiven, nil
+			return findNotGiven, 0, nil
 		}
-		switch place.Type {
-		case objects.Map, objects.Habitation, objects.Dungeon, objects.Building, objects.None:
-			return findImpossible, nil
+		if place.Type == objects.Map || place.Type == objects.None || !inside.allows(place.Type) {
+			return findImpossible, 0, nil
 		}
 	}
-	return findImpossible, nil
+	return findImpossible, 0, nil
+}
+
+// searchInside holds Find_Main's b_search_inside_* flags: the closed places
+// a search may look into for its target.
+type searchInside struct {
+	habitations, dungeons, buildings bool
+}
+
+// The flags of the two callers of Find_Main: Check_Same_Physical_Location
+// looks only around the actor; FIND looks everywhere unless told otherwise.
+var (
+	searchOutside    = searchInside{}
+	searchEverywhere = searchInside{habitations: true, dungeons: true, buildings: true}
+)
+
+func (s searchInside) allows(t objects.Type) bool {
+	switch t {
+	case objects.Habitation:
+		return s.habitations
+	case objects.Dungeon:
+		return s.dungeons
+	case objects.Building:
+		return s.buildings
+	}
+	return true
 }
 
 // knownHiddenPlace implements Check_Trivial_Cases's reading of
 // trel_character_knows_hidden_place and of stories that lead to a
 // habitation, building or dungeon.
-func knownHiddenPlace(ctx context.Context, db DB, gameID int64, searching, sought objects.Object) (findCase, error) {
+func knownHiddenPlace(ctx context.Context, db DB, gameID int64, searching, sought objects.Object) (findCase, int64, error) {
 	column := map[objects.Type]string{objects.Habitation: "habitation_id", objects.Building: "building_id", objects.Dungeon: "dungeon_id"}[sought.Type]
 	if column == "" || !isCharacterOrGroup(searching) {
-		return findNotGiven, nil
+		return findNotGiven, 0, nil
 	}
 	knowers, knowerArgs := `character_id = ?`, []any{searching.ID}
 	if searching.Type == objects.Group {
@@ -375,46 +515,48 @@ func knownHiddenPlace(ctx context.Context, db DB, gameID int64, searching, sough
 			WHERE c.game_id = ? AND (g.id = ? OR g.parent_group_id = ?))`
 		knowerArgs = []any{gameID, searching.ID, searching.ID}
 	}
-	var rows, beenThere, knowsCoords, knowsParent int
+	var rows, knowsParent int
+	var beenThere, knowsCoords int64
 	err := db.QueryRowContext(ctx, fmt.Sprintf(`
-		SELECT COUNT(*), COALESCE(SUM(COALESCE(has_actually_been_there, 0) <> 0), 0),
-		       COALESCE(SUM(COALESCE(also_knows_coordinates, 0) <> 0), 0), COALESCE(SUM(COALESCE(also_knows_parent_place, 0) <> 0), 0)
+		SELECT COUNT(*), COALESCE(MIN(CASE WHEN COALESCE(has_actually_been_there, 0) <> 0 THEN character_id END), 0),
+		       COALESCE(MIN(CASE WHEN COALESCE(also_knows_coordinates, 0) <> 0 THEN character_id END), 0),
+		       COALESCE(SUM(COALESCE(also_knows_parent_place, 0) <> 0), 0)
 		FROM character_knows_hidden_places WHERE game_id = ? AND %s = ? AND %s`, column, knowers),
 		append([]any{gameID, sought.ID}, knowerArgs...)...).Scan(&rows, &beenThere, &knowsCoords, &knowsParent)
 	if err != nil || rows == 0 {
-		return findNotGiven, err
+		return findNotGiven, 0, err
 	}
 	if beenThere > 0 {
 		searcherArea, err := locationOfUntil(ctx, db, gameID, searching, objects.Area)
 		if err != nil {
-			return 0, err
+			return 0, 0, err
 		}
 		targetArea, err := locationOfUntil(ctx, db, gameID, sought, objects.Area)
 		if err != nil || searcherArea.Equal(targetArea) {
-			return findFound, err
+			return findFound, beenThere, err
 		}
-		return findKnownImpossible, nil
+		return findKnownImpossible, beenThere, nil
 	}
 	if knowsCoords > 0 {
 		home, err := locationOf(ctx, db, gameID, searching)
 		if err != nil {
-			return 0, err
+			return 0, 0, err
 		}
 		place := sought
 		for range 100 {
 			if place, err = locationOf(ctx, db, gameID, place); err != nil {
-				return 0, err
+				return 0, 0, err
 			}
 			if place.Equal(home) || place.Type == objects.Map || place.Type == objects.None {
 				break
 			}
 		}
 		if !place.Equal(home) {
-			return findKnownImpossible, nil
+			return findKnownImpossible, knowsCoords, nil
 		}
 	}
 	if knowsParent > 0 {
-		return findParentPlaceKnown, nil
+		return findParentPlaceKnown, 0, nil
 	}
 	var stories int
 	err = db.QueryRowContext(ctx, fmt.Sprintf(`
@@ -422,9 +564,9 @@ func knownHiddenPlace(ctx context.Context, db DB, gameID int64, searching, sough
 		WHERE s.game_id = ? AND s.find_hidden_%s = ? AND COALESCE(x.momentarily_forgotten, 0) = 0 AND x.%s`, column, knowers),
 		append([]any{gameID, sought.ID}, knowerArgs...)...).Scan(&stories)
 	if err != nil || stories == 0 {
-		return findNotGiven, err
+		return findNotGiven, 0, err
 	}
-	return findParentPlaceKnown, nil
+	return findParentPlaceKnown, 0, nil
 }
 
 // soulOr picks a character's soul column when its soul is separated.

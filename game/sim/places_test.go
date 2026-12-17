@@ -2,6 +2,7 @@ package sim
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"testing"
 
@@ -141,4 +142,93 @@ func TestExitHabitationLeavesOnTheHabitationsArea(t *testing.T) {
 	if want := objects.NewArea(10, 22, 16); err != nil || got != want {
 		t.Errorf("group 93003 after EXIH is at %v (err=%v), want %v", got, err, want)
 	}
+}
+
+// Hawk (93015), on Perditia's area, looks for a stranger (99902) who does
+// not hide, inside Perditia. Asked to prepare for 1.5 days, he spends his
+// first day preparing; on the second, he searches with both days, finds the
+// stranger at once in five minutes, and loses no more time, as
+// Reduce_GOBs_Time_Left takes none back. Told not to search inside
+// habitations, he cannot find the stranger and spends his whole day.
+func TestFindOrder(t *testing.T) {
+	const setup = `
+		UPDATE characters SET body_y_coord_id = 16, soul_y_coord_id = 16, time_left = 1 WHERE game_id = 10 AND id = 93015;
+		INSERT INTO characters (game_id, id, race_id, habitation_id, current_health, first_name, family_name) VALUES (10, 99902, 1, 90002, 1, 'Mira', 'Vale');`
+	run := func(t *testing.T, db *sql.DB, day int) orders.ActionResult {
+		t.Helper()
+		ctx := context.Background()
+		cat, err := orders.LoadCatalog(ctx, db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		exec := orders.NewExecutor(cat, db, 10, day)
+		RegisterAllActions(exec, random.NewSeeded(1))
+		summary, err := exec.ExecuteDay(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return summary.Results[99600]
+	}
+	state := func(t *testing.T, db *sql.DB) (timeLeft, prepared float64, report string) {
+		t.Helper()
+		if err := db.QueryRow(`SELECT time_left FROM characters WHERE game_id = 10 AND id = 93015`).Scan(&timeLeft); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.QueryRow(`SELECT no_of_preparation_days FROM scheduled_orders WHERE game_id = 10 AND id = 99600`).Scan(&prepared); err != nil {
+			t.Fatal(err)
+		}
+		err := db.QueryRow(`SELECT COALESCE(group_concat(r.text, ' '), '') FROM reports r JOIN report_x_characters x ON x.game_id = r.game_id AND x.report_id = r.id
+			WHERE r.game_id = 10 AND x.character_id = 93015`).Scan(&report)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return timeLeft, prepared, report
+	}
+	schedule := func(t *testing.T, line string) *sql.DB {
+		t.Helper()
+		db, _ := copyAppDBToTemp(t)
+		if _, err := db.Exec(setup); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(`INSERT INTO scheduled_orders (game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+			module_day, retries_left, repeats_left, default_urgency, condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+			failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id)
+			VALUES (10, 99600, 5, 'FIND', 0, 0, 172, 0, 0, 0, '', ?, 0, 3, 0, 0, 0, 0)`, line); err != nil {
+			t.Fatal(err)
+		}
+		return db
+	}
+
+	t.Run("after preparing", func(t *testing.T) {
+		db := schedule(t, `FIND(172,0,0,"c#93015","c#99902",1.5)`)
+		if res := run(t, db, 172); res.Status != orders.StatusBegun {
+			t.Fatalf("first day: FIND = %+v, want StatusBegun", res)
+		}
+		if timeLeft, prepared, report := state(t, db); timeLeft != 0 || prepared != 1 || report != "" {
+			t.Fatalf("after the first day: time left %v, prepared %v, report %q; want 0, 1 and none", timeLeft, prepared, report)
+		}
+		if _, err := db.Exec(`UPDATE characters SET time_left = 1 WHERE game_id = 10 AND id = 93015`); err != nil {
+			t.Fatal(err)
+		}
+		if res := run(t, db, 173); res.Status != orders.StatusSuccessful {
+			t.Fatalf("second day: FIND = %+v, want StatusSuccessful", res)
+		}
+		timeLeft, prepared, report := state(t, db)
+		if timeLeft != 1 || prepared != 0 {
+			t.Errorf("after the search: time left %v, prepared %v; want 1 and 0", timeLeft, prepared)
+		}
+		if !strings.Contains(report, "Wilkens set out to search for Mira Vale") || !strings.Contains(report, "no problem") {
+			t.Errorf("report %q, want one telling of Wilkens's search for Mira Vale as no problem", report)
+		}
+	})
+
+	t.Run("not inside habitations", func(t *testing.T) {
+		db := schedule(t, `FIND(172,0,0,"c#93015","c#99902",0,False)`)
+		if res := run(t, db, 172); res.Status != orders.StatusUnsuccessful {
+			t.Fatalf("FIND = %+v, want StatusUnsuccessful", res)
+		}
+		if timeLeft, _, report := state(t, db); timeLeft != 0 || !strings.Contains(report, "the whole region") {
+			t.Errorf("time left %v, report %q; want 0 and one telling of a search of the whole region", timeLeft, report)
+		}
+	})
 }

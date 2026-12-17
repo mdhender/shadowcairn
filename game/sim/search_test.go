@@ -134,7 +134,7 @@ func TestHiddenness(t *testing.T) {
 			setup: party + `INSERT INTO characters (game_id, id, race_id, habitation_id) VALUES (10, 99902, 1, 90002);
 				UPDATE habitations SET hiddeness = 4 WHERE game_id = 10 AND id = 90002;`,
 			level: func(ctx context.Context, db DB, rng *random.RNG) (float64, error) {
-				return challengeLevel(ctx, db, 10, rng, objects.New(objects.Character, 99902), objects.New(objects.Character, 93012), objects.New(objects.Habitation, 90002))
+				return challengeLevel(ctx, db, 10, rng, objects.New(objects.Character, 99902), objects.New(objects.Character, 93012), objects.New(objects.Habitation, 90002), searchOutside)
 			},
 			want: 1,
 		},
@@ -194,7 +194,7 @@ func TestSearchTime(t *testing.T) {
 				INSERT INTO soldier_units (game_id, id, group_id, soldier_type_id, amount, experience_level, freshness, unwounded)
 				VALUES (10, 99901, 93003, 13, 400, 1, 1, 1);`,
 			time: func(ctx context.Context, db DB) (searchTime, error) {
-				return totalSearchTime(ctx, db, 10, objects.New(objects.Character, 99902), objects.New(objects.Character, 93012), objects.New(objects.Habitation, 90002))
+				return totalSearchTime(ctx, db, 10, objects.New(objects.Character, 99902), objects.New(objects.Character, 93012), objects.New(objects.Habitation, 90002), searchOutside)
 			},
 			want: searchTime{closed: (4686 + 403) / 86400.0},
 		},
@@ -283,7 +283,7 @@ func TestFindMain(t *testing.T) {
 			}
 			rng := random.NewSeeded(1)
 			rng.SetChaosLevel(-2)
-			found, left, err := findMain(ctx, db, 10, rng, 172, objects.New(objects.Character, 99902), objects.New(objects.Character, 93012), 0.5)
+			found, left, err := findMain(ctx, db, 10, rng, 172, objects.New(objects.Character, 99902), objects.New(objects.Character, 93012), 0.5, searchOutside, nil)
 			if err != nil || found != tc.found || math.Abs(left-tc.left) > 1e-9 {
 				t.Fatalf("findMain = (%v, %v days left, %v), want (%v, %v)", found, left, err, tc.found, tc.left)
 			}
@@ -305,6 +305,34 @@ func TestFindMain(t *testing.T) {
 				t.Error("the searcher gained no spying experience")
 			}
 		})
+	}
+}
+
+// Hawk (93015), standing on Perditia's area, can search for a stranger
+// (99902) inside Perditia only when he may search inside habitations
+// (Check_Trivial_Cases). The habitation itself he can always search for.
+func TestTrivialFindCaseSearchInside(t *testing.T) {
+	db, _ := copyAppDBToTemp(t)
+	ctx := context.Background()
+	if _, err := db.ExecContext(ctx, `UPDATE characters SET body_y_coord_id = 16, soul_y_coord_id = 16 WHERE game_id = 10 AND id = 93015;
+		INSERT INTO characters (game_id, id, race_id, habitation_id, current_health) VALUES (10, 99902, 1, 90002, 1);`); err != nil {
+		t.Fatal(err)
+	}
+	hawk, stranger, perditia := objects.New(objects.Character, 93015), objects.New(objects.Character, 99902), objects.New(objects.Habitation, 90002)
+	for _, tc := range []struct {
+		name   string
+		sought objects.Object
+		inside searchInside
+		want   findCase
+	}{
+		{"inside a habitation, searching everywhere", stranger, searchEverywhere, findNotGiven},
+		{"inside a habitation, searching outside", stranger, searchOutside, findImpossible},
+		{"inside a habitation, searching dungeons and buildings", stranger, searchInside{dungeons: true, buildings: true}, findImpossible},
+		{"the habitation, searching outside", perditia, searchOutside, findNotGiven},
+	} {
+		if got, _, err := trivialFindCase(ctx, db, 10, hawk, tc.sought, tc.inside); err != nil || got != tc.want {
+			t.Errorf("%s: trivialFindCase = %v (err=%v), want %v", tc.name, got, err, tc.want)
+		}
 	}
 }
 
