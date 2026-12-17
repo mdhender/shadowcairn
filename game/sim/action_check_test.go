@@ -83,6 +83,40 @@ func TestActionsCheckExecutorStatus(t *testing.T) {
 			setup: `UPDATE characters SET controlling_character_id = 0, ordering_game_position = 0, current_health = 1, group_id = 0, soul_in_group_id = 0, habitation_id = 90002 WHERE game_id = 10 AND id = 93016;`,
 			order: `BFR(172,0,0,"c#93012","c#93016",0.5)`,
 		},
+		// Check_GOB_OK on the location: Movement_Main and
+		// Simulation_Preparation_For_Entering need an area, Exit_Habitation
+		// a habitation. Group 93003 is in Perditia (90002) at (22/16).
+		{
+			name:    "a character traveling in a group cannot move alone",
+			order:   `MOV(172,0,0,"c#93012","N")`,
+			refusal: "being a member of the group",
+		},
+		{
+			name:    "a group inside a town cannot move",
+			order:   `MOV(172,0,0,"g#93003","N")`,
+			refusal: "the order cannot be carried out in",
+		},
+		{
+			name:    "a group inside a town cannot move to a place",
+			order:   `MOVT(172,0,0,"g#93003","22/18")`,
+			refusal: "the order cannot be carried out in",
+		},
+		{
+			name:    "a group inside a town cannot enter it again",
+			order:   `ENTH(172,0,0,"g#93003","h#90002")`,
+			refusal: "the order cannot be carried out in",
+		},
+		{
+			name:    "a group outside a town cannot leave one",
+			setup:   `UPDATE groups SET habitation_id = 0, map_id = 10, x_coord_id = 22, y_coord_id = 16 WHERE game_id = 10 AND id = 93003;`,
+			order:   `EXIH(172,0,0,"g#93003")`,
+			refusal: "the order cannot be carried out in",
+		},
+		{
+			name:  "a group outside a town may enter it",
+			setup: `UPDATE groups SET habitation_id = 0, map_id = 10, x_coord_id = 22, y_coord_id = 16 WHERE game_id = 10 AND id = 93003;`,
+			order: `ENTH(172,0,0,"g#93003","h#90002")`,
+		},
 		// Check_Same_Physical_Location: Find_Main must find the target, and
 		// both must then be in the same place. 93016 travels with an
 		// expedition in a dungeon at (23/17); 93012 is in Perditia (22/16).

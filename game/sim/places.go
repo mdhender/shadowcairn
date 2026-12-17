@@ -150,7 +150,12 @@ func ActionEnterHabitation(ctx context.Context, env *orders.ExecEnv, args []orde
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{Type: objects.Habitation, ID: habID}, habitationCheck, env.Executor); !ok {
+	entering := objects.Object{Type: objects.Type(objType), ID: objID}
+	location, err := locationOf(ctx, db, gameID, entering)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, entering, objects.Object{Type: objects.Habitation, ID: habID}, enterHabitationCheck.at(location), env.Executor); !ok {
 		return res
 	}
 
@@ -244,7 +249,12 @@ func ActionExitHabitation(ctx context.Context, env *orders.ExecEnv, args []order
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, habitationCheck, env.Executor); !ok {
+	leaving := objects.Object{Type: objects.Type(objType), ID: objID}
+	location, err := locationOf(ctx, db, gameID, leaving)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, leaving, objects.Object{}, exitHabitationCheck.at(location), env.Executor); !ok {
 		return res
 	}
 

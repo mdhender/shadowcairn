@@ -198,10 +198,10 @@ func TestMovementOrdersReportDatabaseErrors(t *testing.T) {
 		`MOV(172,0,0,"c#93015","N")`,
 		`MOVT(172,0,0,"c#93015","25/17")`,
 	)
-	if res := offMap.Results[99600]; res.Status != orders.StatusUnsuccessful || res.Message != "could not take any movement step" {
-		t.Errorf("MOV off the map = %+v, want StatusUnsuccessful \"could not take any movement step\"", res)
-	}
-	if res := offMap.Results[99601]; res.Status != orders.StatusUnsuccessful || res.Message != "could not advance toward target" {
-		t.Errorf("MOVT off the map = %+v, want StatusUnsuccessful \"could not advance toward target\"", res)
+	// Check_GOB_OK refuses a location that does not exist.
+	for _, id := range []int64{99600, 99601} {
+		if res := offMap.Results[id]; res.Status != orders.StatusUserError || !strings.Contains(res.Message, "cannot be carried out in this area") {
+			t.Errorf("order %d off the map = %+v, want a user error for the missing area", id, res)
+		}
 	}
 }

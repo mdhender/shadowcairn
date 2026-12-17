@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"app/game/objects"
 	"app/game/orders"
+	"app/game/text"
 )
 
 // Check is a condition of mstd_character_actions_check (gci_CHECK_*). For a
@@ -46,6 +48,17 @@ type ActionCheck struct {
 	// SkipFind is legacy's b_call_find_routine = False: the actor need not
 	// find its target or be in its place.
 	SkipFind bool
+	// LocationTypes is legacy's v_allowed_location_types: when set, the
+	// location the caller gives with at must be one of these types.
+	LocationTypes []objects.Type
+	location      objects.Object
+}
+
+// at returns ac for an action at location, the gob_location its legacy
+// routine passes to Ensure_Correct_Action_Parameters.
+func (ac ActionCheck) at(location objects.Object) ActionCheck {
+	ac.location = location
+	return ac
 }
 
 // Compare is a comparison of mstd_character_actions_check (gci_CHECK_SAME_*,
@@ -61,9 +74,10 @@ const (
 // The parameters each legacy action passes to Ensure_Correct_Action_Parameters.
 var (
 	// msim_movement.Movement_Main, for MOV and MOVT.
-	movementCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	movementCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, Enslaved: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, LocationTypes: []objects.Type{objects.Area}}
 	// msim_enter_habitation.Simulation_Preparation_For_Entering and Exit_Habitation.
-	habitationCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}}
+	enterHabitationCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, LocationTypes: []objects.Type{objects.Area}}
+	exitHabitationCheck  = ActionCheck{Acting: StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: CheckMustBeFalse, Dead: CheckMustBeFalse, EmptyGroup: CheckMustBeFalse}, LocationTypes: []objects.Type{objects.Habitation}}
 	// msim_enter_building.Enter_Building.
 	enterBuildingCheck = ActionCheck{Acting: StatusCheck{Imprisoned: CheckFalseForAll, Hospitalized: CheckFalseForAll, Dead: CheckFalseForAll, Enslaved: CheckFalseForAll, Traveling: CheckFalseForAll}, SkipFind: true}
 	// msim_enter_building.Exit_Building.
@@ -162,7 +176,8 @@ var mostRestrictive = StatusCheck{Imprisoned: CheckMustBeFalse, Hospitalized: Ch
 
 // checkActionParameters implements
 // mstd_character_actions_check.Ensure_Correct_Action_Parameters after its
-// type checks: acting and target must differ, groups must (not) be empty,
+// acting and target type checks: the location must be of an allowed type,
+// acting and target must differ, groups must (not) be empty,
 // characters and groups must be old and able enough, they must meet each
 // status condition, acting and target must compare as asked, and unless
 // SkipFind the actor must find its target in its own place. Callers check the
@@ -195,6 +210,15 @@ func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, tar
 		}
 		if n == 0 {
 			return fail(side.role + " does not exist")
+		}
+	}
+	if len(ac.LocationTypes) > 0 {
+		msg, err := checkLocation(ctx, db, gameID, acting, ac.location, ac.LocationTypes)
+		if err != nil {
+			return broken(err)
+		}
+		if msg != "" {
+			return fail(msg)
 		}
 	}
 	if !ac.AllowSameTarget && acting.ID > 0 && acting == target {
@@ -259,6 +283,49 @@ func checkActionParameters(ctx context.Context, db DB, gameID int64, acting, tar
 		}
 	}
 	return orders.ActionResult{}, true
+}
+
+// checkLocation implements Check_GOB_OK for the location of an action: it
+// must exist and be of one of the allowed types. Like legacy, it names the
+// place unless that is a character, group, soldier unit or building of
+// another player, which it calls only by its type.
+func checkLocation(ctx context.Context, db DB, gameID int64, acting, location objects.Object, allowed []objects.Type) (string, error) {
+	if location.Type == objects.None {
+		return "there is no location to carry out the order", nil // cl_TEXT_NO_GAME_OBJECT_IS_INVALID_AS_LOCATION
+	}
+	r, err := objects.LoadResolver(ctx, db, gameID)
+	if err != nil {
+		return "", err
+	}
+	exists, err := r.Exists(ctx, location)
+	if err != nil || (exists && slices.Contains(allowed, location.Type)) {
+		return "", err
+	}
+	name := "this " + r.TypeName(location.Type, text.English, false, false)
+	if exists {
+		hidden := false
+		switch location.Type {
+		case objects.SoldierUnit, objects.Character, objects.Group, objects.Building:
+			own, err := r.PositionOf(ctx, acting)
+			if err != nil {
+				return "", err
+			}
+			theirs, err := r.PositionOf(ctx, location)
+			if err != nil {
+				return "", err
+			}
+			hidden = theirs != own
+		}
+		if !hidden {
+			if name, err = r.NameOf(ctx, location, text.English, false); err != nil {
+				return "", err
+			}
+		}
+	}
+	if location.Type == objects.Group {
+		return "being a member of the group " + name + ", it was impossible to follow the order", nil // cl_TEXT_GROUP_IS_WRONG_GAME_OBJECT_TYPE_AS_LOCATION
+	}
+	return "the order cannot be carried out in " + name, nil // cl_TEXT_WRONG_GAME_OBJECT_TYPE_AS_LOCATION
 }
 
 // compareActingAndTarget implements Check_Game_Object_Types, Check_Position,

@@ -44,7 +44,12 @@ func ActionMove(ctx context.Context, env *orders.ExecEnv, args []orders.Value) o
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, movementCheck, env.Executor); !ok {
+	mover := objects.Object{Type: objects.Type(objType), ID: objID}
+	location, err := locationOf(ctx, db, gameID, mover)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, mover, objects.Object{}, movementCheck.at(location), env.Executor); !ok {
 		return res
 	}
 
@@ -152,7 +157,12 @@ func ActionMoveTo(ctx context.Context, env *orders.ExecEnv, args []orders.Value)
 	if avail <= 0 {
 		return orders.ActionResult{Status: orders.StatusUserError, UserErrorCode: orders.UserErrNotEnoughTime, ExecutorType: objType, ExecutorID: objID, Message: "not enough time left"}
 	}
-	if res, ok := checkActionParameters(ctx, db, gameID, objects.Object{Type: objects.Type(objType), ID: objID}, objects.Object{}, movementCheck, env.Executor); !ok {
+	mover := objects.Object{Type: objects.Type(objType), ID: objID}
+	location, err := locationOf(ctx, db, gameID, mover)
+	if err != nil {
+		return orders.ActionResult{Status: orders.StatusSystemError, Message: err.Error()}
+	}
+	if res, ok := checkActionParameters(ctx, db, gameID, mover, objects.Object{}, movementCheck.at(location), env.Executor); !ok {
 		return res
 	}
 

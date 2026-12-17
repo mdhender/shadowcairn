@@ -105,7 +105,7 @@ func TestEnterExitHabitationBuildingAndFind(t *testing.T) {
 
 func TestPlaceOrdersReportDatabaseErrors(t *testing.T) {
 	summary := runScheduledOrders(t, `
-		UPDATE characters SET habitation_id = 1 WHERE game_id = 10 AND id = 93012;
+		UPDATE characters SET habitation_id = 1, group_id = 0, soul_in_group_id = 0 WHERE game_id = 10 AND id = 93012;
 		CREATE TRIGGER fail_reports BEFORE INSERT ON reports
 		BEGIN SELECT RAISE(ABORT, 'reports are read-only'); END;
 	`, `EXIH(172,0,0,"c#93012")`)
