@@ -72,6 +72,11 @@ Many are replay artifacts: legacy ran those orders weeks before day 141, while t
 - 17 of the 24 location refusals come from orders legacy ran: they run from a place where legacy did not run them.
   Their executors stand on open land where the order needs a town, or in a town, den, cave or dungeon where it needs open land.
   Character 92297's odd jobs on days 131 and 136 come before it founded its group on day 136, so the replay finds it in a group, where odd jobs are refused.
+- 5 orders that legacy ran find their executor out of time on their legacy day:
+  - 645, 647, 667 and 669 follow an earlier order on the same day that searched all day for a target the replay can't find: nork's `CHAT` 644 before 645, Wurog's `CHAT` 646 before 647, and `TRIT` 665 before the `EXAI` orders 667 and 669 (listed below).
+  - 1149 (`ENTH`, Stobie_Rangers, day 96) follows `MOV` 1148, which spends 0.92 days of the 0.75 left and ends at −0.17.
+    The port's `MOV` charges made-up travel times and lets a move overspend the day ([#113](https://github.com/mdhender/shadowcairn/issues/113)).
+    The 0.75 is itself an artifact: the group starts day 141 in a dungeon, so the port runs `EXID` 1126, which legacy refused because the group was not in one on day 96.
 - 9 orders that legacy ran do not find their target:
   - 6 come from the starting state, since actors and targets begin where they were after day 140.
     Wurog's 617, 634, 646 and 899 come from after he left group 92172 and Bikk Grot Stratt on day 47.
