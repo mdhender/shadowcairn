@@ -144,9 +144,9 @@ type timeKey struct {
 // the replay runs them all on one day, giving one group 57 orders. Without the
 // reset, executors run out of time after their first few orders, and that
 // hides how the port judges each order.
-func freshTimePerOrder(t *testing.T, ctx context.Context) func(*orders.Executor) {
-	return func(exec *orders.Executor) {
-		sim.RegisterAllActions(exec, random.New())
+func freshTimePerOrder(t *testing.T, ctx context.Context) func(*orders.Executor, *random.RNG) {
+	return func(exec *orders.Executor, rng *random.RNG) {
+		sim.RegisterAllActions(exec, rng)
 		start := readOrderedTime(t, ctx, exec.DB)
 		for code, act := range exec.Actions {
 			exec.Actions[code] = func(ctx context.Context, env *orders.ExecEnv, args []orders.Value) orders.ActionResult {

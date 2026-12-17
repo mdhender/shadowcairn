@@ -26,7 +26,8 @@ type CycleOptions struct {
 	SkipReports        bool
 	ReportPositionIDs  []int64
 	Now                time.Time
-	RegisterActions    func(*orders.Executor)
+	// RegisterActions registers the day's actions, which draw from rng.
+	RegisterActions func(exec *orders.Executor, rng *random.RNG)
 }
 
 // PrepareResult is returned by StepPrepare and carried into subsequent workflow steps.
@@ -34,6 +35,16 @@ type PrepareResult struct {
 	ModuleDate int    `json:"module_date"`
 	RandomSeed int64  `json:"random_seed"`
 	BackupPath string `json:"backup_path"`
+	// RNGState starts the day's random sequence: the generator's state
+	// after Random_Reset with the day's seed.
+	RNGState uint32 `json:"rng_state"`
+}
+
+// ExecuteOrdersResult is returned by StepExecuteOrders. RNGState is where
+// order execution left the day's random sequence, for day end to continue.
+type ExecuteOrdersResult struct {
+	Orders   orders.DayExecutionSummary `json:"orders"`
+	RNGState uint32                     `json:"rng_state"`
 }
 
 // CycleResult summarizes one completed simulation day.
@@ -122,6 +133,7 @@ func StepPrepare(ctx context.Context, db DB, opts CycleOptions) (_ PrepareResult
 	return PrepareResult{
 		ModuleDate: nextDate,
 		RandomSeed: seed,
+		RNGState:   random.NewSeeded(float64(seed)).Seed(),
 		BackupPath: backupPath,
 	}, nil
 }
@@ -272,43 +284,48 @@ func StepDayBegin(ctx context.Context, db DB, gameID int64, moduleDate int, now 
 	return summary, errors.Join(err, SetSimulationStatus(ctx, db, gameID, StatusRunning))
 }
 
-// StepExecuteOrders runs scheduled orders for moduleDate through orders.Executor.
-func StepExecuteOrders(ctx context.Context, db DB, gameID int64, moduleDate int, now time.Time, registerActions func(*orders.Executor)) (orders.DayExecutionSummary, error) {
+// StepExecuteOrders runs scheduled orders for moduleDate through
+// orders.Executor, drawing from the day's random sequence where rngState
+// leaves it.
+func StepExecuteOrders(ctx context.Context, db DB, gameID int64, moduleDate int, rngState uint32, now time.Time, registerActions func(*orders.Executor, *random.RNG)) (ExecuteOrdersResult, error) {
 	if now.IsZero() {
 		now = time.Now()
 	}
 	cat, err := orders.LoadCatalog(ctx, db)
 	if err != nil {
-		return orders.DayExecutionSummary{}, fmt.Errorf("load order catalog: %w", err)
+		return ExecuteOrdersResult{}, fmt.Errorf("load order catalog: %w", err)
 	}
 	if err := SetSimulationStatus(ctx, db, gameID, StatusParallelOrderExec); err != nil {
-		return orders.DayExecutionSummary{}, err
+		return ExecuteOrdersResult{}, err
 	}
-	var summary orders.DayExecutionSummary
+	if registerActions == nil {
+		registerActions = RegisterAllActions
+	}
+	var res ExecuteOrdersResult
 	err = orders.Atomically(ctx, db, func(db orders.DBExecer) error {
+		rng := random.New()
+		rng.SetSeed(rngState)
 		exec := orders.NewExecutor(cat, db, gameID, moduleDate)
-		if registerActions != nil {
-			registerActions(exec)
-		} else {
-			RegisterAllActions(exec, random.New())
-		}
+		registerActions(exec, rng)
 		s, err := exec.ExecuteDay(ctx)
 		if s != nil {
-			summary = *s
+			res.Orders = *s
 		}
 		if err != nil {
 			return err
 		}
+		res.RNGState = rng.Seed()
 		return LogRemark(ctx, db, gameID, moduleDate,
 			fmt.Sprintf("Order execution complete (examined=%d, executed=%d, unported=%d)",
-				summary.Examined, summary.Executed, len(summary.Unported)),
+				res.Orders.Examined, res.Orders.Executed, len(res.Orders.Unported)),
 			"sim: StepExecuteOrders", now)
 	})
-	return summary, errors.Join(err, SetSimulationStatus(ctx, db, gameID, StatusRunning))
+	return res, errors.Join(err, SetSimulationStatus(ctx, db, gameID, StatusRunning))
 }
 
-// StepDayEnd runs end-of-day checks for the game with the deterministic daily RNG seed.
-func StepDayEnd(ctx context.Context, db DB, gameID int64, moduleDate int, seed int64, now time.Time) (DayEndSummary, error) {
+// StepDayEnd runs end-of-day checks for the game, continuing the day's
+// random sequence where rngState leaves it.
+func StepDayEnd(ctx context.Context, db DB, gameID int64, moduleDate int, rngState uint32, now time.Time) (DayEndSummary, error) {
 	if now.IsZero() {
 		now = time.Now()
 	}
@@ -318,7 +335,7 @@ func StepDayEnd(ctx context.Context, db DB, gameID int64, moduleDate int, seed i
 	var summary DayEndSummary
 	err := orders.Atomically(ctx, db, func(db orders.DBExecer) error {
 		rng := random.New()
-		rng.Reset(float64(seed))
+		rng.SetSeed(rngState)
 		var err error
 		if summary, err = DayEnd(ctx, db, gameID, moduleDate, rng); err != nil {
 			return err
@@ -459,13 +476,13 @@ func RunDay(ctx context.Context, db DB, opts CycleOptions) (out CycleResult, err
 	}
 	out.DayBegin = dayBegin
 
-	ordSummary, err := StepExecuteOrders(ctx, db, opts.GameID, prep.ModuleDate, now, opts.RegisterActions)
+	executed, err := StepExecuteOrders(ctx, db, opts.GameID, prep.ModuleDate, prep.RNGState, now, opts.RegisterActions)
 	if err != nil {
 		return out, err
 	}
-	out.Orders = ordSummary
+	out.Orders = executed.Orders
 
-	dayEnd, err := StepDayEnd(ctx, db, opts.GameID, prep.ModuleDate, prep.RandomSeed, now)
+	dayEnd, err := StepDayEnd(ctx, db, opts.GameID, prep.ModuleDate, executed.RNGState, now)
 	if err != nil {
 		return out, err
 	}

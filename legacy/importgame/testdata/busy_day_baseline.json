@@ -96,7 +96,7 @@
     "order SEND: legacy unsuccessful, port user error 0": 3,
     "order SETC: legacy user error, port unsuccessful": 1,
     "order SPAC: legacy user error, port begun": 2,
-    "order SPY: legacy unsuccessful, port successful": 1,
+    "order SPY: legacy unsuccessful, port successful": 2,
     "order SWPG: legacy user error, port successful": 1,
     "order TACT: legacy successful, port user error 0": 1,
     "order TEAC: legacy user error, port successful": 1,
@@ -115,11 +115,11 @@
     "order VTAV: legacy user error, port successful": 3
   },
   "observations": {
-    "orders matching their legacy status": 252,
+    "orders matching their legacy status": 251,
     "orders revoked in legacy and not run": 123,
     "reports of type 10 on legacy day 140": 35,
     "reports of type 11 on legacy day 140": 1,
     "reports of type 4 on legacy day 140": 1,
-    "reports of type 4 on the replayed day": 151
+    "reports of type 4 on the replayed day": 152
   }
 }

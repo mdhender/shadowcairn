@@ -449,3 +449,49 @@ func TestRunDayReportsDatabaseErrorsAndReleasesLock(t *testing.T) {
 		}
 	}
 }
+
+// Order execution draws from the sequence the day's seed starts and hands
+// on where it stopped, so Gwynna's odd jobs pay the same for the same seed
+// and differently for another.
+func TestOrdersDrawFromTheDaysSeed(t *testing.T) {
+	pay := func(seed float64) (float64, uint32) {
+		t.Helper()
+		db, _ := copyAppDBToTemp(t)
+		ctx := context.Background()
+		if _, err := db.ExecContext(ctx, `
+			UPDATE characters SET time_left = 1.0, current_health = 1.0, current_freshness = 1.0 WHERE game_id = 10 AND id = 93013;
+			INSERT INTO scheduled_orders (
+				game_id, id, position_id, order_id, order_execution_status_id, user_error_type_id,
+				module_day, retries_left, repeats_left, default_urgency,
+				condition_line, order_line, no_of_preparation_days, first_runtime_param_index,
+				failures_no_time, execution_report_id, executing_game_object_type_id, executing_game_object_id
+			) VALUES (10, 99103, 5, 'ODDJ', 0, 0, 172, 0, 0, 0, '', 'ODDJ(172,0,0,"c#93013",0.5,0,0)', 0, 3, 0, 0, 0, 0)`); err != nil {
+			t.Fatal(err)
+		}
+		state := random.NewSeeded(seed).Seed()
+		res, err := StepExecuteOrders(ctx, db, 10, 172, state, time.Date(2004, 11, 22, 0, 5, 0, 0, time.UTC), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r := res.Orders.Results[99103]; r.Status != orders.StatusSuccessful {
+			t.Fatalf("ODDJ result = %+v, want StatusSuccessful", r)
+		}
+		if res.RNGState == state {
+			t.Errorf("RNGState = %d, unchanged by the order's draws", res.RNGState)
+		}
+		var shillings float64
+		if err := db.QueryRowContext(ctx, `SELECT COALESCE(amount, 0) + COALESCE(fraction, 0) FROM character_x_items WHERE game_id = 10 AND character_id = 93013 AND item_id = ?`, ItemShilling).Scan(&shillings); err != nil {
+			t.Fatal(err)
+		}
+		return shillings, res.RNGState
+	}
+	first, firstState := pay(1)
+	again, againState := pay(1)
+	other, _ := pay(2)
+	if first != again || firstState != againState {
+		t.Errorf("seed 1 paid %v and %v, ending in states %d and %d; want the same", first, again, firstState, againState)
+	}
+	if first == other {
+		t.Errorf("seeds 1 and 2 both paid %v, want different pay", first)
+	}
+}

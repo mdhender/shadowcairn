@@ -7,7 +7,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/workflow"
 
-	"app/game/orders"
 	"app/game/sim"
 )
 
@@ -63,16 +62,16 @@ func (w SimulateDay) Handle(run *workflow.Run) (sim.CycleResult, error) {
 	}
 	out.DayBegin = dayBegin
 
-	ordSummary, err := run.Step("execute-orders", func(ctx context.Context) (orders.DayExecutionSummary, error) {
-		return sim.StepExecuteOrders(ctx, db.From(ctx), w.GameID, prep.ModuleDate, date.Now(ctx), nil)
+	executed, err := run.Step("execute-orders", func(ctx context.Context) (sim.ExecuteOrdersResult, error) {
+		return sim.StepExecuteOrders(ctx, db.From(ctx), w.GameID, prep.ModuleDate, prep.RNGState, date.Now(ctx), nil)
 	})
 	if err != nil {
 		return out, err
 	}
-	out.Orders = ordSummary
+	out.Orders = executed.Orders
 
 	dayEnd, err := run.Step("day-end", func(ctx context.Context) (sim.DayEndSummary, error) {
-		return sim.StepDayEnd(ctx, db.From(ctx), w.GameID, prep.ModuleDate, prep.RandomSeed, date.Now(ctx))
+		return sim.StepDayEnd(ctx, db.From(ctx), w.GameID, prep.ModuleDate, executed.RNGState, date.Now(ctx))
 	})
 	if err != nil {
 		return out, err
