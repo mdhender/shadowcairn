@@ -47,6 +47,10 @@ With `APP_ENV=local`, `GET /__dev/log-me-in/<email>?returnTo=<path>` logs in as 
 Open it in the browser session you test with; `curl` does not sign the browser in.
 Elsewhere the route does not exist.
 
+To screenshot a page of the running app, use `node tools/screenshot/screenshot.mjs` instead of an ad-hoc browser script.
+It signs in through this route with `--as <email>`, waits for the page and its fonts, can capture one element (`--selector`, `--contains`, `--index`), and prints JSON; its header lists the options.
+For example, `node tools/screenshot/screenshot.mjs --as wraith@example.com --path '/games/10/positions/5/report?lang=de' --selector 'article:has(h3)' --index 1 --out .amp/in/artifacts/gwynna-de.png` captures the second character card of a report.
+
 ## Conventions
 
 - Check the installed framework docs first. Never guess Laravel for Go APIs from Laravel PHP or other Go frameworks—use the `writing-laravel-go-apps` skill to locate and read the exact Markdown docs for the installed `go.laravel.com` version.
