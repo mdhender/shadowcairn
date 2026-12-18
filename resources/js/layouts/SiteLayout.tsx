@@ -412,6 +412,14 @@ export default function SiteLayout({ children, maxWidth = '5xl', centered = fals
                         <a href="/feed.xml" className="hover:text-[#1b1b18] dark:hover:text-[#EDEDEC]">
                             {t.rss}
                         </a>
+                        <a
+                            href="https://github.com/mdhender/shadowcairn"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-[#1b1b18] dark:hover:text-[#EDEDEC]"
+                        >
+                            GitHub
+                        </a>
                         {user ? (
                             <>
                                 <Link href="/setup" className="hover:text-[#1b1b18] dark:hover:text-[#EDEDEC]">
