@@ -318,8 +318,11 @@ func authorizeCharacter(r *web.Request) (characterRequest, *web.Response) {
 		return characterRequest{}, web.Abort(404)
 	}
 	draft, err := setup.LoadDraft(r, db.From(r), setupID)
-	if err != nil {
+	if db.IsNotFound(err) {
 		return characterRequest{}, web.Abort(404)
+	}
+	if err != nil {
+		return characterRequest{}, web.Fail(err)
 	}
 	accounts, err := model.Query[models.Account]().WhereEq("user_id", user.ID).Get(r)
 	if err != nil {

@@ -104,7 +104,9 @@ export default function Index({ positions, games }: Props) {
                                     <select
                                         id="game_id"
                                         name="game_id"
-                                        defaultValue={String(games[0]?.id ?? 10)}
+                                        defaultValue={String(
+                                            (games.find((g) => g.accept_new_positions) ?? games[0])?.id ?? '',
+                                        )}
                                         className="rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
                                     >
                                         {games.map((g) => (
@@ -118,6 +120,7 @@ export default function Index({ positions, games }: Props) {
                                             </option>
                                         ))}
                                     </select>
+                                    {errors.game_id && <p className="text-xs text-red-600">{errors.game_id}</p>}
                                 </div>
                                 <div className="flex grow flex-col gap-1">
                                     <label htmlFor="name" className="text-xs font-medium">

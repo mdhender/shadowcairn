@@ -103,6 +103,9 @@ func Index(r *web.Request) *web.Response {
 	}
 	opts := make([]gameOption, 0, len(games))
 	for _, g := range games {
+		if !g.AcceptNewPositions && !acct.IsAdmin {
+			continue
+		}
 		pts := g.SetupPoints
 		if pts <= 0 {
 			pts = 100
@@ -130,6 +133,19 @@ func Store(r *web.Request) *web.Response {
 	var form createSetupForm
 	if err := r.ValidateInto(&form); err != nil {
 		return web.Fail(err)
+	}
+
+	if !acct.IsAdmin {
+		open, err := model.Query[models.Game]().WhereEq("id", form.GameID).WhereEq("accept_new_positions", true).Exists(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if !open {
+			var errs validation.Errors
+			errs.Add("game_id", locale.Text(r, "This game is currently not accepting any new positions.",
+				"Dieses Spiel akzeptiert derzeit keine neuen Positionen."))
+			return web.InvalidErrors(errs)
+		}
 	}
 
 	maxPts, err := setup.GameMaxSetupPoints(r, db.From(r), form.GameID)
@@ -166,8 +182,11 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	draft, err := setup.LoadDraft(r, db.From(r), setupID)
-	if err != nil {
+	if db.IsNotFound(err) {
 		return web.Abort(404)
+	}
+	if err != nil {
+		return web.Fail(err)
 	}
 	if !acct.IsAdmin && draft.AccountID != acct.ID {
 		return web.Abort(403)
@@ -201,8 +220,11 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	draft, err := setup.LoadDraft(r, db.From(r), setupID)
-	if err != nil {
+	if db.IsNotFound(err) {
 		return web.Abort(404)
+	}
+	if err != nil {
+		return web.Fail(err)
 	}
 	if !acct.IsAdmin && draft.AccountID != acct.ID {
 		return web.Abort(403)
@@ -241,8 +263,11 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	draft, err := setup.LoadDraft(r, db.From(r), setupID)
-	if err != nil {
+	if db.IsNotFound(err) {
 		return web.Abort(404)
+	}
+	if err != nil {
+		return web.Fail(err)
 	}
 	if !acct.IsAdmin && draft.AccountID != acct.ID {
 		return web.Abort(403)

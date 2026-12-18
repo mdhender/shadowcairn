@@ -194,3 +194,43 @@ func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {
 		AssertRedirect(show)
 	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": true})
 }
+
+func TestPlayersStartPositionsOnlyInGamesAcceptingThem(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	player := client.Create(factories.User)
+	if err := model.Create(ctx, &models.Account{UserID: &player.ID, LoginName: "newcomer"}); err != nil {
+		t.Fatal(err)
+	}
+	admin := client.Create(factories.User)
+	if err := model.Create(ctx, &models.Account{UserID: &admin.ID, LoginName: "setupgm", IsAdmin: true}); err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range []models.Game{
+		{ID: 1, ScenarioID: 1},
+		{ID: 10, ScenarioID: 1, AcceptNewPositions: true},
+	} {
+		if err := model.Create(ctx, &g); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	client.ActingAs(&player).
+		Get("/setup").
+		AssertPropCount("games", 1).
+		AssertProp("games.0.id", 10)
+	client.ActingAs(&admin).
+		Get("/setup").
+		AssertPropCount("games", 2)
+
+	client.ActingAs(&player).
+		Post("/setup", url.Values{"game_id": {"1"}, "name": {"Closed Company"}}).
+		AssertInvalid("game_id")
+	client.AssertDatabaseMissing("setup_positions", db.Values{"name": "Closed Company"})
+
+	client.ActingAs(&admin).
+		Post("/setup", url.Values{"game_id": {"1"}, "name": {"GM Company"}}).
+		AssertOK()
+	client.AssertDatabaseHas("setup_positions", db.Values{"game_id": 1, "name": "GM Company"})
+}
