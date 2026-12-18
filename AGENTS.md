@@ -7,7 +7,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `bootstrap/app.go` — Application options (`bootstrap.Options()`), routes, middleware, database drivers, migrations, seeders, commands, schedule, listeners, jobs, and services.
 - `routes/` — Route definitions (`web.go`, `api.go`, `channels.go`).
 - `handlers/` — Request handler packages organized by resource.
-- `hextra/` - Documentation derived from Channing's files.
+- `hextra/` — Player's Guide and Handbook served at `/docs/`.
 - `models/` — Database models (and `CurrentUser`).
 - `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
 - `commands/` — Console commands and scheduled tasks.
@@ -30,6 +30,8 @@ mysticora holds no data. Read table rows, including the `tfix_*` rules tables, f
 ### Building Channing's intended game
 
 Build the game Channing was working towards, not a copy of what his code did. The VBA, game logs and archived reports show what he implemented, which was sometimes incomplete or incorrect. His notes, design documents, rules and handbook show what he intended, sometimes a different direction. Follow the implementation where the two agree. Where the evidence clearly shows a different intent, follow the intent without asking: mark the code `// INTENT:` with the source, cite it in the test, and add the divergence to the list on [issue #24](https://github.com/mdhender/shadowcairn/issues/24). Where the evidence is unclear, ask the owner on an issue instead of guessing. Mark simplifications and deferrals `// SIMPLIFIED:` and list them there too.
+
+For player-visible changes, update the affected `/docs/` pages alongside the implementation and tests (see [hextra/AGENTS.md](hextra/AGENTS.md)). A mechanic is complete when the approved rule, tests, observed behavior and player documentation agree.
 
 ## Commands
 

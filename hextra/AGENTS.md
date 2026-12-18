@@ -5,12 +5,10 @@ Mysticora was a fantasy play-by-email game run by CJ Games (Channing Jones) from
 Its 1996 design drafts call it "Mystic Realms" (SeaJay Games).
 This folder is the documentation site inside the `shadowcairn` repository, whose application (the parent folder, `..`) is porting the game engine to Go.
 In this file, paths starting with `../` are relative to `hextra/`, so `../data/` is the repository's `data/` folder.
-The docs must be as faithful a copy of the original rules as the sources allow.
-They are the standard for judging whether the port implemented a feature correctly or introduced a bug, and one goal of the port is to replay a turn from Channing's databases and get the same results.
-So the new engine's code (`game/sim`, `game/reports`) is never a source of rules: where it differs from Channing's code, record the difference in a [GitHub issue](https://github.com/mdhender/shadowcairn/issues).
+`/docs/` is the authoritative player documentation for the game we release.
 
-- **Handbook**: reference material, meaning the complete rules, the order list, skills, character classes, magic and the economy.
-- **Guide**: tutorial and how-to material for a new player, meaning setting up a position, reading reports and writing a first move.
+- **Handbook**: explain the intended rules and approved decisions that players can rely on. Verify order syntax, costs, restrictions and outcomes against tests and the running game.
+- **Guide**: teach setup, moves and reports using the current website. Follow each changed procedure as a player and check the labels and results.
 
 The `diataxis` skill fits this split.
 Use it when deciding where material goes.
@@ -18,13 +16,12 @@ Use it when deciding where material goes.
 ## The application: `..`
 
 The parent folder is a Laravel for Go application (see `../AGENTS.md`) that ports Channing's Access/VBA and SQL Server 2000 engine.
-Read only these parts:
+Start with these sources:
 
 - [Issue #24](https://github.com/mdhender/shadowcairn/issues/24) and its sub-issues track the current port plan.
   The retired `../docs/porting-burndown.md` still maps where everything is in Channing's material.
 - `../docs/order-compiler.md` explains how move files are parsed.
-- `../game/orders/`, `../game/calendar/` and `../game/random/` hold ported Go code.
-  They are a quick guide to how orders, dates and dice work, but check anything that matters against Channing's VBA.
+- Check the relevant implementation and tests in `../game/`, `../handlers/`, `../resources/js/pages/` and `../tests/` to explain what players observe.
 - Channing's VBA is in `../../mysticora/vba/`, a sanitized reference repository next to `shadowcairn` (clone `https://github.com/mdhender/mysticora.git` if it is missing).
   It holds one UTF-8 `.bas` file per module, and each dated `Modules_*` snapshot (2000 to 2008) is a commit, so `git -C ../../mysticora log -p -- vba/<module>.bas` shows a module's history.
   Its `schema/` folder holds the DDL for the game, mail, setup and website databases, with no rows.
@@ -60,18 +57,9 @@ These are separate games that share the setting.
 
 ### Resolving conflicts between sources
 
-The 1996–2000 drafts describe a design and often go beyond what was built.
-When sources disagree, trust them in this order:
-
-1. Channing's VBA and the `tfix_*` tables in the 2008 database.
-   This is what the engine did.
-   Ported Go code counts only where it matches the VBA.
-2. The 2003–2008 website, `player_orders.rtf` and the Beginner's Guides.
-   This is what players were told.
-3. The `mysproj/Rules` drafts and the internal design notes.
-
-Record any conflict that matters to a player rather than silently picking one side.
-Bring it to the user if it changes a rule.
+- Apply [the project's intent policy](../AGENTS.md#building-channings-intended-game) and recorded owner decisions. Use the VBA, tables and reports to establish historical behavior, and the rules, guides and design notes to establish intent.
+- When play differs from the docs, reproduce the difference. Correct stale docs, file an implementation bug for a broken rule, or ask the owner on an issue if the rule is unclear. Observed behavior alone cannot establish a rule.
+- Describe approved limitations where they affect play. Do not promise deferred features or turn bugs into rules. Keep historical evidence in source comments and linked issues so players need no port history to play.
 
 The legacy data has errors.
 For example, `tfix_order` gives some parameter defaults wrongly, such as "True" as the default for a bribe amount.
