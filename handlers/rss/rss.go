@@ -8,6 +8,7 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
 	"app/models"
@@ -37,6 +38,11 @@ type rssItem struct {
 // Index generates the Mysticora RSS 2.0 feed (mod_generate_RSS_feed),
 // combining published news posts and game move logs.
 func Index(r *web.Request) *web.Response {
+	newsURL, err := urls.Route(r, "news.index")
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	posts, err := model.Query[models.NewsPost]().OrderByDesc("id").Limit(25).Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -56,7 +62,7 @@ func Index(r *web.Request) *web.Response {
 		}
 		items = append(items, rssItem{
 			Title:       title,
-			Link:        "/news",
+			Link:        newsURL,
 			Description: p.Body,
 			PubDate:     pubDate,
 			GUID:        fmt.Sprintf("news-%d", p.ID),
@@ -76,7 +82,7 @@ func Index(r *web.Request) *web.Response {
 			if err := rows.Scan(&id, &gameID, &gameDate, &moves, &created); err == nil {
 				items = append(items, rssItem{
 					Title:       fmt.Sprintf("Game #%d — Day %d simulated", gameID, gameDate),
-					Link:        "/news",
+					Link:        newsURL,
 					Description: fmt.Sprintf("Game #%d completed day %d with %d move(s) processed.", gameID, gameDate, moves),
 					GUID:        fmt.Sprintf("movelog-%d", id),
 				})
@@ -88,7 +94,7 @@ func Index(r *web.Request) *web.Response {
 		Version: "2.0",
 		Channel: rssChannel{
 			Title:       "Mysticora News & Move Updates",
-			Link:        "/news",
+			Link:        newsURL,
 			Description: "Latest announcements and daily simulation updates for Mysticora.",
 			Items:       items,
 		},

@@ -47,6 +47,7 @@ func TestPublicNewsRSSAndFAQPagesRender(t *testing.T) {
 	client.Get("/feed.xml").
 		AssertOK().
 		AssertSee(`<rss version="2.0">`).
+		AssertSee("<link>http://example.com/news</link>").
 		AssertSee("Game 10 Relaunch").
 		AssertSee("Game #10 — Day 172 simulated")
 }
