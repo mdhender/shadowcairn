@@ -2,12 +2,15 @@ package setup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
 	"strings"
 	"time"
 )
+
+var ErrPositionLimit = errors.New("player already has a position in this game")
 
 // DownloadResult summarizes the live game entities created when importing a
 // submitted setup position into a game (morg_download_setups.Download_Setups).
@@ -65,12 +68,23 @@ func DownloadPosition(ctx context.Context, db DB, setupID int64, now time.Time) 
 	).Scan(&startMapID, &startX, &startY, &startHabID)
 
 	nowStr := now.UTC().Format("2006-01-02 15:04:05")
-	if _, err := db.ExecContext(ctx,
+	// Check the owner, not the administrator running the import. Older submissions
+	// can predate the draft limit, so reserve the live position in one statement.
+	insert, err := db.ExecContext(ctx,
 		`INSERT INTO positions (id, game_id, account_id, name, name_german, alternative_language, submitted, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+		 SELECT ?, ?, ?, ?, ?, ?, 1, ?, ?
+		 WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND is_admin = 1)
+		    OR NOT EXISTS (SELECT 1 FROM positions WHERE game_id = ? AND account_id = ?)`,
 		posID, gameID, draft.AccountID, draft.Name, draft.NameGerman, draft.AlternativeLanguage, nowStr, nowStr,
-	); err != nil {
+		draft.AccountID, gameID, draft.AccountID,
+	)
+	if err != nil {
 		return DownloadResult{}, fmt.Errorf("insert live position: %w", err)
+	}
+	if n, err := insert.RowsAffected(); err != nil {
+		return DownloadResult{}, err
+	} else if n == 0 {
+		return DownloadResult{}, fmt.Errorf("setup #%d: %w", setupID, ErrPositionLimit)
 	}
 
 	res := DownloadResult{
@@ -265,14 +279,19 @@ func DownloadSubmittedForGame(ctx context.Context, db DB, gameID int64, now time
 	rows.Close()
 
 	results := make([]DownloadResult, 0, len(ids))
+	var conflicts []error
 	for _, id := range ids {
 		r, err := DownloadPosition(ctx, db, id, now)
+		if errors.Is(err, ErrPositionLimit) {
+			conflicts = append(conflicts, err)
+			continue
+		}
 		if err != nil {
-			return results, err
+			return results, errors.Join(append(conflicts, err)...)
 		}
 		results = append(results, r)
 	}
-	return results, nil
+	return results, errors.Join(conflicts...)
 }
 
 func attributeValues(c CharacterDraft) []any {

@@ -31,6 +31,8 @@ const copy = {
         title: 'Position Setup System',
         intro: 'Spend setup points to design your starting characters, groups, habitations, estates, buildings, and soldiers.',
         newDraft: 'Start a New Position Draft',
+        limit: 'You can have one position per game. Starting a draft reserves your place.',
+        noGames: 'No games are available for a new draft.',
         game: 'Game',
         gameOption: (id: number, points: string) => `Game #${id} (${points} pts)`,
         positionName: 'Position Name',
@@ -52,6 +54,8 @@ const copy = {
         title: 'Aufbausystem für Positionen',
         intro: 'Setze deine Aufstellungspunkte ein, um deine Startcharaktere, Gruppen, Städte, Landgüter, Gebäude und Soldaten zu gestalten.',
         newDraft: 'Neuen Positionsentwurf anlegen',
+        limit: 'Du kannst pro Spiel eine Position haben. Schon der Entwurf reserviert deinen Platz.',
+        noGames: 'Für einen neuen Entwurf steht kein Spiel zur Verfügung.',
         game: 'Spiel',
         gameOption: (id: number, points: string) => `Spiel #${id} (${points} Pkt.)`,
         positionName: 'Positionsname',
@@ -78,7 +82,7 @@ function formatPoints(value: number, digits: number, locale: 'en' | 'de'): strin
     });
 }
 
-export default function Index({ positions, games }: Props) {
+export default function Index({ positions, games, is_admin }: Props) {
     const locale = useLocale();
     const isGerman = locale === 'de';
     const t = copy[locale];
@@ -94,57 +98,62 @@ export default function Index({ positions, games }: Props) {
 
                 <section className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#161615]">
                     <h2 className="text-lg font-semibold">{t.newDraft}</h2>
-                    <Form action="/setup" method="post" className="mt-4 flex flex-wrap items-end gap-3">
-                        {({ errors, processing }) => (
-                            <>
-                                <div className="flex flex-col gap-1">
-                                    <label htmlFor="game_id" className="text-xs font-medium">
-                                        {t.game}
-                                    </label>
-                                    <select
-                                        id="game_id"
-                                        name="game_id"
-                                        defaultValue={String(
-                                            (games.find((g) => g.accept_new_positions) ?? games[0])?.id ?? '',
-                                        )}
-                                        className="rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+                    {!is_admin && <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{t.limit}</p>}
+                    {games.length === 0 ? (
+                        <p className="mt-2 text-sm">{t.noGames}</p>
+                    ) : (
+                        <Form action="/setup" method="post" className="mt-4 flex flex-wrap items-end gap-3">
+                            {({ errors, processing }) => (
+                                <>
+                                    <div className="flex flex-col gap-1">
+                                        <label htmlFor="game_id" className="text-xs font-medium">
+                                            {t.game}
+                                        </label>
+                                        <select
+                                            id="game_id"
+                                            name="game_id"
+                                            defaultValue={String(
+                                                (games.find((g) => g.accept_new_positions) ?? games[0])?.id ?? '',
+                                            )}
+                                            className="rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+                                        >
+                                            {games.map((g) => (
+                                                <option key={g.id} value={g.id}>
+                                                    {t.gameOption(
+                                                        g.id,
+                                                        g.setup_points.toLocaleString(isGerman ? 'de-DE' : 'en-US', {
+                                                            useGrouping: false,
+                                                        }),
+                                                    )}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {errors.game_id && <p className="text-xs text-red-600">{errors.game_id}</p>}
+                                    </div>
+                                    <div className="flex grow flex-col gap-1">
+                                        <label htmlFor="name" className="text-xs font-medium">
+                                            {t.positionName}
+                                        </label>
+                                        <input
+                                            id="name"
+                                            name="name"
+                                            required
+                                            placeholder={t.namePlaceholder}
+                                            className="rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+                                        />
+                                        {errors.name && <p className="text-xs text-red-600">{errors.name}</p>}
+                                    </div>
+                                    <button
+                                        type="submit"
+                                        disabled={processing}
+                                        className="rounded-md bg-[#1b1b18] px-4 py-1.5 text-sm font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
                                     >
-                                        {games.map((g) => (
-                                            <option key={g.id} value={g.id}>
-                                                {t.gameOption(
-                                                    g.id,
-                                                    g.setup_points.toLocaleString(isGerman ? 'de-DE' : 'en-US', {
-                                                        useGrouping: false,
-                                                    }),
-                                                )}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {errors.game_id && <p className="text-xs text-red-600">{errors.game_id}</p>}
-                                </div>
-                                <div className="flex grow flex-col gap-1">
-                                    <label htmlFor="name" className="text-xs font-medium">
-                                        {t.positionName}
-                                    </label>
-                                    <input
-                                        id="name"
-                                        name="name"
-                                        required
-                                        placeholder={t.namePlaceholder}
-                                        className="rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
-                                    />
-                                    {errors.name && <p className="text-xs text-red-600">{errors.name}</p>}
-                                </div>
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="rounded-md bg-[#1b1b18] px-4 py-1.5 text-sm font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
-                                >
-                                    {processing ? t.creating : t.createDraft}
-                                </button>
-                            </>
-                        )}
-                    </Form>
+                                        {processing ? t.creating : t.createDraft}
+                                    </button>
+                                </>
+                            )}
+                        </Form>
+                    )}
                 </section>
 
                 <section className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#161615]">

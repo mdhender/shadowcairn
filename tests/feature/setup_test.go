@@ -193,6 +193,7 @@ func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {
 		Post(show+"/submission", url.Values{}).
 		AssertRedirect(show)
 	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": true})
+	client.ActingAs(&user).Post("/setup", url.Values{"game_id": {"801"}, "name": {"Second"}}).AssertInvalid("game_id")
 
 	// ../mysticora/web/setup/class.myrPosition.php::unsubmit reserves withdrawal for admins.
 	client.ActingAs(&user).Delete(show + "/submission").AssertForbidden()
@@ -248,4 +249,33 @@ func TestPlayersStartPositionsOnlyInGamesAcceptingThem(t *testing.T) {
 		Post("/setup", url.Values{"game_id": {"1"}, "name": {"GM Company"}}).
 		AssertOK()
 	client.AssertDatabaseHas("setup_positions", db.Values{"game_id": 1, "name": "GM Company"})
+}
+
+// Game 10's dl_max_positions_per_player is 1. class.myrGame.php:593 counts
+// drafts as well as submitted positions and exempts administrators (#122).
+func TestSetupReservesOnePositionPerPlayerAndGame(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	for _, id := range []int64{10, 11} {
+		if err := model.Create(ctx, &models.Game{ID: id, ScenarioID: 1, AcceptNewPositions: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	player := client.Create(factories.User)
+	admin := client.Create(factories.User)
+	if err := model.Create(ctx, &models.Account{UserID: &player.ID, LoginName: "willow"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(ctx, &models.Account{UserID: &admin.ID, LoginName: "warden", IsAdmin: true}); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&player).Post("/setup", url.Values{"game_id": {"10"}, "name": {"Reed"}}).AssertOK()
+	client.ActingAs(&player).Post("/setup", url.Values{"game_id": {"10"}, "name": {"Second"}}).AssertInvalid("game_id")
+	client.AssertDatabaseMissing("setup_positions", db.Values{"name": "Second"})
+	client.ActingAs(&player).Get("/setup").AssertPropCount("games", 1).AssertProp("games.0.id", 11).AssertProp("positions.0.name", "Reed")
+	client.ActingAs(&player).Post("/setup", url.Values{"game_id": {"11"}, "name": {"Willow"}}).AssertOK()
+	for _, name := range []string{"North", "South"} {
+		client.ActingAs(&admin).Post("/setup", url.Values{"game_id": {"10"}, "name": {name}}).AssertOK()
+		client.AssertDatabaseHas("setup_positions", db.Values{"name": name})
+	}
 }

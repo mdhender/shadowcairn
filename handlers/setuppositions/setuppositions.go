@@ -18,6 +18,10 @@ import (
 	"app/models"
 )
 
+// A draft reserves the player's place. Older live positions may have no setup row.
+const occupiedGames = `SELECT game_id FROM setup_positions WHERE account_id = ?
+	UNION ALL SELECT game_id FROM positions WHERE account_id = ?`
+
 type setupListItem struct {
 	ID              int64   `json:"id"`
 	GameID          int64   `json:"game_id"`
@@ -97,15 +101,16 @@ func Index(r *web.Request) *web.Response {
 		items = append(items, it)
 	}
 
-	games, err := model.Query[models.Game]().OrderBy("id").Get(r)
+	available := model.Query[models.Game]().OrderBy("id")
+	if !acct.IsAdmin {
+		available = available.WhereEq("accept_new_positions", true).WhereRaw("id NOT IN ("+occupiedGames+")", acct.ID, acct.ID)
+	}
+	games, err := available.Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 	opts := make([]gameOption, 0, len(games))
 	for _, g := range games {
-		if !g.AcceptNewPositions && !acct.IsAdmin {
-			continue
-		}
 		pts := g.SetupPoints
 		if pts <= 0 {
 			pts = 100
@@ -157,11 +162,20 @@ func Store(r *web.Request) *web.Response {
 	sqlDB := db.From(r)
 	res, err := sqlDB.ExecContext(r,
 		`INSERT INTO setup_positions (game_id, account_id, name, name_german, alternative_language, submitted, downloaded, setup_points_used, max_setup_points, report_formats_json, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, '["html"]', ?, ?)`,
+		 SELECT ?, ?, ?, ?, ?, 0, 0, 0, ?, '["html"]', ?, ?
+		 WHERE ? OR ? NOT IN (`+occupiedGames+`)`,
 		form.GameID, acct.ID, strings.TrimSpace(form.Name), strings.TrimSpace(form.NameGerman), form.AlternativeLanguage, maxPts, nowStr, nowStr,
+		acct.IsAdmin, form.GameID, acct.ID, acct.ID,
 	)
 	if err != nil {
 		return web.Fail(err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return web.Fail(err)
+	} else if n == 0 {
+		var errs validation.Errors
+		errs.Add("game_id", locale.Text(r, "You already have a position in this game.", "Du hast bereits eine Position in diesem Spiel."))
+		return web.InvalidErrors(errs)
 	}
 	setupID, err := res.LastInsertId()
 	if err != nil {

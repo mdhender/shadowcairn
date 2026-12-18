@@ -22,6 +22,9 @@ If you already have an account, choose **Sign in** instead.
 ### Start a draft
 
 Choose **Setup** in the navigation menu.
+You can have one position per game, and a draft already counts.
+If you started earlier, find your position under **Your Setup Drafts** and choose **Open Builder** to continue.
+
 Under **Start a New Position Draft**, check the **Game** number before you continue.
 This example uses **Game #10 (100 pts)**.
 If your game master gave you a different number, select that game instead.

@@ -1,6 +1,7 @@
 package gmsetupdownloads
 
 import (
+	"errors"
 	"fmt"
 
 	"go.laravel.com/auth"
@@ -25,6 +26,9 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	res, err := setup.DownloadPosition(r, db.From(r), setupID, date.Now(r))
+	if errors.Is(err, setup.ErrPositionLimit) {
+		return web.Abort(409)
+	}
 	if err != nil {
 		return web.Fail(err)
 	}

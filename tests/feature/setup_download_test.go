@@ -138,6 +138,24 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client.ActingAs(&admin).Delete(fmt.Sprintf("/setup/%d/submission", setupID)).AssertNotFound()
 	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "downloaded": true, "submitted": true})
 	client.AssertDatabaseHas("positions", db.Values{"game_id": int64(30), "name": "Ironclad Vanguard"})
+	client.ActingAs(&player).Post("/setup", url.Values{"game_id": {"30"}, "name": {"Second"}}).AssertInvalid("game_id")
+
+	// A submission saved before #122 must not give the player a second live position.
+	var extraID int64
+	if err := sqlDB.QueryRowContext(ctx, `INSERT INTO setup_positions (game_id, account_id, name, submitted)
+		VALUES (30, ?, 'Excess', 1) RETURNING id`, playerAcct.ID).Scan(&extraID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO setup_characters (setup_position_id, is_main, first_name,
+		character_class_id, social_class_id, faith_id, strength, constitution, intelligence, charisma, willpower, perception)
+		VALUES (?, 1, 'Orin', 6, 3, 1, 3, 3, 3, 3, 3, 3)`, extraID); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&admin).Post(fmt.Sprintf("/gm/setup/%d/download", extraID), url.Values{}).AssertStatus(http.StatusConflict)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": extraID, "downloaded": false})
+	client.AssertDatabaseMissing("positions", db.Values{"game_id": 30, "name": "Excess"})
+	client.AssertDatabaseMissing("characters", db.Values{"game_id": 30, "first_name": "Orin"})
+
 	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Bram"})
 	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Lyra", "loyalty": 4.5, "class_level": 2.0})
 	var liveBram int64
