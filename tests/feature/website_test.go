@@ -33,17 +33,78 @@ func TestPublicNewsRSSAndFAQPagesRender(t *testing.T) {
 
 	client.Get("/news").
 		AssertOK().
-		AssertInertia("News/Index")
+		AssertInertia("News/Index").
+		AssertProp("auth.user", nil).
+		AssertProp("locale", "en")
 
 	client.Get("/faq").
-		AssertOK().
-		AssertInertia("Faq/Index")
+		AssertRedirect("/docs/")
 
 	client.Get("/feed.xml").
 		AssertOK().
 		AssertSee(`<rss version="2.0">`).
 		AssertSee("Game 10 Relaunch").
 		AssertSee("Game #10 — Day 172 simulated")
+}
+
+func TestSharedAuthPropsAndLocaleSwitching(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	// Guest sees null auth.user and defaults to English.
+	client.Get("/news").
+		AssertOK().
+		AssertProp("auth.user", nil).
+		AssertProp("locale", "en")
+
+	// Switching locale via PUT /locale redirects back and persists in the session.
+	client.From("/news").Put("/locale", url.Values{"locale": {"de"}}).
+		AssertRedirect("/news")
+	client.Get("/news").
+		AssertOK().
+		AssertProp("locale", "de")
+
+	// Invalid locale values fail validation without altering the session locale.
+	client.From("/news").Put("/locale", url.Values{"locale": {"fr"}}).
+		AssertInvalid("locale")
+	client.Get("/news").
+		AssertOK().
+		AssertProp("locale", "de")
+
+	// Switching back to English works.
+	client.From("/news").Put("/locale", url.Values{"locale": {"en"}}).
+		AssertRedirect("/news")
+	client.Get("/news").
+		AssertOK().
+		AssertProp("locale", "en")
+
+	// Player with German setup language defaults to "de" on a fresh session, with is_admin=false.
+	germanClient := tests.New(t)
+	germanCtx := germanClient.Context()
+	player := germanClient.Create(factories.User)
+	playerAcct := models.Account{UserID: &player.ID, LoginName: "spieler_de", SetupLanguageID: 2}
+	if err := model.Create(germanCtx, &playerAcct); err != nil {
+		t.Fatal(err)
+	}
+	germanClient.ActingAs(&player).
+		Get("/news").
+		AssertOK().
+		AssertProp("auth.user.id", player.ID).
+		AssertProp("auth.user.name", player.Name).
+		AssertProp("auth.user.is_admin", false).
+		AssertProp("locale", "de")
+
+	// Admin user receives auth.user.is_admin=true.
+	admin := client.Create(factories.User)
+	adminAcct := models.Account{UserID: &admin.ID, LoginName: "site_gm", IsAdmin: true}
+	if err := model.Create(ctx, &adminAcct); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&admin).
+		Get("/gm").
+		AssertOK().
+		AssertInertia("GM/Dashboard").
+		AssertProp("auth.user.is_admin", true)
 }
 
 func TestAuthenticatedBugTrackerWorkflow(t *testing.T) {

@@ -20,18 +20,6 @@ type NewsPost struct {
 	UpdatedAt   *time.Time `json:"updated_at"`
 }
 
-type FaqEntry struct {
-	ID             int64      `json:"id"`
-	Category       string     `json:"category" db:",default"`
-	Question       string     `json:"question"`
-	QuestionGerman string     `json:"question_german" db:",default"`
-	Answer         string     `json:"answer"`
-	AnswerGerman   string     `json:"answer_german" db:",default"`
-	SortOrder      int64      `json:"sort_order" db:",default"`
-	CreatedAt      *time.Time `json:"created_at"`
-	UpdatedAt      *time.Time `json:"updated_at"`
-}
-
 type BugReport struct {
 	ID              int64      `json:"id"`
 	UserID          int64      `json:"user_id"`

@@ -3,7 +3,8 @@ import { createInertiaApp } from '@inertiajs/react';
 
 void createInertiaApp({
     serverHead: true,
+    title: (title) => (title ? (title.includes('Mysticora') ? title : `${title} · Mysticora`) : 'Mysticora'),
     progress: {
-        color: '#F53003',
+        color: '#b45309',
     },
 });

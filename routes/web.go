@@ -12,12 +12,12 @@ import (
 	"app/handlers/accounttransactions"
 	"app/handlers/bugs"
 	"app/handlers/devsessions"
-	"app/handlers/faq"
 	"app/handlers/gm"
 	"app/handlers/gmgames"
 	"app/handlers/gmsetupdownloads"
 	"app/handlers/gmsimulations"
 	"app/handlers/gmtasks"
+	"app/handlers/locale"
 	"app/handlers/moves"
 	"app/handlers/news"
 	"app/handlers/registrations"
@@ -35,7 +35,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show)
 	route.Get("/news", news.Index).Name("news.index")
 	route.Get("/feed.xml", rss.Index).Name("rss.index")
-	route.Get("/faq", faq.Index).Name("faq.index")
+	route.Redirect("/faq", "/docs/").Name("faq.index")
+	route.Put("/locale", locale.Update).Name("locale.update")
 
 	if cfg.App.Env == config.Local {
 		route.Get("/__dev/log-me-in/{email}", devsessions.Create).Name("dev.login")

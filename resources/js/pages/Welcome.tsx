@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 
+import SiteLayout from '../layouts/SiteLayout';
 import { GoArtwork } from '../welcome/artwork';
 
 interface Props {
@@ -8,81 +9,77 @@ interface Props {
 
 export default function Welcome({ laravelVersion }: Props) {
     return (
-        <>
+        <SiteLayout maxWidth="4xl" centered>
             <Head title="Laravel" />
 
-            <div className="flex min-h-screen flex-col items-center bg-[#FDFDFC] p-6 text-[#1b1b18] lg:justify-center lg:p-8 dark:bg-[#0a0a0a]">
-                <div className="flex w-full items-center justify-center opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0">
-                    <main className="group flex w-full max-w-[335px] flex-col-reverse rounded-lg shadow-[0px_1px_2px_rgba(0,0,0,0.04),0px_12px_32px_-12px_rgba(0,0,0,0.1)] lg:max-w-4xl lg:flex-row dark:shadow-none">
-                        <div className="relative z-10 flex-1 rounded-br-lg rounded-bl-lg bg-white p-6 pb-6 text-[13px] leading-[20px] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-tl-lg lg:rounded-br-none lg:px-20 lg:pt-14 lg:pb-10 dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]">
-                            <LaravelWordmark className="mb-6 h-[18px] w-auto text-zinc-900 dark:text-[#EDEDEC]" />
+            <div className="flex w-full items-center justify-center opacity-100 transition-opacity duration-750 starting:opacity-0">
+                <div className="group flex w-full max-w-[335px] flex-col-reverse rounded-lg shadow-[0px_1px_2px_rgba(0,0,0,0.04),0px_12px_32px_-12px_rgba(0,0,0,0.1)] lg:max-w-4xl lg:flex-row dark:shadow-none">
+                    <div className="relative z-10 flex-1 rounded-br-lg rounded-bl-lg bg-white p-6 pb-6 text-[13px] leading-[20px] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-tl-lg lg:rounded-br-none lg:px-20 lg:pt-14 lg:pb-10 dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]">
+                        <LaravelWordmark className="mb-6 h-[18px] w-auto text-zinc-900 dark:text-[#EDEDEC]" />
 
-                            <h1 className="mb-1 font-medium">Let&apos;s get started</h1>
-                            <p className="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
-                                With so many options available to you,
-                                <br /> we suggest you start with the following:
-                            </p>
+                        <h1 className="mb-1 font-medium">Let&apos;s get started</h1>
+                        <p className="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
+                            With so many options available to you,
+                            <br /> we suggest you start with the following:
+                        </p>
 
-                            <ul className="mb-4 flex flex-col lg:mb-6">
-                                <li className="relative flex items-center gap-4 py-2 before:absolute before:top-1/2 before:bottom-0 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
-                                    <TimelineDot />
-                                    <span>
-                                        Read the
-                                        <a
-                                            href="https://laravel.com/go/docs"
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="ml-1 inline-flex items-center space-x-1 font-medium text-zinc-900 underline underline-offset-4 hover:text-black dark:text-[#EDEDEC] dark:hover:text-white"
-                                        >
-                                            <span>Documentation</span>
-                                            <ArrowIcon />
-                                        </a>
-                                    </span>
-                                </li>
-                                <li className="relative flex items-center gap-4 py-2 before:absolute before:top-0 before:bottom-1/2 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
-                                    <TimelineDot />
-                                    <span>
-                                        Explore
-                                        <a
-                                            href="https://laravel.com/go"
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="ml-1 inline-flex items-center space-x-1 font-medium text-zinc-900 underline underline-offset-4 hover:text-black dark:text-[#EDEDEC] dark:hover:text-white"
-                                        >
-                                            <span>Laravel Go</span>
-                                            <ArrowIcon />
-                                        </a>
-                                    </span>
-                                </li>
-                            </ul>
-
-                            <ul className="flex gap-3 text-sm leading-normal">
-                                <li>
+                        <ul className="mb-4 flex flex-col lg:mb-6">
+                            <li className="relative flex items-center gap-4 py-2 before:absolute before:top-1/2 before:bottom-0 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
+                                <TimelineDot />
+                                <span>
+                                    Read the
                                     <a
-                                        href="https://cloud.laravel.com"
+                                        href="https://laravel.com/go/docs"
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white"
+                                        className="ml-1 inline-flex items-center space-x-1 font-medium text-zinc-900 underline underline-offset-4 hover:text-black dark:text-[#EDEDEC] dark:hover:text-white"
                                     >
-                                        Deploy now
+                                        <span>Documentation</span>
+                                        <ArrowIcon />
                                     </a>
-                                </li>
-                            </ul>
+                                </span>
+                            </li>
+                            <li className="relative flex items-center gap-4 py-2 before:absolute before:top-0 before:bottom-1/2 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
+                                <TimelineDot />
+                                <span>
+                                    Explore
+                                    <a
+                                        href="https://laravel.com/go"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="ml-1 inline-flex items-center space-x-1 font-medium text-zinc-900 underline underline-offset-4 hover:text-black dark:text-[#EDEDEC] dark:hover:text-white"
+                                    >
+                                        <span>Laravel Go</span>
+                                        <ArrowIcon />
+                                    </a>
+                                </span>
+                            </li>
+                        </ul>
 
-                            <p className="mt-6 text-[#706f6c] lg:mt-8 dark:text-[#A1A09A]">
-                                Laravel Go v{laravelVersion}
-                            </p>
-                        </div>
+                        <ul className="flex gap-3 text-sm leading-normal">
+                            <li>
+                                <a
+                                    href="https://cloud.laravel.com"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white"
+                                >
+                                    Deploy now
+                                </a>
+                            </li>
+                        </ul>
 
-                        <div className="relative -mb-px aspect-[335/364] w-full shrink-0 overflow-hidden rounded-t-lg lg:mb-0 lg:-ml-px lg:aspect-auto lg:w-[438px] lg:rounded-t-none lg:rounded-r-lg">
-                            <GoArtwork />
-                            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-14 bg-gradient-to-t from-[#2a2e16]/35 via-[#2a2e16]/10 to-transparent lg:inset-x-auto lg:inset-y-0 lg:left-0 lg:h-auto lg:w-16 lg:bg-gradient-to-r" />
-                            <div className="pointer-events-none absolute inset-0 z-20 rounded-t-lg shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16),inset_0px_0px_28px_rgba(32,36,16,0.22)] lg:rounded-t-none lg:rounded-r-lg dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d,inset_0px_0px_28px_rgba(0,0,0,0.28)]" />
-                        </div>
-                    </main>
+                        <p className="mt-6 text-[#706f6c] lg:mt-8 dark:text-[#A1A09A]">Laravel Go v{laravelVersion}</p>
+                    </div>
+
+                    <div className="relative -mb-px aspect-[335/364] w-full shrink-0 overflow-hidden rounded-t-lg lg:mb-0 lg:-ml-px lg:aspect-auto lg:w-[438px] lg:rounded-t-none lg:rounded-r-lg">
+                        <GoArtwork />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-14 bg-gradient-to-t from-[#2a2e16]/35 via-[#2a2e16]/10 to-transparent lg:inset-x-auto lg:inset-y-0 lg:left-0 lg:h-auto lg:w-16 lg:bg-gradient-to-r" />
+                        <div className="pointer-events-none absolute inset-0 z-20 rounded-t-lg shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16),inset_0px_0px_28px_rgba(32,36,16,0.22)] lg:rounded-t-none lg:rounded-r-lg dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d,inset_0px_0px_28px_rgba(0,0,0,0.28)]" />
+                    </div>
                 </div>
             </div>
-        </>
+        </SiteLayout>
     );
 }
 

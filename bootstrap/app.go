@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -55,9 +56,52 @@ func Options() laravel.Options {
 	}
 }
 
+type sharedUser struct {
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Email   string `json:"email"`
+	IsAdmin bool   `json:"is_admin"`
+}
+
 func share(r *web.Request) (inertia.Props, error) {
+	var authUser *sharedUser
+	defaultLocale := "en"
+
+	if user := models.CurrentUser(r); user != nil {
+		accounts, err := model.Query[models.Account]().WhereEq("user_id", user.ID).Get(r)
+		if err != nil {
+			return nil, err
+		}
+		isAdmin := false
+		for _, acct := range accounts {
+			if acct.IsAdmin {
+				isAdmin = true
+			}
+			if acct.SetupLanguageID == 2 {
+				defaultLocale = "de"
+			}
+		}
+		authUser = &sharedUser{
+			ID:      user.ID,
+			Name:    user.Name,
+			Email:   user.Email,
+			IsAdmin: isAdmin,
+		}
+	}
+
+	var status any
+	locale := defaultLocale
+	if r.HasSession() {
+		status = r.Session().Get("status")
+		if saved, ok := r.Session().Value[string]("locale"); ok && (saved == "en" || saved == "de") {
+			locale = saved
+		}
+	}
+
 	return inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
+		"name":      config.From(r).App.Name,
+		"status":    status,
+		"auth.user": authUser,
+		"locale":    locale,
 	}, nil
 }
