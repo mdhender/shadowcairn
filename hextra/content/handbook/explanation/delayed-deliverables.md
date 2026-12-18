@@ -9,14 +9,6 @@ This handbook is converted from Mysticora's surviving sources in stages.
 This page lists the sources and pages that are not converted yet, and why: some wait on the port, some on a decision, and some are left out on purpose.
 [Running Issues](../running-issues/) lists the open rule questions inside the pages that are already written.
 
-## Planned
-
-These are planned, and each is tracked in the project's [issue tracker](https://github.com/mdhender/shadowcairn/issues).
-
-| Deliverable | Sources | Issue |
-|---|---|---|
-| Lesson 1's setup steps on the new server | the new server's registration and setup pages (Phase 6) | [#13](https://github.com/mdhender/shadowcairn/issues/13) |
-
 ## Left out
 
 These are not planned.

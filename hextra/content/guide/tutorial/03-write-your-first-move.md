@@ -18,7 +18,7 @@ If they don't, see [Starting outside a town](#starting-outside-a-town) at the en
 
 ### Start the move
 
-Log in to the game's website, open **Submit Moves**, and choose your position.
+Log in to the game's website, open **Moves**, and choose your position on the **Submit Moves** page.
 You write your orders in the **Move File** box, one per line.
 
 <!-- source: ../handlers/moves/moves.go ensureMoveFraming adds begin_Mys/end_Mys when the text has none. -->

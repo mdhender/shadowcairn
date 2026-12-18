@@ -3,93 +3,82 @@ title: "Create a Position"
 weight: 10
 ---
 
-<!-- source: mysticora.com tutorial_setup.html; setup points and limits from tkey_stp_conf_game in myr_setup.sqlite (game 10) -->
+<!-- source: ../handlers/registrations, ../handlers/setupentities, ../handlers/setupsubmissions, ../resources/js/pages/Setup and ../resources/js/components/SetupCharacter.tsx; game 10 prices (#94), ../game/setup/rules.go and ../tests/feature/setup_test.go -->
 
-In this lesson you create a player position: the characters and other things you will play.
-You build it in the setup system, which you reach after registering.
-
-<!-- TODO: describe how to reach the setup system once the port has one. The steps below follow the 2003–2008 web setup system. -->
-
-A position is built with **setup points**.
-You have 100 setup points to spend.
-Your main character costs nothing, but everything you add to it or to your position costs points.
-You can have one position in each game.
+Your **position** is everything you control in a game.
+In this lesson you'll register, spend 100 setup points on a warrior named Edric and submit your position for the game master to import.
 
 {{% steps %}}
 
-### Join a game
+### Register on the Mysticora home page
 
-Register for an account if you don't have one, then log in.
+Choose **Register** and fill in **Display Name**, **Login Handle**, **Email** and **Password**.
+Use at least eight characters for your password and leave **Preferred Language** on **English** for this lesson.
+Choose **Create Account**.
+You should see your account number and login handle on the **Account** page.
 
-Choose a game from the list and join it.
+If you already have an account, choose **Sign in** instead.
 
-### Name your position
+### Start a draft
 
-Give your position a name, such as "George's family" or "George and friends".
+Choose **Setup** in the navigation menu.
+Under **Start a New Position Draft**, check the **Game** number before you continue.
+This example uses **Game #10 (100 pts)**.
+If your game master gave you a different number, select that game instead.
 
-You can also describe a coat of arms, which your characters and armies will carry.
-If you want to start in a particular place on the map, say so here.
+Enter `Reed Company` as the **Position Name** and choose **Create Draft**.
+The **Validation Checklist** says your position needs a main character.
+You'll clear that error next.
 
-Save your changes before you leave the page, or the text is lost.
+### Add your main character
 
-### Create your main character
+Under **Characters**, enter `Edric` in **First name** and choose **Add Character**.
+The first character you add gets the **(Main)** label.
+Choose **Customize** beside Edric and fill in **Name and descriptors** in this order:
 
-Every position starts with one character, the main character, who has no name yet.
+| Field | Choice |
+|---|---|
+| Race | human |
+| Sex | male |
+| Age | middle |
+| People | Arran |
+| Class | warrior |
+| Social class | middle class |
+| Faith | Church of Light |
+| Class level | 4 |
 
-Give the character a first name, and a family name if you like.
+Leave the other values as they are and choose **Save** below **Attributes**.
+Look at **Used** at the top of the page.
+The main character is free, but [class level 4]({{< relref "/handbook/reference/setup-points.md#class-level" >}}) costs 64 points, leaving 36.
 
-Then set the two most important descriptors: **race** and **character class**.
-The class is the character's profession, such as warrior, thief or alchemist.
-See [character classes]({{< relref "/handbook/reference/character-classes.md" >}}) for the list.
+### Claim two free skills
 
-### Choose a class level
+Under **Skills**, choose **personal combat (basic)**, enter `4` in the level box and choose **Add**.
+The total jumps to 112 and the checklist reports an error because you've gone over budget.
 
-The class level is how advanced the character is in their profession.
-Level 1 is a novice, level 2 an adept and level 3 a master.
+In the new **personal combat** row, check **granted by class level** and choose **Save** on that row.
+The total drops back to 64.
+Repeat both steps for **using blades (basic)** at level 4.
+You've now claimed two free [warrior skills]({{< relref "/handbook/reference/character-classes.md#warrior" >}}).
 
-For this tutorial, choose level 2.
-Higher levels cost more setup points: level 2 costs 16, level 3 costs 36.
-See [setup points]({{< relref "/handbook/reference/setup-points.md#class-level" >}}) for all the costs.
+### Spend the remaining 36 points
 
-### Choose skills
+Add **using shields (basic)** at level 2 and leave **granted by class level** unchecked.
+It costs 12 points, bringing the total to 76.
+Add **adventuring (related)** at level 2 for another 24 points.
+At the same level, a [related skill costs twice as much as a basic skill]({{< relref "/handbook/reference/setup-points.md#skills" >}}).
 
-Add some skills that fit the character's class.
+### Submit and confirm
 
-Skills are cheaper when they are **basic** skills for the class, more expensive when they are **related**, and most expensive when they are unrelated.
-See [skills]({{< relref "/handbook/reference/skills.md" >}}) to find which skills are basic for which class.
+Check that **Used** reads **100.00 / 100.00 pts** and the checklist says **[OK] Position setup passes all checks.**
+If **Submit Position** is disabled, correct each **[ERROR]** and save the changes.
+If you're over budget, check that you saved both free skills.
 
-Your class also gives you some basic skills for free.
-On the next page, choose which of your skills those are.
-
-For example, a warrior might choose personal combat, using great axes and mining/surveying, and take personal combat and using great axes as the free ones.
-
-### Set the character's attributes
-
-Go through the character's other pages, especially **Attributes**.
-Raising an attribute above your race's standard costs points, and lowering one gives a few back.
-See [attributes and levels]({{< relref "/handbook/reference/attributes-and-levels.md" >}}) for what each attribute does.
-
-### Add other components
-
-When you are happy with your main character, you can spend the points you have left on other things: more characters, an army, a building, an estate.
-
-Keep an eye on your setup points.
-You can't spend more than 100.
-
-### Check and submit
-
-Open the **Check & Submit** page.
-It shows any errors that stop you from submitting.
-
-When there are none, submit your position.
-
-{{< callout type="warning" >}}
-Once you submit your position, you can't change it.
-{{< /callout >}}
+Review your choices before you select **Submit Position**.
+Choose **All Drafts** and look for **Submitted** beside Reed Company under **Your Setup Drafts**.
+If it still says **Draft**, choose **Open Builder** to finish submitting.
 
 {{% /steps %}}
 
-Now wait for your first turn to arrive.
-Its reports are the subject of the next lesson.
-
-Next: [Read Your First Reports](../02-read-your-first-reports/)
+**Submitted** means your position is waiting for import.
+Once the game master imports it and your first reports are ready, continue to [Read Your First Reports]({{< relref "/guide/tutorial/02-read-your-first-reports.md" >}}).

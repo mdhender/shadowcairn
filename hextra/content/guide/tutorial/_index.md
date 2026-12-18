@@ -5,7 +5,7 @@ weight: 10
 
 <!-- source: mysproj/Rules/Player_Guides/BeginnersGuide1-3.doc (2003), mysticora.com tutorial_setup.html and tutorial_play.html -->
 
-This tutorial takes you from an empty account to your fourth move, one step at a time.
+This tutorial takes you from registration through your first three turns, one step at a time.
 Work through the lessons in order.
 
 1. [Create a Position](01-create-a-position/): set up your player position and its main character.
@@ -28,5 +28,5 @@ One exchange of a move and its reports is called a **turn**.
 
 ## What you need
 
-- Your login for the game's website.
+- An email address to register in Lesson 1, or your existing login for the game's website.
 - Optionally, a text editor for drafting longer moves before you paste them into the website.

@@ -12,8 +12,9 @@ This guide shows how to write a move, plan it over several days, and submit it t
 ## Open your position's move page
 
 1. Log in to the game's website.
-2. Open **Submit Moves**.
-   It lists your positions, with an **English** and a **Deutsch** link for each.
+2. Choose **Moves** in the navigation menu.
+   **Submit Moves** lists your positions, with an **English** and a **Deutsch** link for each.
+   If you just [submitted a position]({{< relref "/guide/tutorial/01-create-a-position.md" >}}), wait for the game master to import it before looking for it here.
 3. Choose your position in the language you want to write in.
 
 The move page has three parts: the **Order Builder**, the **Move File** box, and the **Latest Compilation Report**.
