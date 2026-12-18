@@ -454,6 +454,11 @@ func (cat *Catalog) SkillRelation(classID, skillID int) int {
 	return cat.SkillRelations[classID][skillID]
 }
 
+// CanGrantSkill follows class.myrCharacter.php::makeSkills.
+func (c *CharacterDraft) CanGrantSkill(cat *Catalog, skillID int) bool {
+	return c.ClassLevel >= 1 && cat.SkillRelation(c.CharacterClassID, skillID) == SkillRelationBasic
+}
+
 // ItemPrice returns an item's setup price in shillings. Money is priced by
 // its fixed value (shilling 1, gildling 50), not its market price.
 func (cat *Catalog) ItemPrice(itemID int) float64 {
@@ -531,7 +536,7 @@ func CharacterCost(c CharacterDraft, controllerCharisma float64, cat *Catalog, p
 		if skill, _ := findChoice(cat.Skills, s.SkillID); skill.LiteracyNeeded {
 			needsLiteracy = true
 		}
-		if s.GrantedByClassLevel {
+		if s.GrantedByClassLevel && c.CanGrantSkill(cat, s.SkillID) {
 			continue
 		}
 		relation := cat.SkillRelation(c.CharacterClassID, s.SkillID)
@@ -785,6 +790,10 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 	grantedSquares := 0.0
 	for _, s := range c.Skills {
 		if s.GrantedByClassLevel {
+			if !c.CanGrantSkill(cat, s.SkillID) {
+				skill, _ := findChoice(cat.Skills, s.SkillID)
+				report(SeverityError, "The current class cannot grant %s. Save the skill without the grant.", skill.Name)
+			}
 			granted++
 			grantedSquares += s.Level * s.Level
 		}

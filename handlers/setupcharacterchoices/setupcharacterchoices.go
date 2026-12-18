@@ -85,7 +85,7 @@ func Store(r *web.Request) *web.Response {
 		}
 		if _, err := sqlDB.ExecContext(r,
 			`INSERT INTO setup_character_x_skills (setup_character_id, skill_id, level, granted_by_class_level) VALUES (?, ?, ?, ?)`,
-			c.ID, skill.ID, form.Level, ch.grantable(skill.ID) && form.GrantedByClassLevel); err != nil {
+			c.ID, skill.ID, form.Level, c.CanGrantSkill(ch.cat, skill.ID) && form.GrantedByClassLevel); err != nil {
 			return web.Fail(err)
 		}
 		// saveSkills: a skill that needs literacy brings literacy along.
@@ -196,7 +196,7 @@ func Update(r *web.Request) *web.Response {
 		// saveSkillLevels clamps levels to 1–10.
 		level := math.Min(math.Max(form.Level, 1), setup.MaxSkillLevel)
 		_, err = sqlDB.ExecContext(r, `UPDATE setup_character_x_skills SET level = ?, granted_by_class_level = ? WHERE id = ?`,
-			level, ch.grantable(c.Skills[i].SkillID) && form.GrantedByClassLevel, choiceID)
+			level, c.CanGrantSkill(ch.cat, c.Skills[i].SkillID) && form.GrantedByClassLevel, choiceID)
 	case "language":
 		_, err = sqlDB.ExecContext(r, `UPDATE setup_character_x_languages SET fluent = ? WHERE id = ? AND setup_character_id = ?`,
 			form.Fluent, choiceID, c.ID)
@@ -281,13 +281,6 @@ func find(list []setup.Choice, id int) (setup.Choice, bool) {
 		return setup.Choice{}, false
 	}
 	return list[i], true
-}
-
-// grantable mirrors makeSkills: only basic skills of the character's class
-// can be granted, and only with a class level.
-func (ch characterRequest) grantable(skillID int) bool {
-	c := ch.character
-	return c.ClassLevel > 0 && ch.cat.SkillRelation(c.CharacterClassID, skillID) == setup.SkillRelationBasic
 }
 
 func (ch characterRequest) needsLiteracy() bool {

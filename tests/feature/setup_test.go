@@ -6,12 +6,14 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
 	"app/database/factories"
+	"app/game/setup"
 	"app/models"
 	"app/tests"
 )
@@ -84,6 +86,71 @@ func characterForm(first, family string, charisma string) url.Values {
 	}
 	v.Set("charisma", charisma)
 	return v
+}
+
+// class.myrCharacter.php::saveCharacterClass clears even previously valid grants.
+func TestSetupClassChangeRepricesGrantedSkills(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	conn := db.From(ctx)
+	user := client.Create(factories.User)
+	acct := models.Account{UserID: &user.ID, LoginName: "builder"}
+	if err := model.Create(ctx, &acct); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(ctx, &models.Game{ID: 801, ScenarioID: 1, AcceptNewPositions: true, SetupPoints: 100}); err != nil {
+		t.Fatal(err)
+	}
+	seedSetupCatalog(t, client, 801)
+	for _, query := range []string{
+		`INSERT INTO character_classes (id, character_class_name) VALUES (7, 'white mage')`,
+		`INSERT INTO setup_character_classes (game_id, character_class_id, setup_cost) VALUES (801, 7, 0)`,
+		`INSERT INTO setup_character_class_x_social_classes (game_id, character_class_id, social_class_id) VALUES (801, 7, 3)`,
+		`INSERT INTO skill_x_character_classes (game_id, skill_id, character_class_id, skill_class_relation_id) VALUES (801, 21, 6, 2)`,
+	} {
+		if _, err := conn.ExecContext(ctx, query); err != nil {
+			t.Fatal(err)
+		}
+	}
+	client.ActingAs(&user).Post("/setup", url.Values{"game_id": {"801"}, "name": {"Reed Company"}}).AssertOK()
+	var id, charID int64
+	if err := conn.QueryRowContext(ctx, `SELECT id FROM setup_positions WHERE account_id = ?`, acct.ID).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	show := fmt.Sprintf("/setup/%d", id)
+	client.ActingAs(&user).Post(show+"/entities", url.Values{"kind": {"character"}, "first_name": {"Edric"}}).AssertRedirect(show)
+	if err := conn.QueryRowContext(ctx, `SELECT id FROM setup_characters WHERE setup_position_id = ?`, id).Scan(&charID); err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("%s/characters/%d", show, charID)
+	form := characterForm("Edric", "Vane", "3")
+	form.Set("class_level", "4")
+	form.Set("age_phase_id", "4")
+	client.ActingAs(&user).Patch(path, form).AssertRedirect(show)
+	for _, skill := range []string{"31", "21"} {
+		client.ActingAs(&user).Post(path+"/choices", url.Values{"kind": {"skill"}, "choice_id": {skill}, "level": {"4"}, "granted_by_class_level": {"1"}}).AssertRedirect(show)
+	}
+	client.ActingAs(&user).Patch(path, form).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": id, "setup_points_used": 59.0})
+	form.Set("character_class_id", "7")
+	client.ActingAs(&user).Patch(path, form).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": id, "setup_points_used": 443.0})
+	client.AssertDatabaseMissing("setup_character_x_skills", db.Values{"setup_character_id": charID, "granted_by_class_level": true})
+	client.ActingAs(&user).Post(show+"/submission", nil).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": id, "submitted": false})
+
+	// A stale grant must also fail when the full price fits the budget.
+	if _, err := conn.ExecContext(ctx, `UPDATE setup_character_x_skills SET level=1, granted_by_class_level=1 WHERE setup_character_id=?`, charID); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&user).Post(show+"/submission", nil).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": id, "submitted": false, "setup_points_used": 83.0})
+	if _, err := conn.ExecContext(ctx, `UPDATE setup_positions SET submitted=1 WHERE id=?`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := setup.DownloadPosition(ctx, conn, id, time.Now()); err == nil || !strings.Contains(err.Error(), "failed validation") {
+		t.Fatalf("stale grant import: %v", err)
+	}
 }
 
 func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {

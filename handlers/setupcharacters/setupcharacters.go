@@ -4,6 +4,7 @@
 package setupcharacters
 
 import (
+	"context"
 	"math"
 	"strings"
 
@@ -154,21 +155,32 @@ func Update(r *web.Request) *web.Response {
 		args = append(args, attrs[name])
 	}
 	args = append(args, characterID)
-	if _, err := sqlDB.ExecContext(r, `UPDATE setup_characters SET `+strings.Join(sets, ", ")+` WHERE id = ?`, args...); err != nil {
-		return web.Fail(err)
-	}
-
-	// saveAttributes: followers' free loyalty follows the main character's charisma.
-	if c.IsMain && attrs["charisma"] != c.Attributes["charisma"] {
-		diff := (attrs["charisma"] - c.Attributes["charisma"]) * p.LoyaltyBonusFactor
-		if _, err := sqlDB.ExecContext(r,
-			`UPDATE setup_characters SET loyalty = loyalty + ? WHERE setup_position_id = ? AND id != ?`,
-			diff, setupID, characterID); err != nil {
-			return web.Fail(err)
+	err = db.Transaction(r, func(ctx context.Context) error {
+		tx := db.From(ctx)
+		if _, err := tx.ExecContext(ctx, `UPDATE setup_characters SET `+strings.Join(sets, ", ")+` WHERE id = ?`, args...); err != nil {
+			return err
 		}
-	}
+		// class.myrCharacter.php::saveCharacterClass resets all grants, even shared basic skills.
+		if form.CharacterClassID != c.CharacterClassID || form.ClassLevel == 0 {
+			if _, err := tx.ExecContext(ctx, `UPDATE setup_character_x_skills SET granted_by_class_level = 0 WHERE setup_character_id = ?`, characterID); err != nil {
+				return err
+			}
+		}
 
-	if _, _, err := setup.SaveRecalculatedCosts(r, sqlDB, setupID); err != nil {
+		// saveAttributes: followers' free loyalty follows the main character's charisma.
+		if c.IsMain && attrs["charisma"] != c.Attributes["charisma"] {
+			diff := (attrs["charisma"] - c.Attributes["charisma"]) * p.LoyaltyBonusFactor
+			if _, err := tx.ExecContext(ctx,
+				`UPDATE setup_characters SET loyalty = loyalty + ? WHERE setup_position_id = ? AND id != ?`,
+				diff, setupID, characterID); err != nil {
+				return err
+			}
+		}
+
+		_, _, err := setup.SaveRecalculatedCosts(ctx, tx, setupID)
+		return err
+	})
+	if err != nil {
 		return web.Fail(err)
 	}
 	return web.RedirectRoute("setup.show", "setup", setupID)

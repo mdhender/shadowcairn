@@ -58,6 +58,9 @@ A class level of at least 1 also gives the character two basic skills of the cla
 Instead you can take one or two basic skills whose levels squared add up to no more than twice the class level squared.
 For example, class level 2 allows two skills at level 2, or one at level 2.8.
 
+Changing class keeps the skills but clears all free grants.
+The new class sets each skill's price until you claim the new class's free skills.
+
 A class level must be 0 or at least 1.
 
 <!-- source: setup.html (2001), "class level cost = 4 * (class level ^ 2)" and the free-skill rule; class.myrCharacter.php updateSkillsSetupCost repeats the rule in a comment and charges nothing for skills marked as granted by the class level. -->
