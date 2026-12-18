@@ -2,12 +2,15 @@ package setup
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"math"
 	"slices"
 	"strings"
 	"time"
+
+	"go.laravel.com/db"
 )
 
 var ErrPositionLimit = errors.New("player already has a position in this game")
@@ -29,7 +32,14 @@ type DownloadResult struct {
 
 // DownloadPosition imports a single submitted setup position into its target
 // game as live characters, groups, soldier units, habitations, estates, and buildings.
-func DownloadPosition(ctx context.Context, db DB, setupID int64, now time.Time) (DownloadResult, error) {
+func DownloadPosition(ctx context.Context, conn *db.DB, setupID int64, now time.Time) (DownloadResult, error) {
+	// A partial live position would consume the player's only slot on retry.
+	db, err := conn.Begin(ctx)
+	if err != nil {
+		return DownloadResult{}, err
+	}
+	defer db.Rollback(ctx)
+
 	if now.IsZero() {
 		now = time.Now().UTC()
 	}
@@ -61,11 +71,14 @@ func DownloadPosition(ctx context.Context, db DB, setupID int64, now time.Time) 
 
 	// Pick a starting location in the game (first habitation or map 1, 1/1).
 	var startMapID, startX, startY, startHabID int64 = 1, 1, 1, 0
-	_ = db.QueryRowContext(ctx,
+	err = db.QueryRowContext(ctx,
 		`SELECT COALESCE(map_id, 1), COALESCE(x_coord_id, 1), COALESCE(y_coord_id, 1), id
 		 FROM habitations WHERE game_id = ? ORDER BY id ASC LIMIT 1`,
 		gameID,
 	).Scan(&startMapID, &startX, &startY, &startHabID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return DownloadResult{}, fmt.Errorf("load starting habitation: %w", err)
+	}
 
 	nowStr := now.UTC().Format("2006-01-02 15:04:05")
 	// Check the owner, not the administrator running the import. Older submissions
@@ -254,34 +267,34 @@ func DownloadPosition(ctx context.Context, db DB, setupID int64, now time.Time) 
 		return res, fmt.Errorf("mark setup position downloaded: %w", err)
 	}
 
+	if err := db.Commit(ctx); err != nil {
+		return DownloadResult{}, err
+	}
 	return res, nil
 }
 
 // DownloadSubmittedForGame imports all submitted, not-yet-downloaded setup
 // positions for a given game.
-func DownloadSubmittedForGame(ctx context.Context, db DB, gameID int64, now time.Time) ([]DownloadResult, error) {
-	rows, err := db.QueryContext(ctx,
+func DownloadSubmittedForGame(ctx context.Context, conn *db.DB, gameID int64, now time.Time) ([]DownloadResult, error) {
+	var ids []int64
+	err := queryEach(ctx, conn,
 		`SELECT id FROM setup_positions WHERE game_id = ? AND submitted = 1 AND downloaded = 0 ORDER BY id ASC`,
-		gameID,
-	)
+		[]any{gameID}, func(rows *sql.Rows) error {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			ids = append(ids, id)
+			return nil
+		})
 	if err != nil {
 		return nil, err
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
 
 	results := make([]DownloadResult, 0, len(ids))
 	var conflicts []error
 	for _, id := range ids {
-		r, err := DownloadPosition(ctx, db, id, now)
+		r, err := DownloadPosition(ctx, conn, id, now)
 		if errors.Is(err, ErrPositionLimit) {
 			conflicts = append(conflicts, err)
 			continue

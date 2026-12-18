@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -16,6 +18,53 @@ import (
 	"app/tests"
 	"app/workflows"
 )
+
+func TestSetupImportFailureLeavesSubmissionRetryable(t *testing.T) {
+	for _, failure := range []struct{ name, inject, restore, message string }{
+		{"skill", `CREATE TRIGGER interrupt BEFORE INSERT ON character_x_skills BEGIN SELECT RAISE(ABORT, 'skill interrupted'); END`, `DROP TRIGGER interrupt`, "skill interrupted"},
+		{"location", `ALTER TABLE habitations RENAME TO unavailable`, `ALTER TABLE unavailable RENAME TO habitations`, "habitations"},
+	} {
+		t.Run(failure.name, func(t *testing.T) {
+			client := tests.New(t)
+			ctx := client.Context()
+			conn := db.From(ctx)
+			if err := model.Create(ctx, &models.Game{ID: 30, ScenarioID: 4, SetupPoints: 100}); err != nil {
+				t.Fatal(err)
+			}
+			seedSetupCatalog(t, client, 30)
+			for _, query := range []string{
+				`INSERT INTO setup_positions (game_id, account_id, name, submitted) VALUES (30, 42, 'Reed Company', 1)`,
+				`INSERT INTO setup_characters (setup_position_id, is_main, first_name, character_class_id, social_class_id, faith_id, strength, constitution, intelligence, charisma, willpower, perception)
+				 SELECT id, 1, 'Edric', 6, 3, 1, 3, 3, 3, 3, 3, 3 FROM setup_positions WHERE game_id=30`,
+				`INSERT INTO setup_character_x_skills (setup_character_id, skill_id, level) SELECT id, 31, 1 FROM setup_characters`,
+				failure.inject,
+			} {
+				if _, err := conn.ExecContext(ctx, query); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := setup.DownloadSubmittedForGame(ctx, conn, 30, time.Now()); err == nil || !strings.Contains(err.Error(), failure.message) {
+				t.Fatalf("import error = %v, want %s", err, failure.message)
+			}
+			client.AssertDatabaseHas("setup_positions", db.Values{"game_id": 30, "submitted": true, "downloaded": false})
+			client.AssertDatabaseCount("positions", 0)
+			client.AssertDatabaseCount("characters", 0)
+			if _, err := conn.ExecContext(ctx, failure.restore); err != nil {
+				t.Fatal(err)
+			}
+			results, err := setup.DownloadSubmittedForGame(ctx, conn, 30, time.Now())
+			if err != nil || len(results) != 1 {
+				t.Fatalf("retry = %v, %v", results, err)
+			}
+			client.AssertDatabaseCount("positions", 1)
+			client.AssertDatabaseCount("characters", 1)
+			client.AssertDatabaseHas("positions", db.Values{"main_character_id": results[0].MainCharacterID})
+			client.AssertDatabaseHas("character_x_skills", db.Values{"character_id": results[0].MainCharacterID, "skill_id": 31})
+			client.AssertDatabaseHas("characters", db.Values{"id": results[0].MainCharacterID, "body_map_id": 1, "body_x_coord_id": 1, "body_y_coord_id": 1})
+			client.AssertDatabaseHas("setup_positions", db.Values{"downloaded": true, "imported_position_id": results[0].PositionID})
+		})
+	}
+}
 
 func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client := tests.New(t)
