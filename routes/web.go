@@ -26,6 +26,8 @@ import (
 	"app/handlers/reports"
 	"app/handlers/rss"
 	"app/handlers/sessions"
+	"app/handlers/setupcharacterchoices"
+	"app/handlers/setupcharacters"
 	"app/handlers/setupentities"
 	"app/handlers/setuppositions"
 	"app/handlers/setupsubmissions"
@@ -73,6 +75,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Delete("/setup/{setup}", setuppositions.Destroy).Name("setup.destroy")
 		route.Post("/setup/{setup}/entities", setupentities.Store).Name("setup.entities.store")
 		route.Delete("/setup/{setup}/entities/{kind}/{entity}", setupentities.Destroy).Name("setup.entities.destroy")
+		route.Patch("/setup/{setup}/characters/{character}", setupcharacters.Update).Name("setup.characters.update")
+		route.Post("/setup/{setup}/characters/{character}/choices", setupcharacterchoices.Store).Name("setup.characters.choices.store")
+		route.Patch("/setup/{setup}/characters/{character}/choices/{kind}/{choice}", setupcharacterchoices.Update).Name("setup.characters.choices.update")
+		route.Delete("/setup/{setup}/characters/{character}/choices/{kind}/{choice}", setupcharacterchoices.Destroy).Name("setup.characters.choices.destroy")
 		route.Post("/setup/{setup}/submission", setupsubmissions.Store).Name("setup.submission.store")
 		route.Delete("/setup/{setup}/submission", setupsubmissions.Destroy).Name("setup.submission.destroy")
 		route.Post("/news", news.Store).Name("news.store")

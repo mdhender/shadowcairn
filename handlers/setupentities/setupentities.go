@@ -21,24 +21,10 @@ type storeEntityForm struct {
 	Kind string `json:"kind"` // character, group, soldier_unit, habitation, estate, building
 
 	// Character fields
-	IsMain           bool    `json:"is_main"`
-	FirstName        string  `json:"first_name"`
-	FamilyName       string  `json:"family_name"`
-	RaceID           int     `json:"race_id"`
-	SexID            int     `json:"sex_id"`
-	AgePhaseID       int     `json:"age_phase_id"`
-	PeopleID         int     `json:"people_id"`
-	CharacterClassID int     `json:"character_class_id"`
-	SocialClassID    int     `json:"social_class_id"`
-	ClassLevel       int     `json:"class_level"`
-	Strength         float64 `json:"strength"`
-	Dexterity        float64 `json:"dexterity"`
-	Constitution     float64 `json:"constitution"`
-	Intelligence     float64 `json:"intelligence"`
-	Charisma         float64 `json:"charisma"`
-	Willpower        float64 `json:"willpower"`
-	Perception       float64 `json:"perception"`
-	Money            float64 `json:"money"`
+	IsMain     bool   `json:"is_main"`
+	FirstName  string `json:"first_name"`
+	FamilyName string `json:"family_name"`
+	RaceID     int    `json:"race_id"`
 
 	// Shared / entity-specific fields
 	Name              string  `json:"name"`
@@ -83,24 +69,37 @@ func Store(r *web.Request) *web.Response {
 
 	switch form.Kind {
 	case "character":
+		// Like class.myrCharacter.php create() and saveRace(), a new character
+		// starts with only a race, whose standards give its attributes.
+		cat, err := setup.LoadCatalog(r, sqlDB, draft.GameID)
+		if err != nil {
+			return web.Fail(err)
+		}
 		isMain := form.IsMain || len(draft.Characters) == 0
-		raceID := defaultInt(form.RaceID, 1)
-		sexID := defaultInt(form.SexID, 1)
-		agePhaseID := defaultInt(form.AgePhaseID, 3)
-		peopleID := defaultInt(form.PeopleID, 1)
-		classID := defaultInt(form.CharacterClassID, 1)
-		socialID := defaultInt(form.SocialClassID, 1)
-		classLevel := defaultInt(form.ClassLevel, 1)
+		raceID := form.RaceID
+		if _, ok := cat.RaceStandards[raceID]; !ok && len(cat.Races) > 0 {
+			raceID = cat.Races[0].ID
+		}
+		controllerCharisma := 0.0
+		for _, c := range draft.Characters {
+			if c.IsMain && !isMain {
+				controllerCharisma = c.Attributes["charisma"]
+			}
+		}
+		attrs := setup.StandardAttributes(cat, raceID, controllerCharisma, setup.DefaultPricing())
+		cols := []string{"setup_position_id", "is_main", "first_name", "family_name", "use_first_name", "use_family_name",
+			"race_id", "sex_id", "age_phase_id", "people_id", "character_class_id", "social_class_id", "class_level",
+			"morality", "created_at", "updated_at"}
+		args := []any{setupID, isMain, strings.TrimSpace(form.FirstName), strings.TrimSpace(form.FamilyName), true, strings.TrimSpace(form.FamilyName) != "",
+			raceID, 0, 0, 0, 0, 0, 0,
+			cat.RaceStandards[raceID][setup.AttributeMorality], nowStr, nowStr}
+		for _, name := range setup.AttributeNames {
+			cols = append(cols, name)
+			args = append(args, attrs[name])
+		}
 		if _, err := sqlDB.ExecContext(r,
-			`INSERT INTO setup_characters (setup_position_id, is_main, first_name, family_name, use_first_name, use_family_name,
-			 race_id, sex_id, age_phase_id, people_id, character_class_id, social_class_id, class_level,
-			 strength, dexterity, constitution, intelligence, charisma, willpower, perception, money, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			setupID, isMain, strings.TrimSpace(form.FirstName), strings.TrimSpace(form.FamilyName), strings.TrimSpace(form.FamilyName) != "",
-			raceID, sexID, agePhaseID, peopleID, classID, socialID, classLevel,
-			defaultAttr(form.Strength), defaultAttr(form.Dexterity), defaultAttr(form.Constitution),
-			defaultAttr(form.Intelligence), defaultAttr(form.Charisma), defaultAttr(form.Willpower), defaultAttr(form.Perception),
-			form.Money, nowStr, nowStr,
+			`INSERT INTO setup_characters (`+strings.Join(cols, ", ")+`) VALUES (?`+strings.Repeat(", ?", len(cols)-1)+`)`,
+			args...,
 		); err != nil {
 			return web.Fail(err)
 		}
@@ -155,7 +154,7 @@ func Store(r *web.Request) *web.Response {
 		}
 	}
 
-	if _, err := setup.SaveRecalculatedCosts(r, sqlDB, setupID); err != nil {
+	if _, _, err := setup.SaveRecalculatedCosts(r, sqlDB, setupID); err != nil {
 		return web.Fail(err)
 	}
 	return web.RedirectRoute("setup.show", "setup", setupID)
@@ -178,6 +177,11 @@ func Destroy(r *web.Request) *web.Response {
 	sqlDB := db.From(r)
 	switch kind {
 	case "character":
+		for _, table := range []string{"setup_character_x_skills", "setup_character_x_traits", "setup_character_x_languages", "setup_character_x_spell_symbols", "setup_character_x_items"} {
+			if _, err := sqlDB.ExecContext(r, `DELETE FROM `+table+` WHERE setup_character_id IN (SELECT id FROM setup_characters WHERE setup_position_id = ? AND id = ?)`, setupID, entityID); err != nil {
+				return web.Fail(err)
+			}
+		}
 		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_characters WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
 	case "group":
 		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE setup_group_id = ?`, entityID)
@@ -194,7 +198,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Abort(404)
 	}
 
-	if _, err := setup.SaveRecalculatedCosts(r, sqlDB, setupID); err != nil {
+	if _, _, err := setup.SaveRecalculatedCosts(r, sqlDB, setupID); err != nil {
 		return web.Fail(err)
 	}
 	return web.RedirectRoute("setup.show", "setup", setupID)
@@ -228,13 +232,6 @@ func authorizeSetup(r *web.Request) (int64, *setup.PositionDraft, *web.Response)
 func defaultInt(v, fallback int) int {
 	if v <= 0 {
 		return fallback
-	}
-	return v
-}
-
-func defaultAttr(v float64) float64 {
-	if v <= 0 {
-		return 10
 	}
 	return v
 }

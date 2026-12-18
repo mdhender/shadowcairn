@@ -101,7 +101,8 @@ func seedGames(ctx context.Context, src *sql.DB, dst *db.DB) error {
 		COALESCE(db_test_mode, 0) != 0, dt_real_date_start,
 		COALESCE(dl_scenario_date_start, 1), COALESCE(dl_current_module_date, 0),
 		COALESCE(db_postclimax, 0) != 0, COALESCE(db_accept_new_positions, 0) != 0,
-		COALESCE(dn_setup_points, 100), COALESCE(dl_production_cycle, 3),
+		COALESCE(dn_setup_points, 100), COALESCE(dl_next_entry_date_new_positions, 0),
+		COALESCE(dn_setup_point_progression, 0), COALESCE(dl_production_cycle, 3),
 		COALESCE(dl_simulation_cycle, 1), COALESCE(dl_report_cycle, 5), COALESCE(dl_move_cycle, 5),
 		COALESCE(dl_free_beginning_moves, 0), COALESCE(dc_move_line_cost, 0.06),
 		COALESCE(dd_syntax_error_line_size, 0.1), COALESCE(dc_minimum_report_cost, 2.0),
@@ -115,27 +116,28 @@ func seedGames(ctx context.Context, src *sql.DB, dst *db.DB) error {
 	stmt, err := dst.PrepareContext(ctx, `INSERT OR REPLACE INTO games
 		(id, scenario_id, simulation_status_id, test_mode, real_date_start,
 		 scenario_date_start, current_module_date, postclimax, accept_new_positions,
-		 setup_points, production_cycle, simulation_cycle, report_cycle, move_cycle,
+		 setup_points, next_entry_date_new_positions, setup_point_progression,
+		 production_cycle, simulation_cycle, report_cycle, move_cycle,
 		 free_beginning_moves, move_line_cost, syntax_error_line_size, minimum_report_cost,
 		 minimum_move_cost, gamemaster_name, global_message, global_message_german)
-		VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+		VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 	if err != nil {
 		return err
 	}
 	defer stmt.Close()
 
 	for rows.Next() {
-		var id, simStatus, scenStart, curDate, prodCyc, simCyc, repCyc, movCyc, freeMoves int64
+		var id, simStatus, scenStart, curDate, nextEntry, prodCyc, simCyc, repCyc, movCyc, freeMoves int64
 		var testMode, postclimax, acceptNew bool
-		var setupPts, lineCost, errSize, minRep, minMov float64
+		var setupPts, progression, lineCost, errSize, minRep, minMov float64
 		var realStart, gmName, msg, msgDE sql.NullString
 		if err := rows.Scan(&id, &simStatus, &testMode, &realStart, &scenStart, &curDate, &postclimax, &acceptNew,
-			&setupPts, &prodCyc, &simCyc, &repCyc, &movCyc, &freeMoves, &lineCost, &errSize, &minRep, &minMov,
+			&setupPts, &nextEntry, &progression, &prodCyc, &simCyc, &repCyc, &movCyc, &freeMoves, &lineCost, &errSize, &minRep, &minMov,
 			&gmName, &msg, &msgDE); err != nil {
 			return err
 		}
 		if _, err := stmt.ExecContext(ctx, id, simStatus, testMode, realStart, scenStart, curDate, postclimax, acceptNew,
-			setupPts, prodCyc, simCyc, repCyc, movCyc, freeMoves, lineCost, errSize, minRep, minMov,
+			setupPts, nextEntry, progression, prodCyc, simCyc, repCyc, movCyc, freeMoves, lineCost, errSize, minRep, minMov,
 			gmName, msg, msgDE); err != nil {
 			return err
 		}

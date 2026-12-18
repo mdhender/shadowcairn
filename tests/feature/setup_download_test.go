@@ -50,6 +50,8 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	seedSetupCatalog(t, client, 30)
+
 	player := client.Create(factories.User)
 	playerAcct := models.Account{UserID: &player.ID, LoginName: "founder"}
 	if err := model.Create(ctx, &playerAcct); err != nil {
@@ -79,6 +81,29 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client.ActingAs(&player).Post(entitiesURL, url.Values{
 		"kind": {"character"}, "first_name": {"Lyra"}, "family_name": {"Swift"},
 	}).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	charIDs := map[string]int64{}
+	for _, name := range []string{"Bram", "Lyra"} {
+		var id int64
+		if err := sqlDB.QueryRowContext(ctx, `SELECT id FROM setup_characters WHERE setup_position_id = ? AND first_name = ?`, setupID, name).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		charIDs[name] = id
+	}
+	bram := fmt.Sprintf("/setup/%d/characters/%d", setupID, charIDs["Bram"])
+	client.ActingAs(&player).Patch(bram, characterForm("Bram", "Ironclad", "3")).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	lyra := characterForm("Lyra", "Swift", "3")
+	lyra.Set("loyalty", "4.5") // the free bonus of half Bram's charisma
+	client.ActingAs(&player).Patch(fmt.Sprintf("/setup/%d/characters/%d", setupID, charIDs["Lyra"]), lyra).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	for _, choice := range []url.Values{
+		{"kind": {"skill"}, "choice_id": {"30"}, "level": {"2"}},
+		{"kind": {"trait"}, "choice_id": {"2"}},
+		{"kind": {"language"}, "choice_id": {"8"}, "fluent": {"1"}},
+		{"kind": {"spell_symbol"}, "choice_id": {"9"}},
+		{"kind": {"item"}, "choice_id": {"1"}, "amount": {"100"}},
+	} {
+		client.ActingAs(&player).Post(bram+"/choices", choice).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	}
+
 	client.ActingAs(&player).Post(entitiesURL, url.Values{
 		"kind": {"group"}, "name": {"Iron Host"},
 	}).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
@@ -112,7 +137,17 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "downloaded": true})
 	client.AssertDatabaseHas("positions", db.Values{"game_id": int64(30), "name": "Ironclad Vanguard"})
 	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Bram"})
-	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Lyra"})
+	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Lyra", "loyalty": 4.5, "class_level": 2.0})
+	var liveBram int64
+	if err := sqlDB.QueryRowContext(ctx, `SELECT id FROM characters WHERE game_id = 30 AND first_name = 'Bram'`).Scan(&liveBram); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseHas("character_x_skills", db.Values{"game_id": int64(30), "character_id": liveBram, "skill_id": int64(30), "effective_skill_level": 2.0, "experience_points": 400.0})
+	client.AssertDatabaseHas("character_x_skills", db.Values{"game_id": int64(30), "character_id": liveBram, "skill_id": int64(21)})
+	client.AssertDatabaseHas("character_x_character_traits", db.Values{"game_id": int64(30), "character_id": liveBram, "character_trait_id": int64(2)})
+	client.AssertDatabaseHas("character_x_languages", db.Values{"game_id": int64(30), "character_id": liveBram, "language_id": int64(8), "fluent": true, "literate": true})
+	client.AssertDatabaseHas("character_x_spell_symbols", db.Values{"game_id": int64(30), "character_id": liveBram, "spell_symbol_id": int64(9)})
+	client.AssertDatabaseHas("character_x_items", db.Values{"game_id": int64(30), "character_id": liveBram, "item_id": int64(1), "amount": int64(100)})
 	client.AssertDatabaseHas("groups", db.Values{"game_id": int64(30), "group_name": "Iron Host"})
 	client.AssertDatabaseHas("soldier_units", db.Values{"game_id": int64(30), "amount": int64(12)})
 	client.AssertDatabaseHas("habitations", db.Values{"game_id": int64(30), "habitation_name": "Ironhold"})

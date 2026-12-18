@@ -1,20 +1,12 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 
+import SetupCharacter, { type Catalog, type CharacterDraft } from '../../components/SetupCharacter';
 import SiteLayout, { useLocale } from '../../layouts/SiteLayout';
 
 interface CheckMessage {
     scope: string;
     severity: 'ok' | 'warning' | 'error';
     message: string;
-}
-
-interface CharacterDraft {
-    id: number;
-    is_main: boolean;
-    first_name: string;
-    family_name: string;
-    class_level: number;
-    setup_cost: number;
 }
 
 interface SoldierUnitDraft {
@@ -73,6 +65,7 @@ interface PositionDraft {
 
 interface Props {
     draft: PositionDraft;
+    catalog: Catalog;
     checks: CheckMessage[];
     has_errors: boolean;
 }
@@ -90,8 +83,6 @@ const copy = {
         checklist: 'Validation Checklist',
         severity: { ok: 'OK', warning: 'WARNING', error: 'ERROR' },
         characters: 'Characters',
-        main: '(Main)',
-        level: 'Lv',
         remove: 'Remove',
         firstName: 'First name',
         familyName: 'Family name',
@@ -120,8 +111,6 @@ const copy = {
         checklist: 'Überprüfung der Aufbauregeln',
         severity: { ok: 'OK', warning: 'WARNUNG', error: 'FEHLER' },
         characters: 'Charaktere',
-        main: '(Hauptcharakter)',
-        level: 'Stufe',
         remove: 'Löschen',
         firstName: 'Vorname',
         familyName: 'Familienname',
@@ -148,7 +137,7 @@ function formatPoints(value: number, digits: number, locale: 'en' | 'de'): strin
     });
 }
 
-export default function Show({ draft, checks, has_errors }: Props) {
+export default function Show({ draft, catalog, checks, has_errors }: Props) {
     const locale = useLocale();
     const isGerman = locale === 'de';
     const t = copy[locale];
@@ -238,22 +227,23 @@ export default function Show({ draft, checks, has_errors }: Props) {
                     <h2 className="text-base font-semibold">
                         {t.characters} ({draft.characters.length})
                     </h2>
-                    <ul className="mt-3 flex flex-col gap-2 text-sm">
+                    <ul className="mt-3 flex flex-col gap-2">
                         {draft.characters.map((c) => (
-                            <li
-                                key={c.id}
-                                className="flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800"
-                            >
-                                <span>
-                                    {c.first_name} {c.family_name} {c.is_main ? t.main : ''} · {t.level} {c.class_level}{' '}
-                                    · {formatPoints(c.setup_cost, 1, locale)} {t.pts}
-                                </span>
+                            <li key={c.id} className="flex flex-col gap-1">
+                                <SetupCharacter
+                                    setupID={draft.id}
+                                    character={c}
+                                    catalog={catalog}
+                                    editable={!draft.submitted}
+                                    locale={locale}
+                                />
                                 {!draft.submitted && (
                                     <Link
                                         href={`/setup/${draft.id}/entities/character/${c.id}`}
                                         method="delete"
                                         as="button"
-                                        className="text-xs text-red-600"
+                                        preserveScroll
+                                        className="self-end text-xs text-red-600"
                                     >
                                         {t.remove}
                                     </Link>
@@ -265,6 +255,7 @@ export default function Show({ draft, checks, has_errors }: Props) {
                         <Form
                             action={`/setup/${draft.id}/entities`}
                             method="post"
+                            resetOnSuccess
                             className="mt-3 flex flex-wrap gap-2"
                         >
                             {({ processing }) => (
@@ -280,13 +271,6 @@ export default function Show({ draft, checks, has_errors }: Props) {
                                         name="family_name"
                                         placeholder={t.familyName}
                                         className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700"
-                                    />
-                                    <input
-                                        name="class_level"
-                                        type="number"
-                                        defaultValue="1"
-                                        min={1}
-                                        className="w-20 rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700"
                                     />
                                     <button
                                         type="submit"

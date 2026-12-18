@@ -3,6 +3,7 @@ package setup
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -22,41 +23,186 @@ type CheckMessage struct {
 	Message  string   `json:"message"`
 }
 
-// GamePricing holds the per-game setup point parameters from tkey_stp_conf_game.
-type GamePricing struct {
-	MaxSetupPoints             float64
-	MoneyCost                  float64
-	AdditionalRuralPopCost     float64
-	EstateIncludedPopulation   int
-	EstateIncludedBuildingCost float64
-	AdditionalUrbanPopCost     float64
-	HabitationIncludedPop      int
-	HabitationIncludedBldgCost float64
-	HabitationFreeTownCost     float64
-	HabitationGivesUpCharter   float64
-	HabitationWallCost         float64
-	HabitationHarborCost       float64
+// Constants of the PHP Setup System (myrDefinitions.php and the class files).
+const (
+	LiteracySkillID          = 21
+	MaxDivineGrace           = 4
+	MaxSkillLevel            = 10
+	MaxAttribute             = 10
+	CharacterMinSizeFactor   = 0.75
+	CharacterMaxSizeFactor   = 1.25
+	SkillRelationUnrelated   = 0
+	SkillRelationRelated     = 1
+	SkillRelationBasic       = 2
+	standardLoyalty          = 3
+	groupBasicCost           = 15
+	estateBasicCost          = 50
+	habitationBasicCost      = 80
+	attributeLoyalty         = "loyalty"
+	attributeLife            = "life"
+	attributeSize            = "size"
+	attributeSupernaturalism = "supernaturalism"
+)
+
+// AttributeMorality is chosen freely, at no cost; RaceStandards also holds
+// each race's morality.
+const AttributeMorality = "morality"
+
+// AttributeNames lists the attributes a character buys, in the order of
+// class.myrCharacter.php updateAttributesSetupCost().
+var AttributeNames = []string{
+	"charisma", "intelligence", "willpower", "supernaturalism", "consistency", "loyalty", "agility",
+	"beauty", "constitution", "life", "quickness", "strength", "perception", "size",
 }
 
-// DefaultPricing returns standard Mysticora game-10 setup pricing parameters.
-func DefaultPricing(maxSetupPoints float64) GamePricing {
-	if maxSetupPoints <= 0 {
-		maxSetupPoints = 100
-	}
+// GamePricing holds a game's setup prices (tkey_stp_conf_game).
+type GamePricing struct {
+	ClassLevelBasicCost             float64
+	ClassLevelCostExponent          float64
+	BasicSkillBasicCost             float64
+	BasicSkillCostExponent          float64
+	RelatedSkillBasicCost           float64
+	RelatedSkillCostExponent        float64
+	UnrelatedSkillBasicCost         float64
+	UnrelatedSkillCostExponent      float64
+	AttributeBonusThreshold         float64
+	AttributeAboveBasicCost         float64
+	AttributeAboveCostExponent      float64
+	AttributeBelowBasicCost         float64
+	AttributeBelowCostExponent      float64
+	AttributeMinimum                float64
+	MoralityMinimum                 float64
+	MoralityMaximum                 float64
+	DivineGraceNonFanaticBaseCost   float64
+	DivineGraceFanaticBaseCost      float64
+	FreeDivineGraceNonFanaticPriest float64
+	FreeDivineGraceFanaticPriest    float64
+	MonthlyWageCostPerMoney         float64
+	MainCharacterPurchaseMinimum    float64
+	NonMainCharacterPurchaseMinimum float64
+	CharacterNegativePointsLimit    float64
+	LoyaltyBonusFactor              float64
+	LanguageCostBasic               float64
+	LanguageCostFluent              float64
+	MoneyCost                       float64
+	AdditionalRuralPopCost          float64
+	EstateIncludedPopulation        int
+	EstateIncludedBuildingCost      float64
+	AdditionalUrbanPopCost          float64
+	HabitationIncludedPop           int
+	HabitationIncludedBldgCost      float64
+	HabitationFreeTownCost          float64
+	HabitationGivesUpCharter        float64
+	HabitationWallCost              float64
+	HabitationHarborCost            float64
+}
+
+// DefaultPricing returns game 10's setup prices, which the restarted game
+// keeps (#94; hextra/content/handbook/reference/setup-points.md).
+func DefaultPricing() GamePricing {
 	return GamePricing{
-		MaxSetupPoints:             maxSetupPoints,
-		MoneyCost:                  0.01,
-		AdditionalRuralPopCost:     0.05,
-		EstateIncludedPopulation:   100,
-		EstateIncludedBuildingCost: 10,
-		AdditionalUrbanPopCost:     0.05,
-		HabitationIncludedPop:      200,
-		HabitationIncludedBldgCost: 15,
-		HabitationFreeTownCost:     20,
-		HabitationGivesUpCharter:   -10,
-		HabitationWallCost:         25,
-		HabitationHarborCost:       15,
+		ClassLevelBasicCost:             4,
+		ClassLevelCostExponent:          2,
+		BasicSkillBasicCost:             3,
+		BasicSkillCostExponent:          2,
+		RelatedSkillBasicCost:           6,
+		RelatedSkillCostExponent:        2,
+		UnrelatedSkillBasicCost:         12,
+		UnrelatedSkillCostExponent:      2,
+		AttributeBonusThreshold:         1,
+		AttributeAboveBasicCost:         5,
+		AttributeAboveCostExponent:      2,
+		AttributeBelowBasicCost:         5,
+		AttributeBelowCostExponent:      1,
+		AttributeMinimum:                0.5,
+		MoralityMinimum:                 1,
+		MoralityMaximum:                 9,
+		DivineGraceNonFanaticBaseCost:   10,
+		DivineGraceFanaticBaseCost:      5,
+		FreeDivineGraceNonFanaticPriest: 0.5,
+		FreeDivineGraceFanaticPriest:    1,
+		MonthlyWageCostPerMoney:         -0.1,
+		MainCharacterPurchaseMinimum:    0,
+		NonMainCharacterPurchaseMinimum: 5,
+		CharacterNegativePointsLimit:    20,
+		LoyaltyBonusFactor:              0.5,
+		LanguageCostBasic:               3,
+		LanguageCostFluent:              6,
+		MoneyCost:                       0.005,
+		AdditionalRuralPopCost:          0.02,
+		EstateIncludedPopulation:        500,
+		EstateIncludedBuildingCost:      10,
+		AdditionalUrbanPopCost:          0.04,
+		HabitationIncludedPop:           500,
+		HabitationIncludedBldgCost:      20,
+		HabitationFreeTownCost:          5,
+		HabitationGivesUpCharter:        -10,
+		HabitationWallCost:              10,
+		HabitationHarborCost:            10,
 	}
+}
+
+// MaxSetupPoints mirrors class.myrGame.php getMaxSetupPoints(): a game's
+// budget grows by its progression for each day between the scenario start
+// and the next date new positions enter, so late joiners catch up.
+func MaxSetupPoints(setupPoints float64, scenarioDateStart, nextEntryDate int64, progression float64) float64 {
+	return setupPoints + float64(nextEntryDate-scenarioDateStart)*progression
+}
+
+// Choice is one option a game offers in the Setup System, with its setup
+// cost, or its price in shillings for items.
+type Choice struct {
+	ID             int     `json:"id"`
+	Name           string  `json:"name"`
+	NameGerman     string  `json:"name_german"`
+	Cost           float64 `json:"cost"`
+	LanguageID     int     `json:"language_id,omitempty"`
+	OppositeID     int     `json:"opposite_id,omitempty"`
+	SkillID        int     `json:"skill_id,omitempty"`
+	LiteracyNeeded bool    `json:"literacy_needed,omitempty"`
+	Divisible      bool    `json:"divisible,omitempty"`
+	Priest         bool    `json:"priest,omitempty"`
+}
+
+// Catalog holds what one game offers in the Setup System and the tables its
+// prices and checks look up (the tfix_stp_conf_*, tkey_stp_conf_* and
+// trel_stp_conf_* tables of myr_setup).
+type Catalog struct {
+	Races              []Choice                   `json:"races"`
+	Sexes              []Choice                   `json:"sexes"`
+	AgePhases          []Choice                   `json:"age_phases"`
+	Peoples            []Choice                   `json:"peoples"`
+	CharacterClasses   []Choice                   `json:"character_classes"`
+	SocialClasses      []Choice                   `json:"social_classes"`
+	Faiths             []Choice                   `json:"faiths"`
+	Skills             []Choice                   `json:"skills"`
+	Traits             []Choice                   `json:"traits"`
+	Languages          []Choice                   `json:"languages"`
+	SpellSymbols       []Choice                   `json:"spell_symbols"`
+	Items              []Choice                   `json:"items"`
+	RaceStandards      map[int]map[string]float64 `json:"race_standards"`
+	RaceSexes          [][2]int                   `json:"race_sexes"`
+	RacePeoples        [][2]int                   `json:"race_peoples"`
+	ClassSocialClasses [][2]int                   `json:"class_social_classes"`
+	SkillRelations     map[int]map[int]int        `json:"skill_relations"`
+}
+
+func findChoice(list []Choice, id int) (Choice, bool) {
+	for _, c := range list {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return Choice{}, false
+}
+
+func hasPair(pairs [][2]int, a, b int) bool {
+	for _, p := range pairs {
+		if p[0] == a && p[1] == b {
+			return true
+		}
+	}
+	return false
 }
 
 // PositionDraft holds a player's in-progress or submitted setup position.
@@ -81,36 +227,81 @@ type PositionDraft struct {
 }
 
 type CharacterDraft struct {
-	ID               int64   `json:"id"`
-	SetupPositionID  int64   `json:"setup_position_id"`
-	IsMain           bool    `json:"is_main"`
-	FirstName        string  `json:"first_name"`
-	FamilyName       string  `json:"family_name"`
-	Appellation      string  `json:"appellation"`
-	UseFirstName     bool    `json:"use_first_name"`
-	UseFamilyName    bool    `json:"use_family_name"`
-	UseAppellation   bool    `json:"use_appellation"`
-	RaceID           int     `json:"race_id"`
-	SexID            int     `json:"sex_id"`
-	AgePhaseID       int     `json:"age_phase_id"`
-	PeopleID         int     `json:"people_id"`
-	CharacterClassID int     `json:"character_class_id"`
-	SocialClassID    int     `json:"social_class_id"`
-	FaithID          int     `json:"faith_id"`
-	RealmID          int     `json:"realm_id"`
-	ClassLevel       int     `json:"class_level"`
-	Strength         float64 `json:"strength"`
-	Dexterity        float64 `json:"dexterity"`
-	Constitution     float64 `json:"constitution"`
-	Intelligence     float64 `json:"intelligence"`
-	Charisma         float64 `json:"charisma"`
-	Willpower        float64 `json:"willpower"`
-	Perception       float64 `json:"perception"`
-	Age              float64 `json:"age"`
-	Money            float64 `json:"money"`
-	MonthlyPay       float64 `json:"monthly_pay"`
-	DivineGrace      float64 `json:"divine_grace"`
-	SetupCost        float64 `json:"setup_cost"`
+	ID               int64                  `json:"id"`
+	SetupPositionID  int64                  `json:"setup_position_id"`
+	IsMain           bool                   `json:"is_main"`
+	FirstName        string                 `json:"first_name"`
+	FamilyName       string                 `json:"family_name"`
+	Appellation      string                 `json:"appellation"`
+	UseFirstName     bool                   `json:"use_first_name"`
+	UseFamilyName    bool                   `json:"use_family_name"`
+	UseAppellation   bool                   `json:"use_appellation"`
+	RaceID           int                    `json:"race_id"`
+	SexID            int                    `json:"sex_id"`
+	AgePhaseID       int                    `json:"age_phase_id"`
+	PeopleID         int                    `json:"people_id"`
+	CharacterClassID int                    `json:"character_class_id"`
+	SocialClassID    int                    `json:"social_class_id"`
+	FaithID          int                    `json:"faith_id"`
+	Fanatic          bool                   `json:"fanatic"`
+	RealmID          int                    `json:"realm_id"`
+	ClassLevel       float64                `json:"class_level"`
+	Morality         float64                `json:"morality"`
+	Attributes       map[string]float64     `json:"attributes"`
+	Age              float64                `json:"age"`
+	MonthlyPay       float64                `json:"monthly_pay"`
+	DivineGrace      float64                `json:"divine_grace"`
+	Skills           []CharacterSkill       `json:"skills"`
+	Traits           []CharacterTrait       `json:"traits"`
+	Languages        []CharacterLanguage    `json:"languages"`
+	SpellSymbols     []CharacterSpellSymbol `json:"spell_symbols"`
+	Items            []CharacterItem        `json:"items"`
+	Costs            CharacterCosts         `json:"costs"`
+	SetupCost        float64                `json:"setup_cost"`
+}
+
+type CharacterSkill struct {
+	ID                  int64   `json:"id"`
+	SkillID             int     `json:"skill_id"`
+	Level               float64 `json:"level"`
+	GrantedByClassLevel bool    `json:"granted_by_class_level"`
+}
+
+type CharacterTrait struct {
+	ID      int64 `json:"id"`
+	TraitID int   `json:"trait_id"`
+}
+
+type CharacterLanguage struct {
+	ID         int64 `json:"id"`
+	LanguageID int   `json:"language_id"`
+	Fluent     bool  `json:"fluent"`
+}
+
+type CharacterSpellSymbol struct {
+	ID            int64 `json:"id"`
+	SpellSymbolID int   `json:"spell_symbol_id"`
+}
+
+type CharacterItem struct {
+	ID     int64   `json:"id"`
+	ItemID int     `json:"item_id"`
+	Amount float64 `json:"amount"`
+}
+
+// CharacterCosts holds the subtotals of tkey_stp_play_character
+// (dn_*_setup_cost). Negative sums the points given back by descriptors,
+// attributes and traits, which the 20-point limit applies to.
+type CharacterCosts struct {
+	Descriptors  float64 `json:"descriptors"`
+	Languages    float64 `json:"languages"`
+	Attributes   float64 `json:"attributes"`
+	Skills       float64 `json:"skills"`
+	SpellSymbols float64 `json:"spell_symbols"`
+	Traits       float64 `json:"traits"`
+	Items        float64 `json:"items"`
+	Total        float64 `json:"total"`
+	Negative     float64 `json:"negative"`
 }
 
 func (c CharacterDraft) DisplayName() string {
@@ -131,11 +322,24 @@ func (c CharacterDraft) DisplayName() string {
 	return fallback
 }
 
+// StandardAttributes returns the attributes a new character of the race
+// starts with; a follower's loyalty includes the free bonus from the
+// controlling character's charisma (saveAttributes).
+func StandardAttributes(cat *Catalog, raceID int, controllerCharisma float64, p GamePricing) map[string]float64 {
+	attrs := make(map[string]float64, len(AttributeNames))
+	for _, name := range AttributeNames {
+		attrs[name] = cat.RaceStandards[raceID][name]
+	}
+	attrs[attributeLoyalty] += controllerCharisma * p.LoyaltyBonusFactor
+	return attrs
+}
+
 type GroupDraft struct {
 	ID              int64              `json:"id"`
 	SetupPositionID int64              `json:"setup_position_id"`
 	Name            string             `json:"name"`
 	NameGerman      string             `json:"name_german"`
+	ItemsCost       float64            `json:"items_cost"`
 	SetupCost       float64            `json:"setup_cost"`
 	SoldierUnits    []SoldierUnitDraft `json:"soldier_units"`
 }
@@ -197,20 +401,22 @@ func GroupCost(g *GroupDraft) float64 {
 		g.SoldierUnits[i].SetupCost = SoldierUnitCost(g.SoldierUnits[i])
 		soldiersCost += g.SoldierUnits[i].SetupCost
 	}
-	return roundCost(15 + soldiersCost)
+	return roundCost(groupBasicCost + soldiersCost + g.ItemsCost)
 }
 
-// EstateCost mirrors class.myrEstate.php::updateSetupCost().
+// EstateCost mirrors class.myrEstate.php::updateSetupCost(); the residence
+// is priced as a building of its own.
 func EstateCost(e EstateDraft, p GamePricing) float64 {
-	cost := 50 - p.EstateIncludedBuildingCost
+	cost := estateBasicCost - p.EstateIncludedBuildingCost
 	extraPop := max(0, e.Inhabitants-p.EstateIncludedPopulation)
 	cost += float64(extraPop) * p.AdditionalRuralPopCost
 	return roundCost(cost)
 }
 
-// HabitationCost mirrors class.myrHabitation.php::updateSetupCost().
+// HabitationCost mirrors class.myrHabitation.php::updateSetupCost(); the
+// residence is priced as a building of its own.
 func HabitationCost(h HabitationDraft, p GamePricing) float64 {
-	cost := 70 - p.HabitationIncludedBldgCost
+	cost := habitationBasicCost - p.HabitationIncludedBldgCost
 	if h.IsFreeTown {
 		cost += p.HabitationFreeTownCost
 	}
@@ -228,41 +434,187 @@ func HabitationCost(h HabitationDraft, p GamePricing) float64 {
 	return roundCost(cost)
 }
 
-// CharacterCost mirrors class.myrCharacter.php::recalculateSetupCost() using
-// class level, attribute offsets from baseline 10, money, and divine grace.
-func CharacterCost(c CharacterDraft, p GamePricing) float64 {
-	base := 10.0
-	if !c.IsMain {
-		base = 5.0
+// SkillCost prices one bought skill level by its relation to the
+// character's class (getBasicSkillCost, getRelatedSkillCost,
+// getUnrelatedSkillCost).
+func SkillCost(level float64, relation int, p GamePricing) float64 {
+	switch relation {
+	case SkillRelationBasic:
+		return p.BasicSkillBasicCost * math.Pow(level, p.BasicSkillCostExponent)
+	case SkillRelationRelated:
+		return p.RelatedSkillBasicCost * math.Pow(level, p.RelatedSkillCostExponent)
+	default:
+		return p.UnrelatedSkillBasicCost * math.Pow(level, p.UnrelatedSkillCostExponent)
 	}
-	level := max(1, c.ClassLevel)
-	levelCost := float64(level-1) * 5.0
+}
 
-	attrs := []float64{c.Strength, c.Dexterity, c.Constitution, c.Intelligence, c.Charisma, c.Willpower, c.Perception}
-	attrCost := 0.0
-	for _, v := range attrs {
-		if v > 10 {
-			attrCost += (v - 10) * 1.5
-		} else if v < 10 {
-			attrCost -= (10 - v) * 0.75
+// SkillRelation returns how a skill relates to a character class
+// (trel_stp_conf_skill_x_character_class); unlisted skills are unrelated.
+func (cat *Catalog) SkillRelation(classID, skillID int) int {
+	return cat.SkillRelations[classID][skillID]
+}
+
+// ItemPrice returns an item's setup price in shillings. Money is priced by
+// its fixed value (shilling 1, gildling 50), not its market price.
+func (cat *Catalog) ItemPrice(itemID int) float64 {
+	item, _ := findChoice(cat.Items, itemID)
+	return item.Cost
+}
+
+// CharacterCost mirrors class.myrCharacter.php::recalculateSetupCost().
+// controllerCharisma is the charisma of the character a follower obeys, 0
+// for the main character.
+func CharacterCost(c CharacterDraft, controllerCharisma float64, cat *Catalog, p GamePricing) CharacterCosts {
+	var costs CharacterCosts
+
+	// updateDescriptorsSetupCost
+	class, _ := findChoice(cat.CharacterClasses, c.CharacterClassID)
+	free := 0.0
+	if class.Priest {
+		free = p.FreeDivineGraceNonFanaticPriest
+		if c.Fanatic {
+			free = p.FreeDivineGraceFanaticPriest
+		}
+	}
+	if grace := c.DivineGrace - free; grace > 0 {
+		base := p.DivineGraceNonFanaticBaseCost
+		if c.Fanatic {
+			base = p.DivineGraceFanaticBaseCost
+		}
+		costs.Descriptors += math.Pow(base, grace-1)
+	}
+	costs.Descriptors += roundCost(p.ClassLevelBasicCost * math.Pow(c.ClassLevel, p.ClassLevelCostExponent))
+	ageCost := 0.0
+	if age, ok := findChoice(cat.AgePhases, c.AgePhaseID); ok {
+		ageCost = age.Cost
+	}
+	payCost := c.MonthlyPay * p.MonthlyWageCostPerMoney
+	socialCost := 0.0
+	if social, ok := findChoice(cat.SocialClasses, c.SocialClassID); ok {
+		socialCost = social.Cost
+	}
+	for _, cost := range []float64{ageCost, payCost, socialCost} {
+		costs.Descriptors += cost
+		if cost < 0 {
+			costs.Negative += cost
 		}
 	}
 
-	moneyCost := math.Max(0, c.Money) * p.MoneyCost
-	graceCost := math.Max(0, c.DivineGrace) * 0.5
-	total := base + levelCost + attrCost + moneyCost + graceCost
-	if total < 0 {
-		total = 0
+	// updateLanguagesSetupCost: the people's language is native and free.
+	people, _ := findChoice(cat.Peoples, c.PeopleID)
+	for _, l := range c.Languages {
+		if l.LanguageID == people.LanguageID {
+			continue
+		}
+		if l.Fluent {
+			costs.Languages += p.LanguageCostFluent
+		} else {
+			costs.Languages += p.LanguageCostBasic
+		}
 	}
-	return roundCost(total)
+
+	// updateAttributesSetupCost
+	if std, ok := cat.RaceStandards[c.RaceID]; ok {
+		for _, name := range AttributeNames {
+			cost := attributeCost(name, c.Attributes[name]-std[name], controllerCharisma, p)
+			costs.Attributes += cost
+			if cost < 0 {
+				costs.Negative += cost
+			}
+		}
+	}
+
+	// updateSkillsSetupCost: literacy at level 1 is free when a skill needs it.
+	needsLiteracy := false
+	freeLiteracyCost := 0.0
+	for _, s := range c.Skills {
+		if skill, _ := findChoice(cat.Skills, s.SkillID); skill.LiteracyNeeded {
+			needsLiteracy = true
+		}
+		if s.GrantedByClassLevel {
+			continue
+		}
+		relation := cat.SkillRelation(c.CharacterClassID, s.SkillID)
+		costs.Skills += SkillCost(s.Level, relation, p)
+		if s.SkillID == LiteracySkillID {
+			freeLiteracyCost = SkillCost(1, relation, p)
+		}
+	}
+	if needsLiteracy {
+		costs.Skills -= freeLiteracyCost
+	}
+
+	// updateSpellSymbolsSetupCost
+	for _, s := range c.SpellSymbols {
+		symbol, _ := findChoice(cat.SpellSymbols, s.SpellSymbolID)
+		costs.SpellSymbols += symbol.Cost
+	}
+
+	// updateTraitsSetupCost
+	for _, t := range c.Traits {
+		trait, _ := findChoice(cat.Traits, t.TraitID)
+		costs.Traits += trait.Cost
+		if trait.Cost < 0 {
+			costs.Negative += trait.Cost
+		}
+	}
+
+	// updateItemsSetupCost
+	for _, it := range c.Items {
+		costs.Items += cat.ItemPrice(it.ItemID) * p.MoneyCost * it.Amount
+	}
+
+	costs.Total = roundCost(costs.Descriptors + costs.Languages + costs.Attributes + costs.Skills +
+		costs.SpellSymbols + costs.Traits + costs.Items)
+	return costs
+}
+
+// attributeCost mirrors class.myrCharacter.php::calcAttributeCost() for an
+// attribute diff points above (or below) the racial standard.
+func attributeCost(name string, diff, controllerCharisma float64, p GamePricing) float64 {
+	if name == attributeLoyalty {
+		diff -= controllerCharisma * p.LoyaltyBonusFactor
+	}
+	if name == attributeLife {
+		diff = math.Abs(diff)
+	}
+	var cost float64
+	if math.Abs(diff) <= p.AttributeBonusThreshold {
+		cost = p.AttributeBelowBasicCost * math.Pow(math.Abs(diff), p.AttributeBelowCostExponent)
+	} else {
+		cost = p.AttributeAboveBasicCost * math.Pow(math.Abs(diff), p.AttributeAboveCostExponent)
+	}
+	if diff < 0 {
+		if name == attributeSize || name == attributeSupernaturalism {
+			return 0
+		}
+		cost = -cost
+	}
+	return cost
+}
+
+func mainCharisma(pos *PositionDraft) float64 {
+	for _, c := range pos.Characters {
+		if c.IsMain {
+			return c.Attributes["charisma"]
+		}
+	}
+	return 0
 }
 
 // RecalculatePositionCost mirrors class.myrPosition.php::recalculateSetupCost().
-func RecalculatePositionCost(pos *PositionDraft, p GamePricing) float64 {
+func RecalculatePositionCost(pos *PositionDraft, cat *Catalog, p GamePricing) float64 {
+	controllerCharisma := mainCharisma(pos)
 	total := 0.0
 	for i := range pos.Characters {
-		pos.Characters[i].SetupCost = CharacterCost(pos.Characters[i], p)
-		total += pos.Characters[i].SetupCost
+		c := &pos.Characters[i]
+		charisma := controllerCharisma
+		if c.IsMain {
+			charisma = 0
+		}
+		c.Costs = CharacterCost(*c, charisma, cat, p)
+		c.SetupCost = c.Costs.Total
+		total += c.SetupCost
 	}
 	for i := range pos.Groups {
 		pos.Groups[i].SetupCost = GroupCost(&pos.Groups[i])
@@ -288,7 +640,8 @@ func RecalculatePositionCost(pos *PositionDraft, p GamePricing) float64 {
 
 // CheckPosition mirrors class.myrPosition.php::check() and the entity check()
 // methods in class.myrCharacter, myrGroup, myrBuilding, myrHabitation, myrEstate.
-func CheckPosition(pos *PositionDraft, p GamePricing) []CheckMessage {
+// It reads the costs RecalculatePositionCost stored on the draft.
+func CheckPosition(pos *PositionDraft, cat *Catalog, p GamePricing) []CheckMessage {
 	var msgs []CheckMessage
 
 	if strings.TrimSpace(pos.Name) == "" && strings.TrimSpace(pos.NameGerman) == "" {
@@ -300,37 +653,7 @@ func CheckPosition(pos *PositionDraft, p GamePricing) []CheckMessage {
 		if c.IsMain {
 			hasMain = true
 		}
-		scope := fmt.Sprintf("character:%d", c.ID)
-		label := c.DisplayName()
-		if label == "" {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Character must have a name."})
-		}
-		if !c.UseFirstName && !c.UseFamilyName && !c.UseAppellation {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Character must enable at least one name option."})
-		}
-		if (c.UseFirstName && strings.TrimSpace(c.FirstName) == "") ||
-			(c.UseFamilyName && strings.TrimSpace(c.FamilyName) == "") ||
-			(c.UseAppellation && strings.TrimSpace(c.Appellation) == "") {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Enabled character name option is blank."})
-		}
-		if c.RaceID <= 0 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Character race is required."})
-		}
-		if c.AgePhaseID <= 0 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Character age phase is required."})
-		}
-		if c.SexID <= 0 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Character sex is required."})
-		}
-		if c.CharacterClassID <= 0 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Character class is required."})
-		}
-		if c.PeopleID <= 0 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Character people is required."})
-		}
-		if c.SocialClassID <= 0 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Character social class is required."})
-		}
+		msgs = append(msgs, checkCharacter(c, cat, p)...)
 	}
 	if !hasMain {
 		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position must have a main character."})
@@ -373,10 +696,7 @@ func CheckPosition(pos *PositionDraft, p GamePricing) []CheckMessage {
 		}
 	}
 
-	maxPts := p.MaxSetupPoints
-	if pos.MaxSetupPoints > 0 {
-		maxPts = pos.MaxSetupPoints
-	}
+	maxPts := pos.MaxSetupPoints
 	if pos.SetupPointsUsed > maxPts {
 		msgs = append(msgs, CheckMessage{
 			Scope:    "position",
@@ -400,6 +720,115 @@ func CheckPosition(pos *PositionDraft, p GamePricing) []CheckMessage {
 
 	if len(msgs) == 0 {
 		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityOK, Message: "Position setup passes all checks."})
+	}
+	return msgs
+}
+
+// checkCharacter mirrors class.myrCharacter.php::check(). The PHP app
+// enforced trait pairs and spell symbol skills when saving them; the port
+// checks them here so the rule holds whichever way the data arrived.
+func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessage {
+	var msgs []CheckMessage
+	scope := fmt.Sprintf("character:%d", c.ID)
+	label := c.DisplayName()
+	report := func(severity Severity, format string, args ...any) {
+		name := label
+		if name == "" {
+			name = "Unnamed character"
+		}
+		msgs = append(msgs, CheckMessage{Scope: scope, Severity: severity, Message: name + ": " + fmt.Sprintf(format, args...)})
+	}
+
+	if label == "" {
+		report(SeverityError, "Character must have a name.")
+	}
+	if !c.UseFirstName && !c.UseFamilyName && !c.UseAppellation {
+		report(SeverityError, "Character must enable at least one name option.")
+	}
+	if (c.UseFirstName && strings.TrimSpace(c.FirstName) == "") ||
+		(c.UseFamilyName && strings.TrimSpace(c.FamilyName) == "") ||
+		(c.UseAppellation && strings.TrimSpace(c.Appellation) == "") {
+		report(SeverityError, "Enabled character name option is blank.")
+	}
+	if c.RaceID <= 0 {
+		report(SeverityError, "Character race is required.")
+	}
+	if c.AgePhaseID <= 0 {
+		report(SeverityError, "Character age phase is required.")
+	}
+	if c.SexID <= 0 {
+		report(SeverityError, "Character sex is required.")
+	} else if c.RaceID > 0 && !hasPair(cat.RaceSexes, c.RaceID, c.SexID) {
+		report(SeverityError, "Character sex does not exist for the race.")
+	}
+	if c.CharacterClassID <= 0 {
+		report(SeverityError, "Character class is required.")
+	}
+	if c.PeopleID <= 0 {
+		report(SeverityError, "Character people is required.")
+	} else if c.RaceID > 0 && !hasPair(cat.RacePeoples, c.RaceID, c.PeopleID) {
+		report(SeverityError, "Character people does not belong to the race.")
+	}
+	if c.SocialClassID <= 0 {
+		report(SeverityError, "Character social class is required.")
+	} else if c.CharacterClassID > 0 && !hasPair(cat.ClassSocialClasses, c.CharacterClassID, c.SocialClassID) {
+		report(SeverityError, "Character social class does not suit the character class.")
+	}
+	if c.FaithID <= 0 {
+		report(SeverityError, "Character faith is required.")
+	}
+
+	if len(c.Skills) == 0 {
+		report(SeverityWarning, "Character has no skills.")
+	}
+	granted := 0
+	grantedSquares := 0.0
+	for _, s := range c.Skills {
+		if s.GrantedByClassLevel {
+			granted++
+			grantedSquares += s.Level * s.Level
+		}
+	}
+	if granted > 2 {
+		report(SeverityError, "At most two skills can be granted by the class level.")
+	} else if grantedSquares > 2*c.ClassLevel*c.ClassLevel {
+		report(SeverityError, "The skills granted by the class level exceed what class level %.1f grants.", c.ClassLevel)
+	}
+
+	for _, t := range c.Traits {
+		trait, _ := findChoice(cat.Traits, t.TraitID)
+		for _, other := range c.Traits {
+			if trait.OppositeID != 0 && other.TraitID == trait.OppositeID && t.TraitID < other.TraitID {
+				opposite, _ := findChoice(cat.Traits, other.TraitID)
+				report(SeverityError, "Character cannot be both %s and %s.", trait.Name, opposite.Name)
+			}
+		}
+	}
+
+	for _, s := range c.SpellSymbols {
+		symbol, _ := findChoice(cat.SpellSymbols, s.SpellSymbolID)
+		if !slices.ContainsFunc(c.Skills, func(s CharacterSkill) bool { return s.SkillID == symbol.SkillID }) {
+			skill, _ := findChoice(cat.Skills, symbol.SkillID)
+			report(SeverityError, "Spell symbol %s needs the skill %s.", symbol.Name, skill.Name)
+		}
+	}
+
+	for _, it := range c.Items {
+		if it.Amount <= 0 {
+			item, _ := findChoice(cat.Items, it.ItemID)
+			report(SeverityError, "Item %s needs an amount above zero.", item.Name)
+		}
+	}
+
+	minimum := p.NonMainCharacterPurchaseMinimum
+	if c.IsMain {
+		minimum = p.MainCharacterPurchaseMinimum
+	}
+	if c.SetupCost < minimum {
+		report(SeverityError, "Character must cost at least %.2f setup points.", minimum)
+	}
+	if c.Costs.Negative < -p.CharacterNegativePointsLimit {
+		report(SeverityError, "Character can give back at most %.2f setup points.", p.CharacterNegativePointsLimit)
 	}
 	return msgs
 }

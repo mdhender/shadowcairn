@@ -20,12 +20,12 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	sqlDB := db.From(r)
-	draft, err := setup.SaveRecalculatedCosts(r, sqlDB, setupID)
+	draft, cat, err := setup.SaveRecalculatedCosts(r, sqlDB, setupID)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	checks := setup.CheckPosition(draft, setup.DefaultPricing(draft.MaxSetupPoints))
+	checks := setup.CheckPosition(draft, cat, setup.DefaultPricing())
 	if setup.HasErrors(checks) {
 		inertia.Flash(r, "toast", locale.Text(r, "Cannot submit: resolve all validation errors first.", "Einreichen nicht möglich: Behebe zuerst alle Fehler."))
 		return web.RedirectRoute("setup.show", "setup", setupID)

@@ -3,6 +3,9 @@ package setup
 import (
 	"context"
 	"fmt"
+	"math"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -37,7 +40,12 @@ func DownloadPosition(ctx context.Context, db DB, setupID int64, now time.Time) 
 	if draft.Downloaded {
 		return DownloadResult{}, fmt.Errorf("setup position #%d has already been downloaded", setupID)
 	}
-	checks := CheckPosition(draft, DefaultPricing(draft.MaxSetupPoints))
+	cat, err := LoadCatalog(ctx, db, draft.GameID)
+	if err != nil {
+		return DownloadResult{}, err
+	}
+	RecalculatePositionCost(draft, cat, DefaultPricing())
+	checks := CheckPosition(draft, cat, DefaultPricing())
 	if HasErrors(checks) {
 		return DownloadResult{}, fmt.Errorf("setup position #%d failed validation checks", setupID)
 	}
@@ -93,19 +101,23 @@ func DownloadPosition(ctx context.Context, db DB, setupID int64, now time.Time) 
 				game_id, id, controlling_character_id, ordering_game_position,
 				first_name, family_name, appellation, name_presented, name_presented_german,
 				race_id, sex_id, people_id, character_class_id, social_class_id,
-				faith_id, class_level, strength, agility, constitution, intelligence, charisma, willpower, perception,
-				age, wealth, monthly_pay, divine_grace,
+				faith_id, fanatic, class_level, morality, `+strings.Join(AttributeNames, ", ")+`,
+				age, monthly_pay, divine_grace,
 				current_health, current_freshness, time_left,
 				body_map_id, body_x_coord_id, body_y_coord_id, habitation_id
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0, 1.0, 1.0, ?, ?, ?, ?)`,
-			gameID, charID, ctrlID, posID,
-			c.FirstName, c.FamilyName, c.Appellation, displayName, displayName,
-			c.RaceID, c.SexID, c.PeopleID, c.CharacterClassID, c.SocialClassID,
-			c.FaithID, float64(c.ClassLevel), c.Strength, c.Dexterity, c.Constitution, c.Intelligence, c.Charisma, c.Willpower, c.Perception,
-			c.Age, c.Money, c.MonthlyPay, c.DivineGrace,
-			startMapID, startX, startY, habVal,
+			) VALUES (`+strings.Repeat("?, ", 34)+`?, 1.0, 1.0, 1.0, ?, ?, ?, ?)`,
+			append(append([]any{gameID, charID, ctrlID, posID,
+				c.FirstName, c.FamilyName, c.Appellation, displayName, displayName,
+				c.RaceID, c.SexID, c.PeopleID, c.CharacterClassID, c.SocialClassID,
+				c.FaithID, c.Fanatic, c.ClassLevel, c.Morality},
+				attributeValues(c)...),
+				c.Age, c.MonthlyPay, c.DivineGrace,
+				startMapID, startX, startY, habVal)...,
 		); err != nil {
 			return res, fmt.Errorf("insert live character %q: %w", displayName, err)
+		}
+		if err := downloadCharacterChoices(ctx, db, gameID, charID, c); err != nil {
+			return res, fmt.Errorf("copy choices of live character %q: %w", displayName, err)
 		}
 		res.CharactersImported++
 	}
@@ -261,4 +273,59 @@ func DownloadSubmittedForGame(ctx context.Context, db DB, gameID int64, now time
 		results = append(results, r)
 	}
 	return results, nil
+}
+
+func attributeValues(c CharacterDraft) []any {
+	vals := make([]any, len(AttributeNames))
+	for i, name := range AttributeNames {
+		vals[i] = c.Attributes[name]
+	}
+	return vals
+}
+
+// downloadCharacterChoices mirrors the skill, language, spell symbol, trait
+// and item copies of morg_download_setups Download_Character.
+func downloadCharacterChoices(ctx context.Context, db DB, gameID, charID int64, c CharacterDraft) error {
+	for _, s := range c.Skills {
+		// Reciprocal_Learning_Curve: experience = level² × gci_EXP_PT_BASE.
+		if _, err := db.ExecContext(ctx,
+			`INSERT INTO character_x_skills (game_id, character_id, skill_id, experience_points, effective_skill_level, momentarily_forgotten)
+			 VALUES (?, ?, ?, ?, ?, 0)`,
+			gameID, charID, s.SkillID, s.Level*s.Level*100, s.Level); err != nil {
+			return err
+		}
+	}
+	literate := slices.ContainsFunc(c.Skills, func(s CharacterSkill) bool { return s.SkillID == LiteracySkillID })
+	for _, l := range c.Languages {
+		if _, err := db.ExecContext(ctx,
+			`INSERT INTO character_x_languages (game_id, character_id, language_id, literate, fluent, momentarily_forgotten)
+			 VALUES (?, ?, ?, ?, ?, 0)`,
+			gameID, charID, l.LanguageID, literate, l.Fluent); err != nil {
+			return err
+		}
+	}
+	for _, s := range c.SpellSymbols {
+		if _, err := db.ExecContext(ctx,
+			`INSERT INTO character_x_spell_symbols (game_id, character_id, spell_symbol_id) VALUES (?, ?, ?)`,
+			gameID, charID, s.SpellSymbolID); err != nil {
+			return err
+		}
+	}
+	for _, t := range c.Traits {
+		if _, err := db.ExecContext(ctx,
+			`INSERT INTO character_x_character_traits (game_id, character_id, character_trait_id) VALUES (?, ?, ?)`,
+			gameID, charID, t.TraitID); err != nil {
+			return err
+		}
+	}
+	for _, it := range c.Items {
+		// Change_Item_Amount keeps whole units and the fraction apart.
+		whole := math.Trunc(it.Amount)
+		if _, err := db.ExecContext(ctx,
+			`INSERT INTO character_x_items (game_id, character_id, item_id, amount, fraction, item_condition) VALUES (?, ?, ?, ?, ?, 1)`,
+			gameID, charID, it.ItemID, int64(whole), it.Amount-whole); err != nil {
+			return err
+		}
+	}
+	return nil
 }

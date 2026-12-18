@@ -4,15 +4,87 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
 	"app/database/factories"
 	"app/models"
 	"app/tests"
 )
+
+// seedSetupCatalog gives a game a small Setup System catalog priced like
+// game 10: humans of one people, a warrior class, and a few skills, traits,
+// languages, one spell symbol and shillings.
+func seedSetupCatalog(t *testing.T, client *laraveltest.Client, gameID int64) {
+	t.Helper()
+	ctx := client.Context()
+	statements := []string{
+		`INSERT INTO races (game_id, id, race_name, size, charisma, intelligence, supernaturalism, willpower, morality, consistency,
+		  agility, beauty, constitution, life, quickness, strength, perception)
+		 VALUES (?, 1, 'human', 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3)`,
+		`INSERT INTO setup_races (game_id, race_id, setup_cost) VALUES (?, 1, 0)`,
+		`INSERT INTO setup_race_x_sexes (game_id, sex_id, race_id, setup_cost) VALUES (?, 1, 1, 0), (?, 2, 1, 0)`,
+		`INSERT INTO peoples (game_id, id, people_name, language_id) VALUES (?, 1, 'Thelarian', 7)`,
+		`INSERT INTO setup_peoples (game_id, people_id, setup_cost) VALUES (?, 1, 0)`,
+		`INSERT INTO setup_race_x_peoples (game_id, people_id, race_id) VALUES (?, 1, 1)`,
+		`INSERT INTO setup_age_phases (game_id, age_phase_id, setup_cost) VALUES (?, 3, 0), (?, 4, -5)`,
+		`INSERT INTO setup_character_classes (game_id, character_class_id, setup_cost) VALUES (?, 6, 0)`,
+		`INSERT INTO setup_social_classes (game_id, social_class_id, setup_cost) VALUES (?, 3, 0)`,
+		`INSERT INTO setup_character_class_x_social_classes (game_id, character_class_id, social_class_id) VALUES (?, 6, 3)`,
+		`INSERT INTO faiths (game_id, id, faith_name) VALUES (?, 1, 'the old gods')`,
+		`INSERT INTO setup_faiths (game_id, faith_id, setup_cost) VALUES (?, 1, 0)`,
+		`INSERT INTO setup_skills (game_id, skill_id) VALUES (?, 21), (?, 30), (?, 31)`,
+		`INSERT INTO skill_x_character_classes (game_id, skill_id, character_class_id, skill_class_relation_id) VALUES (?, 31, 6, 2)`,
+		`INSERT INTO setup_character_traits (game_id, character_trait_id, setup_cost) VALUES (?, 1, 7), (?, 2, -5)`,
+		`INSERT INTO languages (game_id, id, language_name) VALUES (?, 7, 'Thelarian'), (?, 8, 'Hwordal')`,
+		`INSERT INTO setup_languages (game_id, language_id) VALUES (?, 7), (?, 8)`,
+		`INSERT INTO spell_symbols (game_id, id, skill_id, spell_symbol_name) VALUES (?, 9, 30, 'Ignis')`,
+		`INSERT INTO setup_spell_symbols (game_id, spell_symbol_id, setup_cost) VALUES (?, 9, 1.5)`,
+		`INSERT INTO items (game_id, id, item_name, price, money, money_value) VALUES (?, 1, 'shilling', 0.87, 1, 1)`,
+		`INSERT INTO setup_items (game_id, item_id) VALUES (?, 1)`,
+	}
+	shared := []string{
+		`INSERT OR IGNORE INTO sexes (id, sex) VALUES (1, 'male'), (2, 'female')`,
+		`INSERT OR IGNORE INTO age_phases (id, age_phase_name) VALUES (3, 'middle-aged'), (4, 'old')`,
+		`INSERT OR IGNORE INTO character_classes (id, character_class_name) VALUES (6, 'warrior')`,
+		`INSERT OR IGNORE INTO social_classes (id, social_class_general_name) VALUES (3, 'middle class')`,
+		`INSERT OR IGNORE INTO skills (id, skill_name, literacy_needed) VALUES (21, 'literacy', 0), (30, 'alchemy', 1), (31, 'swordsmanship', 0)`,
+		`INSERT OR IGNORE INTO character_traits (id, opposite_trait_id, character_trait_name) VALUES (1, 2, 'ambitious'), (2, 1, 'lazy')`,
+	}
+	for _, s := range shared {
+		if _, err := db.From(ctx).ExecContext(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, s := range statements {
+		args := make([]any, strings.Count(s, "?"))
+		for i := range args {
+			args[i] = gameID
+		}
+		if _, err := db.From(ctx).ExecContext(ctx, s, args...); err != nil {
+			t.Fatalf("%v\n%s", err, s)
+		}
+	}
+}
+
+// characterForm is the descriptors and attributes form of a human warrior.
+func characterForm(first, family string, charisma string) url.Values {
+	v := url.Values{
+		"first_name": {first}, "family_name": {family}, "use_first_name": {"1"}, "use_family_name": {"1"},
+		"race_id": {"1"}, "sex_id": {"1"}, "age_phase_id": {"3"}, "people_id": {"1"}, "character_class_id": {"6"},
+		"social_class_id": {"3"}, "faith_id": {"1"}, "class_level": {"2"}, "morality": {"5"},
+	}
+	for _, name := range []string{"size", "intelligence", "supernaturalism", "willpower", "consistency", "loyalty", "agility",
+		"beauty", "constitution", "life", "quickness", "strength", "perception"} {
+		v.Set(name, "3")
+	}
+	v.Set("charisma", charisma)
+	return v
+}
 
 func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {
 	client := tests.New(t)
@@ -34,6 +106,7 @@ func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {
 	if err := model.Create(ctx, &game); err != nil {
 		t.Fatal(err)
 	}
+	seedSetupCatalog(t, client, 801)
 
 	client.ActingAs(&user).
 		Get("/setup").
@@ -52,65 +125,72 @@ func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {
 	if err := db.From(ctx).QueryRowContext(ctx, `SELECT id FROM setup_positions WHERE account_id = ? ORDER BY id DESC LIMIT 1`, acct.ID).Scan(&setupID); err != nil {
 		t.Fatal(err)
 	}
+	show := fmt.Sprintf("/setup/%d", setupID)
 
 	// Cross-player access is forbidden.
 	client.ActingAs(&other).
-		Get(fmt.Sprintf("/setup/%d", setupID)).
+		Get(show).
 		AssertStatus(http.StatusForbidden)
 
 	// Cannot submit before adding a main character.
 	client.ActingAs(&user).
-		Post(fmt.Sprintf("/setup/%d/submission", setupID), url.Values{}).
-		AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+		Post(show+"/submission", url.Values{}).
+		AssertRedirect(show)
 	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": false})
 
-	// Add main character, group, soldier unit, and building.
+	// A new character starts with the race's standard attributes.
 	client.ActingAs(&user).
-		Post(fmt.Sprintf("/setup/%d/entities", setupID), url.Values{
-			"kind":        {"character"},
-			"is_main":     {"1"},
-			"first_name":  {"Aldric"},
-			"family_name": {"Vane"},
-			"class_level": {"2"},
-		}).
-		AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
-
-	client.ActingAs(&user).
-		Post(fmt.Sprintf("/setup/%d/entities", setupID), url.Values{
-			"kind": {"group"},
-			"name": {"Silver Guard"},
-		}).
-		AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
-
-	var groupID int64
-	if err := db.From(ctx).QueryRowContext(ctx, `SELECT id FROM setup_groups WHERE setup_position_id = ? LIMIT 1`, setupID).Scan(&groupID); err != nil {
+		Post(show+"/entities", url.Values{"kind": {"character"}, "is_main": {"1"}, "first_name": {"Aldric"}}).
+		AssertRedirect(show)
+	var charID int64
+	if err := db.From(ctx).QueryRowContext(ctx, `SELECT id FROM setup_characters WHERE setup_position_id = ?`, setupID).Scan(&charID); err != nil {
 		t.Fatal(err)
 	}
+	client.AssertDatabaseHas("setup_characters", db.Values{"id": charID, "race_id": int64(1), "charisma": 3.0, "morality": 3.0})
+
+	character := fmt.Sprintf("%s/characters/%d", show, charID)
+	invalid := characterForm("Aldric", "Vane", "4")
+	invalid.Set("class_level", "0.5")
+	client.ActingAs(&user).Patch(character, invalid).AssertInvalid("class_level")
+
+	client.ActingAs(&user).Patch(character, characterForm("Aldric", "Vane", "4")).AssertRedirect(show)
+
+	choices := character + "/choices"
+	post := func(values url.Values) {
+		t.Helper()
+		client.ActingAs(&user).Post(choices, values).AssertRedirect(show)
+	}
+	// Alchemy needs literacy, which comes along at level 1.
+	post(url.Values{"kind": {"skill"}, "choice_id": {"30"}, "level": {"2"}})
+	client.AssertDatabaseHas("setup_character_x_skills", db.Values{"setup_character_id": charID, "skill_id": int64(21), "level": 1.0})
+	// Lazy replaces its opposite, ambitious.
+	post(url.Values{"kind": {"trait"}, "choice_id": {"1"}})
+	post(url.Values{"kind": {"trait"}, "choice_id": {"2"}})
+	client.AssertDatabaseMissing("setup_character_x_traits", db.Values{"setup_character_id": charID, "character_trait_id": int64(1)})
+	// The people's own language is native and never stored.
+	post(url.Values{"kind": {"language"}, "choice_id": {"7"}})
+	post(url.Values{"kind": {"language"}, "choice_id": {"8"}, "fluent": {"1"}})
+	client.AssertDatabaseMissing("setup_character_x_languages", db.Values{"setup_character_id": charID, "language_id": int64(7)})
+	post(url.Values{"kind": {"spell_symbol"}, "choice_id": {"9"}})
+	// Shillings cannot be divided.
+	post(url.Values{"kind": {"item"}, "choice_id": {"1"}, "amount": {"400.4"}})
+	client.AssertDatabaseHas("setup_character_x_items", db.Values{"setup_character_id": charID, "item_id": int64(1), "amount": 400.0})
+
+	// Class level 2: 16; charisma +1: 5; fluent Hwordal: 6; unrelated alchemy
+	// 2: 48 with literacy 1 free; Ignis: 1.5; lazy: -5; 400 shillings: 2.
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "setup_points_used": 73.5})
+
+	// Literacy stays while alchemy needs it.
+	var literacyID int64
+	if err := db.From(ctx).QueryRowContext(ctx,
+		`SELECT id FROM setup_character_x_skills WHERE setup_character_id = ? AND skill_id = 21`, charID).Scan(&literacyID); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&user).Delete(fmt.Sprintf("%s/skill/%d", choices, literacyID)).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_character_x_skills", db.Values{"id": literacyID})
 
 	client.ActingAs(&user).
-		Post(fmt.Sprintf("/setup/%d/entities", setupID), url.Values{
-			"kind":           {"soldier_unit"},
-			"setup_group_id": {fmt.Sprintf("%d", groupID)},
-			"amount":         {"10"},
-		}).
-		AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
-
-	client.ActingAs(&user).
-		Post(fmt.Sprintf("/setup/%d/entities", setupID), url.Values{
-			"kind":             {"building"},
-			"name":             {"Silver Hall"},
-			"building_type_id": {"2"},
-			"setup_cost":       {"15"},
-		}).
-		AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
-
-	// Now submit should succeed!
-	client.ActingAs(&user).
-		Post(fmt.Sprintf("/setup/%d/submission", setupID), url.Values{}).
-		AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
-
-	client.AssertDatabaseHas("setup_positions", db.Values{
-		"id":        setupID,
-		"submitted": true,
-	})
+		Post(show+"/submission", url.Values{}).
+		AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": true})
 }

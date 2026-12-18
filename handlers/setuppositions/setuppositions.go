@@ -132,9 +132,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	maxPts := 100.0
-	if g, err := model.Find[models.Game](r, form.GameID); err == nil && g.SetupPoints > 0 {
-		maxPts = g.SetupPoints
+	maxPts, err := setup.GameMaxSetupPoints(r, db.From(r), form.GameID)
+	if err != nil {
+		return web.Abort(422)
 	}
 
 	nowStr := date.Now(r).UTC().Format("2006-01-02 15:04:05")
@@ -173,11 +173,17 @@ func Show(r *web.Request) *web.Response {
 		return web.Abort(403)
 	}
 
-	pricing := setup.DefaultPricing(draft.MaxSetupPoints)
-	checks := setup.CheckPosition(draft, pricing)
+	cat, err := setup.LoadCatalog(r, db.From(r), draft.GameID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	pricing := setup.DefaultPricing()
+	setup.RecalculatePositionCost(draft, cat, pricing)
+	checks := setup.CheckPosition(draft, cat, pricing)
 
 	return inertia.Render("Setup/Show", inertia.Props{
 		"draft":      draft,
+		"catalog":    cat,
 		"checks":     checks,
 		"has_errors": setup.HasErrors(checks),
 		"is_admin":   acct.IsAdmin,
@@ -245,6 +251,11 @@ func Destroy(r *web.Request) *web.Response {
 	sqlDB := db.From(r)
 	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE setup_group_id IN (SELECT id FROM setup_groups WHERE setup_position_id = ?)`, setupID)
 	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_groups WHERE setup_position_id = ?`, setupID)
+	for _, table := range []string{"setup_character_x_skills", "setup_character_x_traits", "setup_character_x_languages", "setup_character_x_spell_symbols", "setup_character_x_items"} {
+		if _, err := sqlDB.ExecContext(r, `DELETE FROM `+table+` WHERE setup_character_id IN (SELECT id FROM setup_characters WHERE setup_position_id = ?)`, setupID); err != nil {
+			return web.Fail(err)
+		}
+	}
 	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_characters WHERE setup_position_id = ?`, setupID)
 	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_habitations WHERE setup_position_id = ?`, setupID)
 	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_estates WHERE setup_position_id = ?`, setupID)
