@@ -151,7 +151,11 @@ A character can have at most one trait of each pair.
 
 ### Languages
 
-A character's native language, the language of their people, is free.
+Your character starts fluent in the language of their people for free.
+If you change peoples, a language you already bought becomes free if it is the new native language.
+Characters with literacy can read and write all their languages.
+
+<!-- source: class.myrCharacter.php::savePeople and morg_download_setups.bas::Download_Character -->
 
 | Each other language | Cost |
 |---|---:|
@@ -175,6 +179,11 @@ A character with a faith other than atheism can buy divine grace.
 A priest gets half a point of divine grace free, or a whole point if a fanatic.
 
 ### Other choices
+
+You choose young, middle or old age.
+When the game master imports your position, the game picks a random age within that phase for your character's race.
+
+<!-- source: mstd_character.bas::Age_Phase_Boundaries and morg_download_setups.bas::Download_Character -->
 
 | Choice | Cost |
 |---|---:|

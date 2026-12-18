@@ -248,7 +248,6 @@ type CharacterDraft struct {
 	ClassLevel       float64                `json:"class_level"`
 	Morality         float64                `json:"morality"`
 	Attributes       map[string]float64     `json:"attributes"`
-	Age              float64                `json:"age"`
 	MonthlyPay       float64                `json:"monthly_pay"`
 	DivineGrace      float64                `json:"divine_grace"`
 	Skills           []CharacterSkill       `json:"skills"`
@@ -459,6 +458,11 @@ func (c *CharacterDraft) CanGrantSkill(cat *Catalog, skillID int) bool {
 	return c.ClassLevel >= 1 && cat.SkillRelation(c.CharacterClassID, skillID) == SkillRelationBasic
 }
 
+func (cat *Catalog) NativeLanguage(peopleID int) int {
+	people, _ := findChoice(cat.Peoples, peopleID)
+	return people.LanguageID
+}
+
 // ItemPrice returns an item's setup price in shillings. Money is priced by
 // its fixed value (shilling 1, gildling 50), not its market price.
 func (cat *Catalog) ItemPrice(itemID int) float64 {
@@ -506,9 +510,9 @@ func CharacterCost(c CharacterDraft, controllerCharisma float64, cat *Catalog, p
 	}
 
 	// updateLanguagesSetupCost: the people's language is native and free.
-	people, _ := findChoice(cat.Peoples, c.PeopleID)
+	native := cat.NativeLanguage(c.PeopleID)
 	for _, l := range c.Languages {
-		if l.LanguageID == people.LanguageID {
+		if l.LanguageID == native {
 			continue
 		}
 		if l.Fluent {
@@ -758,7 +762,7 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 	if c.RaceID <= 0 {
 		report(SeverityError, "Character race is required.")
 	}
-	if c.AgePhaseID <= 0 {
+	if _, ok := findChoice(cat.AgePhases, c.AgePhaseID); !ok {
 		report(SeverityError, "Character age phase is required.")
 	}
 	if c.SexID <= 0 {

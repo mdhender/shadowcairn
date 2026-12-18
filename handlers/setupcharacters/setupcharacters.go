@@ -167,6 +167,13 @@ func Update(r *web.Request) *web.Response {
 			}
 		}
 
+		// savePeople: a language that becomes native is no longer a purchase.
+		if form.PeopleID != c.PeopleID {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM setup_character_x_languages WHERE setup_character_id = ? AND language_id = ?`, characterID, cat.NativeLanguage(form.PeopleID)); err != nil {
+				return err
+			}
+		}
+
 		// saveAttributes: followers' free loyalty follows the main character's charisma.
 		if c.IsMain && attrs["charisma"] != c.Attributes["charisma"] {
 			diff := (attrs["charisma"] - c.Attributes["charisma"]) * p.LoyaltyBonusFactor

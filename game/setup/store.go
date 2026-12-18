@@ -50,7 +50,7 @@ func GameMaxSetupPoints(ctx context.Context, db DB, gameID int64) (float64, erro
 var characterColumns = `id, setup_position_id, is_main, first_name, family_name, appellation,
 	use_first_name, use_family_name, use_appellation,
 	race_id, sex_id, age_phase_id, people_id, character_class_id, social_class_id,
-	faith_id, fanatic, realm_id, class_level, morality, age, monthly_pay, divine_grace, setup_cost, ` +
+	faith_id, fanatic, realm_id, class_level, morality, monthly_pay, divine_grace, setup_cost, ` +
 	strings.Join(AttributeNames, ", ")
 
 // LoadDraft loads a complete PositionDraft and all of its child entities from
@@ -91,7 +91,7 @@ func LoadDraft(ctx context.Context, db DB, setupID int64) (*PositionDraft, error
 			dest := []any{&c.ID, &c.SetupPositionID, &c.IsMain, &c.FirstName, &c.FamilyName, &c.Appellation,
 				&c.UseFirstName, &c.UseFamilyName, &c.UseAppellation,
 				&c.RaceID, &c.SexID, &c.AgePhaseID, &c.PeopleID, &c.CharacterClassID, &c.SocialClassID,
-				&c.FaithID, &c.Fanatic, &c.RealmID, &c.ClassLevel, &c.Morality, &c.Age, &c.MonthlyPay, &c.DivineGrace, &c.SetupCost}
+				&c.FaithID, &c.Fanatic, &c.RealmID, &c.ClassLevel, &c.Morality, &c.MonthlyPay, &c.DivineGrace, &c.SetupCost}
 			for i := range attrs {
 				dest = append(dest, &attrs[i])
 			}

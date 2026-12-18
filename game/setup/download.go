@@ -6,11 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"time"
 
 	"go.laravel.com/db"
+
+	"app/game/random"
 )
 
 var ErrPositionLimit = errors.New("player already has a position in this game")
@@ -123,27 +126,31 @@ func DownloadPosition(ctx context.Context, conn *db.DB, setupID int64, now time.
 		if startHabID > 0 {
 			habVal = startHabID
 		}
+		age, err := startingAge(ctx, db, gameID, c)
+		if err != nil {
+			return res, fmt.Errorf("generate age for %q: %w", displayName, err)
+		}
 		if _, err := db.ExecContext(ctx,
 			`INSERT INTO characters (
 				game_id, id, controlling_character_id, ordering_game_position,
 				first_name, family_name, appellation, name_presented, name_presented_german,
 				race_id, sex_id, people_id, character_class_id, social_class_id,
 				faith_id, fanatic, class_level, morality, `+strings.Join(AttributeNames, ", ")+`,
-				age, monthly_pay, divine_grace,
+				age, body_age, monthly_pay, divine_grace,
 				current_health, current_freshness, time_left,
 				body_map_id, body_x_coord_id, body_y_coord_id, habitation_id
-			) VALUES (`+strings.Repeat("?, ", 34)+`?, 1.0, 1.0, 1.0, ?, ?, ?, ?)`,
+			) VALUES (`+strings.Repeat("?, ", 35)+`?, 1.0, 1.0, 1.0, ?, ?, ?, ?)`,
 			append(append([]any{gameID, charID, ctrlID, posID,
 				c.FirstName, c.FamilyName, c.Appellation, displayName, displayName,
 				c.RaceID, c.SexID, c.PeopleID, c.CharacterClassID, c.SocialClassID,
 				c.FaithID, c.Fanatic, c.ClassLevel, c.Morality},
 				attributeValues(c)...),
-				c.Age, c.MonthlyPay, c.DivineGrace,
+				age, age, c.MonthlyPay, c.DivineGrace,
 				startMapID, startX, startY, habVal)...,
 		); err != nil {
 			return res, fmt.Errorf("insert live character %q: %w", displayName, err)
 		}
-		if err := downloadCharacterChoices(ctx, db, gameID, charID, c); err != nil {
+		if err := downloadCharacterChoices(ctx, db, gameID, charID, c, cat.NativeLanguage(c.PeopleID)); err != nil {
 			return res, fmt.Errorf("copy choices of live character %q: %w", displayName, err)
 		}
 		res.CharactersImported++
@@ -315,9 +322,34 @@ func attributeValues(c CharacterDraft) []any {
 	return vals
 }
 
+// mstd_character.Age_Phase_Boundaries splits adult life 1:2:4.
+// morg_download_setups.Download_Character draws once for both age and body age.
+func startingAge(ctx context.Context, db DB, gameID int64, c CharacterDraft) (float64, error) {
+	var maturity, lifespan float64
+	if err := db.QueryRowContext(ctx, `SELECT maturity_age, life_span FROM races WHERE game_id = ? AND id = ?`, gameID, c.RaceID).Scan(&maturity, &lifespan); err != nil {
+		return 0, err
+	}
+	if lifespan <= maturity {
+		return 0, fmt.Errorf("invalid lifespan for race %d", c.RaceID)
+	}
+	part := (lifespan - maturity) / 7
+	var low, high float64
+	switch c.AgePhaseID {
+	case 2: // young
+		low, high = maturity, maturity+part
+	case 3: // middle
+		low, high = maturity+part, maturity+3*part
+	case 4: // old
+		low, high = maturity+3*part, lifespan
+	default:
+		return 0, fmt.Errorf("invalid setup age phase %d", c.AgePhaseID)
+	}
+	return random.Round(low+rand.Float64()*(high-low), 3), nil
+}
+
 // downloadCharacterChoices mirrors the skill, language, spell symbol, trait
 // and item copies of morg_download_setups Download_Character.
-func downloadCharacterChoices(ctx context.Context, db DB, gameID, charID int64, c CharacterDraft) error {
+func downloadCharacterChoices(ctx context.Context, db DB, gameID, charID int64, c CharacterDraft, native int) error {
 	for _, s := range c.Skills {
 		// Reciprocal_Learning_Curve: experience = level² × gci_EXP_PT_BASE.
 		if _, err := db.ExecContext(ctx,
@@ -328,11 +360,16 @@ func downloadCharacterChoices(ctx context.Context, db DB, gameID, charID int64, 
 		}
 	}
 	literate := slices.ContainsFunc(c.Skills, func(s CharacterSkill) bool { return s.SkillID == LiteracySkillID })
+	// Setup derives the native language from the people. An earlier purchase
+	// may now be native (class.myrCharacter.php::savePeople).
+	if native != 0 && !slices.ContainsFunc(c.Languages, func(l CharacterLanguage) bool { return l.LanguageID == native }) {
+		c.Languages = append(c.Languages, CharacterLanguage{LanguageID: native})
+	}
 	for _, l := range c.Languages {
 		if _, err := db.ExecContext(ctx,
 			`INSERT INTO character_x_languages (game_id, character_id, language_id, literate, fluent, momentarily_forgotten)
 			 VALUES (?, ?, ?, ?, ?, 0)`,
-			gameID, charID, l.LanguageID, literate, l.Fluent); err != nil {
+			gameID, charID, l.LanguageID, literate, l.Fluent || l.LanguageID == native); err != nil {
 			return err
 		}
 	}

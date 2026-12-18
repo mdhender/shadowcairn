@@ -120,8 +120,7 @@ func Store(r *web.Request) *web.Response {
 		if !ok {
 			return web.Abort(422)
 		}
-		people, _ := find(ch.cat.Peoples, c.PeopleID)
-		if language.ID == people.LanguageID ||
+		if language.ID == ch.cat.NativeLanguage(c.PeopleID) ||
 			slices.ContainsFunc(c.Languages, func(l setup.CharacterLanguage) bool { return l.LanguageID == language.ID }) {
 			break
 		}

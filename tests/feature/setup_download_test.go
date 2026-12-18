@@ -60,6 +60,7 @@ func TestSetupImportFailureLeavesSubmissionRetryable(t *testing.T) {
 			client.AssertDatabaseCount("characters", 1)
 			client.AssertDatabaseHas("positions", db.Values{"main_character_id": results[0].MainCharacterID})
 			client.AssertDatabaseHas("character_x_skills", db.Values{"character_id": results[0].MainCharacterID, "skill_id": 31})
+			client.AssertDatabaseHas("character_x_languages", db.Values{"character_id": results[0].MainCharacterID, "language_id": 7, "fluent": true, "literate": false})
 			client.AssertDatabaseHas("characters", db.Values{"id": results[0].MainCharacterID, "body_map_id": 1, "body_x_coord_id": 1, "body_y_coord_id": 1})
 			client.AssertDatabaseHas("setup_positions", db.Values{"downloaded": true, "imported_position_id": results[0].PositionID})
 		})
@@ -100,6 +101,19 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	}
 
 	seedSetupCatalog(t, client, 30)
+	for _, query := range []string{
+		`INSERT INTO races (game_id, id, race_name, maturity_age, life_span, size, charisma, intelligence, supernaturalism, willpower, morality, consistency, agility, beauty, constitution, life, quickness, strength, perception)
+		 VALUES (30, 2, 'dwarf', 60, 500, 2, 2.5, 3, 2, 4, 3, 3.5, 3, 2, 4.5, 3, 2, 4, 4)`,
+		`INSERT INTO setup_races (game_id, race_id, setup_cost) VALUES (30, 2, 0)`,
+		`INSERT INTO setup_race_x_sexes (game_id, sex_id, race_id, setup_cost) VALUES (30, 1, 2, 0)`,
+		`INSERT INTO peoples (game_id, id, people_name, language_id) VALUES (30, 2, 'Hwordal', 8)`,
+		`INSERT INTO setup_peoples (game_id, people_id, setup_cost) VALUES (30, 2, 0)`,
+		`INSERT INTO setup_race_x_peoples (game_id, people_id, race_id) VALUES (30, 2, 2)`,
+	} {
+		if _, err := sqlDB.ExecContext(ctx, query); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	player := client.Create(factories.User)
 	playerAcct := models.Account{UserID: &player.ID, LoginName: "founder"}
@@ -142,7 +156,17 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client.ActingAs(&player).Patch(bram, characterForm("Bram", "Ironclad", "3")).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
 	lyra := characterForm("Lyra", "Swift", "3")
 	lyra.Set("loyalty", "4.5") // the free bonus of half Bram's charisma
-	client.ActingAs(&player).Patch(fmt.Sprintf("/setup/%d/characters/%d", setupID, charIDs["Lyra"]), lyra).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	lyraPath := fmt.Sprintf("/setup/%d/characters/%d", setupID, charIDs["Lyra"])
+	client.ActingAs(&player).Patch(lyraPath, lyra).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	// class.myrCharacter.php::savePeople promotes a basic purchase to native fluency.
+	client.ActingAs(&player).Post(lyraPath+"/choices", url.Values{"kind": {"language"}, "choice_id": {"8"}}).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	client.AssertDatabaseHas("setup_character_x_languages", db.Values{"setup_character_id": charIDs["Lyra"], "language_id": 8, "fluent": false})
+	lyra.Set("race_id", "2")
+	lyra.Set("people_id", "2")
+	lyra.Set("age_phase_id", "4")
+	client.ActingAs(&player).Patch(lyraPath, lyra).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	client.AssertDatabaseHas("setup_characters", db.Values{"id": charIDs["Lyra"], "setup_cost": 11.0})
+	client.AssertDatabaseMissing("setup_character_x_languages", db.Values{"setup_character_id": charIDs["Lyra"], "language_id": 8})
 	for _, choice := range []url.Values{
 		{"kind": {"skill"}, "choice_id": {"30"}, "level": {"2"}},
 		{"kind": {"trait"}, "choice_id": {"2"}},
@@ -215,6 +239,26 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client.AssertDatabaseHas("character_x_skills", db.Values{"game_id": int64(30), "character_id": liveBram, "skill_id": int64(21)})
 	client.AssertDatabaseHas("character_x_character_traits", db.Values{"game_id": int64(30), "character_id": liveBram, "character_trait_id": int64(2)})
 	client.AssertDatabaseHas("character_x_languages", db.Values{"game_id": int64(30), "character_id": liveBram, "language_id": int64(8), "fluent": true, "literate": true})
+	client.AssertDatabaseHas("character_x_languages", db.Values{"game_id": 30, "character_id": liveBram, "language_id": 7, "fluent": true, "literate": true})
+	client.AssertDatabaseCount("character_x_languages", 3)
+	// morg_download_setups.Download_Character and mstd_character.Age_Phase_Boundaries:
+	// human middle age covers 1/7 to 3/7 of adult life; dwarf old age covers the remaining 4/7.
+	for _, tc := range []struct {
+		name      string
+		low, high float64
+	}{{"Bram", 27.143, 51.429}, {"Lyra", 248.571, 500}} {
+		var id int64
+		var age, body float64
+		if err := sqlDB.QueryRowContext(ctx, `SELECT id, age, COALESCE(body_age, -1) FROM characters WHERE game_id=30 AND first_name=?`, tc.name).Scan(&id, &age, &body); err != nil {
+			t.Fatal(err)
+		}
+		if age < tc.low || age > tc.high || body != age {
+			t.Errorf("%s age/body %v/%v, want both in [%v, %v]", tc.name, age, body, tc.low, tc.high)
+		}
+		if tc.name == "Lyra" {
+			client.AssertDatabaseHas("character_x_languages", db.Values{"character_id": id, "language_id": 8, "fluent": true, "literate": false})
+		}
+	}
 	client.AssertDatabaseHas("character_x_spell_symbols", db.Values{"game_id": int64(30), "character_id": liveBram, "spell_symbol_id": int64(9)})
 	client.AssertDatabaseHas("character_x_items", db.Values{"game_id": int64(30), "character_id": liveBram, "item_id": int64(1), "amount": int64(100)})
 	client.AssertDatabaseHas("groups", db.Values{"game_id": int64(30), "group_name": "Iron Host"})
