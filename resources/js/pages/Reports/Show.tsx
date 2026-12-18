@@ -37,26 +37,66 @@ interface CharacterRumor {
     secrecy_level: number;
 }
 
+interface SpellSymbolEntry {
+    spell_symbol_id: number;
+    memory_cost: number;
+}
+
+interface Attributes {
+    charisma: number;
+    intelligence: number;
+    supernaturalism: number;
+    willpower: number;
+    morality: number;
+    consistency: number;
+    loyalty: number;
+    agility: number;
+    beauty: number;
+    constitution: number;
+    life: number;
+    quickness: number;
+    strength: number;
+    perception: number;
+}
+
 interface CharacterReport {
     id: number;
     name_presented: string;
+    first_name: string;
+    family_name: string;
+    appellation: string;
     body_location: string;
     soul_location: string;
     character_class: string;
+    class_level: number;
     race: string;
-    sex: string;
+    people: string;
     faith: string;
+    sex: string;
+    social_class: string;
+    title_of_choice: string;
+    controlling_character: string;
     age: number;
     health: number;
     freshness: number;
+    attributes: Attributes;
+    divine_grace: number;
+    prestige: number;
+    power: number;
+    authority: number;
     wealth: number;
+    imprisoned: boolean;
     appearance_text: string;
+    background_text: string;
+    greeting_text: string;
     summary_description: string;
     skills: CharacterSkill[] | null;
     items: InventoryItem[] | null;
     languages: CharacterLang[] | null;
     rumors: CharacterRumor[] | null;
     traits: string[] | null;
+    spell_symbols: SpellSymbolEntry[] | null;
+    titles: string[] | null;
 }
 
 interface GroupMember {
@@ -264,44 +304,7 @@ export default function Show({ report }: Props) {
                         </h2>
                         <div className="flex flex-col gap-4">
                             {characters.map((c) => (
-                                <article
-                                    key={c.id}
-                                    className="flex flex-col gap-3 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161615]"
-                                >
-                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                        <h3 className="text-base font-semibold">
-                                            {c.name_presented}{' '}
-                                            <span className="font-mono text-xs font-normal text-zinc-500">
-                                                ({isGerman ? `Nr. ${c.id}` : `#${c.id}`})
-                                            </span>
-                                        </h3>
-                                        <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                                            {c.body_location}
-                                        </span>
-                                    </div>
-                                    {c.summary_description && (
-                                        <p className="text-sm text-zinc-700 dark:text-zinc-300">
-                                            {c.summary_description}
-                                        </p>
-                                    )}
-                                    {c.appearance_text && (
-                                        <p className="text-sm italic text-zinc-600 dark:text-zinc-400">
-                                            {c.appearance_text}
-                                        </p>
-                                    )}
-                                    {c.skills && c.skills.length > 0 && (
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {c.skills.map((s) => (
-                                                <span
-                                                    key={s.skill_id}
-                                                    className="rounded bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800"
-                                                >
-                                                    {s.name}: {s.effective_level.toFixed(1)}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    )}
-                                </article>
+                                <CharacterCard key={c.id} character={c} isGerman={isGerman} />
                             ))}
                         </div>
                     </section>
@@ -368,5 +371,310 @@ export default function Show({ report }: Props) {
                 )}
             </div>
         </SiteLayout>
+    );
+}
+
+const characterLabels = {
+    en: {
+        characterClass: 'Class',
+        classLevel: 'Class Level',
+        sex: 'Sex',
+        age: 'Age',
+        firstName: 'First Name',
+        familyName: 'Family Name',
+        appellation: 'Appellation',
+        race: 'Race',
+        faith: 'Faith',
+        people: 'People',
+        socialClass: 'Social Class',
+        appearanceText: 'Appearance Text',
+        backgroundText: 'Background Text',
+        greetingText: 'Greeting Text',
+        location: 'Location',
+        soulLocation: 'Location of Soul',
+        health: 'Current Health',
+        freshness: 'Current Freshness',
+        titleOfChoice: 'Title Of Choice',
+        controllingCharacter: 'Controlling Character',
+        charisma: 'Charisma',
+        intelligence: 'Intelligence',
+        supernaturalism: 'Supernaturalism',
+        willpower: 'Willpower',
+        morality: 'Morality',
+        consistency: 'Consistency',
+        loyalty: 'Loyalty',
+        agility: 'Agility',
+        beauty: 'Beauty',
+        constitution: 'Constitution',
+        life: 'Life',
+        quickness: 'Quickness',
+        strength: 'Strength',
+        perception: 'Perception',
+        divineGrace: 'Divine Grace',
+        prestige: 'Prestige',
+        power: 'Power',
+        authority: 'Authority',
+        wealth: 'Wealth',
+        imprisoned: 'Imprisoned?',
+        yes: 'yes',
+        no: 'no',
+        skills: 'Skills',
+        effectiveLevel: 'Effective Level',
+        possession: 'Possession',
+        amount: 'Amount',
+        condition: 'Condition',
+        weight: 'Weight',
+        languages: 'Languages',
+        literate: 'Read/Write?',
+        fluent: 'Fluent?',
+        traits: 'Character Traits',
+        spellSymbols: 'Spell Symbols',
+        spellSymbol: (id: number) => `spell symbol #${id}`,
+        memoryCost: 'memory cost',
+        titles: 'Titles',
+    },
+    de: {
+        characterClass: 'Klasse',
+        classLevel: 'Klassenstufe',
+        sex: 'Geschlecht',
+        age: 'Alter',
+        firstName: 'Vorname',
+        familyName: 'Familienname',
+        appellation: 'Beiname',
+        race: 'Rasse',
+        faith: 'Glaube',
+        people: 'Volk',
+        socialClass: 'Stand',
+        appearanceText: 'Erscheinungstext',
+        backgroundText: 'Hintergrundbeschreibung',
+        greetingText: 'Begrüßung',
+        location: 'Aufenthaltsort',
+        soulLocation: 'Aufenthaltsort der Seele',
+        health: 'momentane Gesundheit',
+        freshness: 'momentane Frische',
+        titleOfChoice: 'Titel der Wahl',
+        controllingCharacter: 'Dienstherr',
+        charisma: 'Charisma',
+        intelligence: 'Intelligenz',
+        supernaturalism: 'Übernatürlichkeit',
+        willpower: 'Willenskraft',
+        morality: 'Moralität',
+        consistency: 'Beständigkeit',
+        loyalty: 'Loyalität',
+        agility: 'Geschicklichkeit',
+        beauty: 'Schönheit',
+        constitution: 'Konstitution',
+        life: 'Lebenskraft',
+        quickness: 'Schnelligkeit',
+        strength: 'Stärke',
+        perception: 'Sinnesschärfe',
+        divineGrace: 'göttliche Gnade',
+        prestige: 'Prestige',
+        power: 'Macht',
+        authority: 'Autorität',
+        wealth: 'Reichtum',
+        imprisoned: 'gefangen?',
+        yes: 'ja',
+        no: 'nein',
+        skills: 'Fertigkeiten',
+        effectiveLevel: 'effektive Stufe',
+        possession: 'Besitz',
+        amount: 'Menge',
+        condition: 'Zustand',
+        weight: 'Gewicht',
+        languages: 'Sprachen',
+        literate: 'lesen/schreiben',
+        fluent: 'fließend',
+        traits: 'Charakterzüge',
+        spellSymbols: 'Zaubersymbole',
+        spellSymbol: (id: number) => `Zaubersymbol Nr. ${id}`,
+        memoryCost: 'Gedächtniskosten',
+        titles: 'Titel',
+    },
+};
+
+const attributeOrder: (keyof Attributes)[] = [
+    'charisma',
+    'intelligence',
+    'supernaturalism',
+    'willpower',
+    'morality',
+    'consistency',
+    'loyalty',
+    'agility',
+    'beauty',
+    'constitution',
+    'life',
+    'quickness',
+    'strength',
+    'perception',
+];
+
+function formatReportNumber(value: number, isGerman: boolean, digits?: number, maxDigits?: number): string {
+    return value.toLocaleString(isGerman ? 'de-DE' : 'en-US', {
+        minimumFractionDigits: digits ?? 0,
+        maximumFractionDigits: digits ?? maxDigits ?? 6,
+    });
+}
+
+function Field({ label, value, wide }: { label: string; value: React.ReactNode; wide?: boolean }) {
+    return (
+        <div className={`flex flex-col gap-0.5 ${wide ? 'col-span-2' : ''}`}>
+            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
+            <dd className="text-sm font-medium">{value === '' || value === null ? '—' : value}</dd>
+        </div>
+    );
+}
+
+function TextBlock({ label, text }: { label: string; text: string }) {
+    if (!text) {
+        return null;
+    }
+    return (
+        <div className="flex flex-col gap-0.5">
+            <h4 className="text-xs text-zinc-500 dark:text-zinc-400">{label}</h4>
+            <p className="whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">{text}</p>
+        </div>
+    );
+}
+
+const fieldGrid = 'grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4';
+const subTable = 'w-full self-start text-left text-sm';
+const subHead = 'text-xs font-normal text-zinc-500 dark:text-zinc-400';
+
+function CharacterCard({ character: c, isGerman }: { character: CharacterReport; isGerman: boolean }) {
+    const l = isGerman ? characterLabels.de : characterLabels.en;
+    const num = (v: number, digits?: number, maxDigits?: number) => formatReportNumber(v, isGerman, digits, maxDigits);
+    const percent = (fraction: number) => `${num(fraction * 100, 2)}%`;
+    const skills = c.skills ?? [];
+    const items = c.items ?? [];
+    const languages = c.languages ?? [];
+    const traits = c.traits ?? [];
+    const spellSymbols = c.spell_symbols ?? [];
+    const titles = c.titles ?? [];
+
+    return (
+        <article className="flex flex-col gap-5 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161615]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-base font-semibold">
+                    {c.name_presented}{' '}
+                    <span className="font-mono text-xs font-normal text-zinc-500">
+                        ({isGerman ? `Nr. ${c.id}` : `#${c.id}`})
+                    </span>
+                </h3>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">{c.body_location}</span>
+            </div>
+
+            <dl className={fieldGrid}>
+                <Field label={l.characterClass} value={c.character_class} />
+                <Field label={l.classLevel} value={num(c.class_level, 2)} />
+                <Field label={l.sex} value={c.sex} />
+                <Field label={l.age} value={num(c.age, 2)} />
+                <Field label={l.firstName} value={c.first_name} />
+                <Field label={l.familyName} value={c.family_name} />
+                <Field label={l.appellation} value={c.appellation} />
+                <Field label={l.race} value={c.race} />
+                <Field label={l.faith} value={c.faith} />
+                <Field label={l.people} value={c.people} />
+                <Field label={l.socialClass} value={c.social_class} />
+            </dl>
+
+            <TextBlock label={l.appearanceText} text={c.appearance_text} />
+            <TextBlock label={l.backgroundText} text={c.background_text} />
+            <TextBlock label={l.greetingText} text={c.greeting_text} />
+
+            <dl className={fieldGrid}>
+                <Field label={l.location} value={c.body_location} wide />
+                {c.soul_location !== c.body_location && <Field label={l.soulLocation} value={c.soul_location} wide />}
+                <Field label={l.health} value={percent(c.health)} />
+                <Field label={l.freshness} value={percent(c.freshness)} />
+                <Field label={l.titleOfChoice} value={c.title_of_choice} />
+                <Field label={l.controllingCharacter} value={c.controlling_character} />
+            </dl>
+
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
+                {attributeOrder.map((key) => (
+                    <Field key={key} label={l[key]} value={num(c.attributes[key], 2)} />
+                ))}
+                <Field label={l.divineGrace} value={num(c.divine_grace, 2)} />
+                <Field label={l.prestige} value={num(c.prestige)} />
+                <Field label={l.power} value={num(c.power)} />
+                <Field label={l.authority} value={num(c.authority)} />
+                <Field label={l.wealth} value={num(c.wealth, 2)} />
+                <Field label={l.imprisoned} value={c.imprisoned ? l.yes : l.no} />
+            </dl>
+
+            <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <table className={subTable}>
+                    <thead>
+                        <tr>
+                            <th className={subHead}>{l.skills}</th>
+                            <th className={`${subHead} text-right`}>{l.effectiveLevel}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {skills.map((s) => (
+                            <tr key={s.skill_id}>
+                                <td className="py-0.5">{s.name}</td>
+                                <td className="py-0.5 text-right tabular-nums">{num(s.effective_level, 2)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+                <table className={subTable}>
+                    <thead>
+                        <tr>
+                            <th className={subHead}>{l.possession}</th>
+                            <th className={`${subHead} text-right`}>{l.amount}</th>
+                            <th className={`${subHead} text-right`}>{l.condition}</th>
+                            <th className={`${subHead} text-right`}>{l.weight}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {items.map((it) => (
+                            <tr key={it.item_id}>
+                                <td className="py-0.5">
+                                    {it.name} <span className="text-xs text-zinc-500">(#{it.item_id})</span>
+                                </td>
+                                <td className="py-0.5 text-right tabular-nums">{num(it.amount, undefined, 2)}</td>
+                                <td className="py-0.5 text-right tabular-nums">{percent(it.condition)}</td>
+                                <td className="py-0.5 text-right tabular-nums">{num(it.total_weight, undefined, 3)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <table className={subTable}>
+                    <thead>
+                        <tr>
+                            <th className={subHead}>{l.languages}</th>
+                            <th className={`${subHead} text-center`}>{l.literate}</th>
+                            <th className={`${subHead} text-center`}>{l.fluent}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {languages.map((lang) => (
+                            <tr key={lang.language_id}>
+                                <td className="py-0.5">{lang.name}</td>
+                                <td className="py-0.5 text-center">{lang.literate ? '✓' : ''}</td>
+                                <td className="py-0.5 text-center">{lang.fluent ? '✓' : ''}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+                <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <Field label={l.traits} value={traits.join(', ')} />
+                    <Field
+                        label={l.spellSymbols}
+                        value={spellSymbols
+                            .map((s) => `${l.spellSymbol(s.spell_symbol_id)} (${l.memoryCost} ${num(s.memory_cost)})`)
+                            .join(', ')}
+                    />
+                    <Field label={l.titles} value={titles.join(', ')} />
+                </dl>
+            </div>
+        </article>
     );
 }

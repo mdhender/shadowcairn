@@ -185,3 +185,33 @@ func TestReportPagesAuthorizationAndDelivery(t *testing.T) {
 			strings.Contains(email.Text, "Sir Carian of Oakbridge")
 	})
 }
+
+func TestReportPageShowsCharacterFields(t *testing.T) {
+	client := tests.New(t)
+	owner, _, _, _ := seedReportFixture(t, client)
+
+	// Gwynna's raw values in Runde039.mdb; the report rounds them as the legacy report did.
+	if _, err := db.From(client.Context()).ExecContext(client.Context(), `
+		UPDATE characters SET class_level = 2.209072, loyalty = 2.9466667, beauty = 2.9466667,
+			current_health = 0.8973, current_freshness = 0.9738,
+			divine_grace = 1, prestige = 37, power = 31, authority = 4, wealth = 949
+		WHERE game_id = 10 AND id = 93012`); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, lang := range []string{"en", "de"} {
+		client.ActingAs(&owner).
+			Get("/games/10/positions/5/report?lang="+lang).
+			AssertInertia("Reports/Show").
+			AssertProp("report.characters.0.class_level", 2.2).
+			AssertProp("report.characters.0.attributes.loyalty", 2.95).
+			AssertProp("report.characters.0.attributes.beauty", 2.9466667).
+			AssertProp("report.characters.0.health", 0.8973).
+			AssertProp("report.characters.0.freshness", 0.9738).
+			AssertProp("report.characters.0.divine_grace", 1).
+			AssertProp("report.characters.0.prestige", 37).
+			AssertProp("report.characters.0.power", 31).
+			AssertProp("report.characters.0.authority", 4).
+			AssertProp("report.characters.0.wealth", 949)
+	}
+}
