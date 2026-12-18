@@ -50,8 +50,12 @@ func Index(r *web.Request) *web.Response {
 		} else if p.CreatedAt != nil {
 			pubDate = p.CreatedAt.UTC().Format(time.RFC1123Z)
 		}
+		title := p.Title
+		if title == "" {
+			title = fmt.Sprintf("Mysticora news #%d", p.ID)
+		}
 		items = append(items, rssItem{
-			Title:       p.Title,
+			Title:       title,
 			Link:        "/news",
 			Description: p.Body,
 			PubDate:     pubDate,

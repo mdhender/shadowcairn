@@ -105,6 +105,21 @@ export function useLocale(): Locale {
     return props.locale === 'de' ? 'de' : 'en';
 }
 
+// realDate shows the server's UTC calendar date, so a legacy news item dated
+// midnight keeps its day in every reader's time zone.
+export function realDate(value: string | null, locale: Locale): string {
+    if (!value) return '';
+    const iso = value.replace(' ', 'T');
+    const d = new Date(/Z|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+    });
+}
+
 export default function SiteLayout({ children, maxWidth = '5xl', centered = false }: SiteLayoutProps) {
     const page = usePage<SharedProps>();
     const user = page.props.auth?.user ?? null;

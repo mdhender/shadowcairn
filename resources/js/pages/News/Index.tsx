@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 
-import SiteLayout, { useLocale } from '../../layouts/SiteLayout';
+import SiteLayout, { realDate, useLocale } from '../../layouts/SiteLayout';
 
 interface NewsPost {
     id: number;
@@ -11,6 +11,7 @@ interface NewsPost {
     category: string;
     game_id: number | null;
     published_at: string | null;
+    created_at: string | null;
 }
 
 interface MoveNewsItem {
@@ -69,8 +70,11 @@ export default function Index({ posts, move_news }: Props) {
                                     key={p.id}
                                     className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161615]"
                                 >
-                                    <h3 className="text-base font-semibold">{title}</h3>
-                                    <p className="mt-2 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">
+                                    <p className="text-xs font-semibold text-zinc-500">
+                                        {realDate(p.published_at ?? p.created_at, locale)}
+                                    </p>
+                                    {title && <h3 className="text-base font-semibold">{title}</h3>}
+                                    <p className="mt-1 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">
                                         {body}
                                     </p>
                                 </article>

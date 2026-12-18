@@ -1,6 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 
-import SiteLayout, { useLocale } from '../layouts/SiteLayout';
+import SiteLayout, { realDate, useLocale } from '../layouts/SiteLayout';
 import type { SharedProps } from '../types';
 
 interface GameDate {
@@ -103,17 +103,6 @@ const copy = {
         allMoves: 'Alle Zugmeldungen',
     },
 };
-
-function realDate(value: string | null, locale: string): string {
-    if (!value) return '';
-    const d = new Date(value.replace(' ', 'T'));
-    if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-    });
-}
 
 const card = 'rounded-lg border border-stone-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#161615]';
 const sectionLink = 'text-sm font-medium text-amber-800 underline-offset-4 hover:underline dark:text-amber-400';
@@ -236,9 +225,11 @@ export default function Home({ active_games, news, move_news }: Props) {
                                         <p className="text-xs font-semibold text-zinc-500">
                                             {realDate(p.published_at ?? p.created_at, locale)}
                                         </p>
-                                        <h3 className="font-semibold">
-                                            {isGerman ? p.title_german || p.title : p.title || p.title_german}
-                                        </h3>
+                                        {(p.title || p.title_german) && (
+                                            <h3 className="font-semibold">
+                                                {isGerman ? p.title_german || p.title : p.title || p.title_german}
+                                            </h3>
+                                        )}
                                         <p className="mt-1 line-clamp-4 text-sm whitespace-pre-line text-zinc-700 dark:text-zinc-300">
                                             {isGerman ? p.body_german || p.body : p.body || p.body_german}
                                         </p>

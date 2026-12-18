@@ -1,15 +1,19 @@
 package feature_test
 
 import (
+	"archive/zip"
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"app/database/factories"
+	"app/database/seeders"
 	"app/models"
 	"app/tests"
 )
@@ -213,4 +217,83 @@ func TestAuthenticatedBugTrackerWorkflow(t *testing.T) {
 		"status":           "resolved",
 		"resolution_notes": "Fixed river cost formula in game/sim/movement.go.",
 	})
+}
+
+const websiteDumpFixture = `-- phpMyAdmin SQL Dump
+CREATE TABLE ` + "`tdta_news`" + ` (
+  ` + "`id_news`" + ` int(11) NOT NULL AUTO_INCREMENT,
+  PRIMARY KEY (` + "`id_news`" + `)
+) ENGINE=MyISAM;
+
+INSERT INTO ` + "`tdta_news`" + ` VALUES (3, '2002-02-02 00:00:00', 'The <a href="https://www.cjgames.com/setup/" target="_top">setup system</a> is now online.', 'Das <a href="https://www.cjgames.com/setup/" target="_top">Anmeldesystem</a> ist nun in Betrieb.');
+INSERT INTO ` + "`tdta_news`" + ` VALUES (24, '2004-10-20 00:00:00', 'We are now simulating a turn almost daily!', 'Ab sofort wird fast täglich ein Spieltag simuliert!');
+INSERT INTO ` + "`tdta_news`" + ` VALUES (23, '2004-04-05 00:00:00', 'Here an <a href="x">idea</a> on what we''ll change', 'Hier eine <a href="x">Idee</a>');
+INSERT INTO ` + "`tdta_news`" + ` VALUES (15, '2003-04-03 00:00:00', 'Phase 2 begins on April 27th. <br><a href="https://www.cjgames.com/setup/">Join Now!</a>', '\r\nPhase 2 beginnt am 27. April <br><a href="x">Jetzt Einsteigen!</a>');
+INSERT INTO ` + "`tdta_news`" + ` VALUES (34, '2012-04-13 01:20:00', '(advertising space)', 'Jetzt Midgard-Abenteuer hier.');
+
+INSERT INTO ` + "`tdta_move_news`" + ` VALUES (17, '2008-01-28 02:10:03', 'Perditia (trial game)', 'Perditia (Probespiel)', 10, 224, '14-Lion moon-501', '14-Löwenmond-501', 0);
+INSERT INTO ` + "`tdta_move_news`" + ` VALUES (18, '2008-02-06 00:19:28', 'Perditia (trial game)', 'Perditia (Probespiel)', 10, 225, '15-Lion moon-501', '15-Löwenmond-501', 19);
+INSERT INTO ` + "`tdta_guestbook`" + ` VALUES (1, 'channing', 'someone@example.com', '', 'Welcome!', '', '2002-02-19 14:25:12');
+`
+
+func TestWebsiteSeederImportsLegacyNewsAndMoveNews(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	zipPath := filepath.Join(t.TempDir(), "myr_website.sql.zip")
+	out, err := os.Create(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(out)
+	w, err := zw.Create("myr_website.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write([]byte(websiteDumpFixture)); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	out.Close()
+
+	// The simulation has already logged day 225 again in the restarted game.
+	if _, err := db.From(ctx).ExecContext(ctx, `INSERT INTO game_move_logs (game_id, game_date, moves_sent_out) VALUES (10, 225, 7)`); err != nil {
+		t.Fatal(err)
+	}
+
+	for range 2 {
+		if err := seeders.SeedWebsiteFrom(ctx, zipPath); err != nil {
+			t.Fatalf("SeedWebsiteFrom: %v", err)
+		}
+	}
+
+	client.AssertDatabaseCount("news_posts", 4)
+	client.AssertDatabaseMissing("news_posts", db.Values{"body": "(advertising space)"})
+	client.AssertDatabaseCount("game_move_logs", 2)
+	client.AssertDatabaseHas("game_move_logs", db.Values{"game_id": 10, "game_date": 225, "moves_sent_out": 7})
+	client.AssertDatabaseHas("game_move_logs", db.Values{"game_id": 10, "game_date": 224, "moves_sent_out": 0, "created_at": "2008-01-28 02:10:03"})
+
+	client.Get("/news").
+		AssertOK().
+		AssertPropCount("posts", 4).
+		AssertProp("posts.0.body", "We are now simulating a turn almost daily!").
+		AssertProp("posts.0.body_german", "Ab sofort wird fast täglich ein Spieltag simuliert!").
+		AssertProp("posts.1.body", "Here an idea on what we'll change").
+		AssertProp("posts.2.body", "Phase 2 begins on April 27th.\nJoin Now!").
+		AssertProp("posts.2.body_german", "Phase 2 beginnt am 27. April\nJetzt Einsteigen!").
+		AssertProp("posts.3.body", "The setup system is now online.").
+		AssertProp("posts.3.body_german", "Das Anmeldesystem ist nun in Betrieb.").
+		AssertProp("posts.3.title", "").
+		AssertPropCount("move_news", 2).
+		AssertProp("move_news.1.game_date", 224)
+
+	var newestID int64
+	if err := db.From(ctx).QueryRowContext(ctx, `SELECT MAX(id) FROM news_posts`).Scan(&newestID); err != nil {
+		t.Fatal(err)
+	}
+	client.Get("/feed.xml").
+		AssertOK().
+		AssertSee(fmt.Sprintf("<title>Mysticora news #%d</title>", newestID))
 }

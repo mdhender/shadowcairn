@@ -40,7 +40,7 @@ func (f *storeNewsForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	posts, err := model.Query[models.NewsPost]().OrderByDesc("id").Limit(30).Get(r)
+	posts, err := model.Query[models.NewsPost]().OrderByDesc("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
