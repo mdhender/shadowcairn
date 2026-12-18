@@ -47,6 +47,47 @@ func TestPublicNewsRSSAndFAQPagesRender(t *testing.T) {
 		AssertSee("Game #10 — Day 172 simulated")
 }
 
+func TestHomePageShowsActiveGamesAndLatestNews(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	for _, stmt := range []string{
+		`INSERT INTO months (id, month_name, month_name_german, number_of_days) VALUES
+			(1, 'Frost moon', 'Frostmond', 30), (2, 'Ice moon', 'Eismond', 30)`,
+		`INSERT INTO scenarios (id, name, name_german, starting_year, starting_day, days_per_year, year_name, year_name_german)
+			VALUES (1, 'Nolya Maeg', 'Nolya Maeg', 501, 1, 60, 'A.R.', 'n.E.')`,
+		`INSERT INTO games (id, scenario_id, current_module_date, test_mode) VALUES (10, 1, 46, 1), (11, 1, 0, 0)`,
+		`INSERT INTO game_move_logs (game_id, game_date, moves_sent_out) VALUES (10, 45, 14), (99, 3, 2)`,
+	} {
+		if _, err := db.From(ctx).ExecContext(ctx, stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, title := range []string{"Oldest", "Middle", "Newest"} {
+		if err := model.Create(ctx, &models.NewsPost{Title: title, Body: title + " body"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	client.Get("/").
+		AssertOK().
+		AssertInertia("Home").
+		AssertDontSee("Laravel Go").
+		AssertPropCount("active_games", 1).
+		AssertProp("active_games.0.id", 10).
+		AssertProp("active_games.0.name", "Nolya Maeg").
+		AssertProp("active_games.0.trial", true).
+		AssertProp("active_games.0.date.en", "16th of Ice moon 501 A.R.").
+		AssertProp("active_games.0.date.de", "16. Eismond 501 n.E.").
+		AssertPropCount("news", 2).
+		AssertProp("news.0.title", "Newest").
+		AssertProp("news.1.title", "Middle").
+		AssertPropCount("move_news", 2).
+		AssertProp("move_news.0.game_id", 99).
+		AssertProp("move_news.0.date.en", "").
+		AssertProp("move_news.1.date.en", "15th of Ice moon 501 A.R.")
+}
+
 func TestSharedAuthPropsAndLocaleSwitching(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()

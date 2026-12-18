@@ -17,6 +17,7 @@ import (
 	"app/handlers/gmsetupdownloads"
 	"app/handlers/gmsimulations"
 	"app/handlers/gmtasks"
+	"app/handlers/home"
 	"app/handlers/locale"
 	"app/handlers/moves"
 	"app/handlers/news"
@@ -28,11 +29,10 @@ import (
 	"app/handlers/setupentities"
 	"app/handlers/setuppositions"
 	"app/handlers/setupsubmissions"
-	"app/handlers/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Get("/", home.Show).Name("home")
 	route.Get("/news", news.Index).Name("news.index")
 	route.Get("/feed.xml", rss.Index).Name("rss.index")
 	route.Redirect("/faq", "/docs/").Name("faq.index")
