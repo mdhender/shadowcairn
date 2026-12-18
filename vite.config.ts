@@ -13,7 +13,13 @@ export default defineConfig({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**'],
+        ignorePatterns: [
+            '**/*.md',
+            'resources/views/**',
+            // Generated with json.MarshalIndent; formatting them makes the next regeneration a whitespace-only diff.
+            'game/schema/mapping.json',
+            'legacy/importgame/testdata/busy_day_baseline.json',
+        ],
     },
     plugins: lazyPlugins(() => [
         laravel({
