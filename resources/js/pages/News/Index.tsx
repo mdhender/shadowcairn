@@ -48,7 +48,7 @@ export default function Index({ posts, move_news }: Props) {
                         href="/feed.xml"
                         className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
                     >
-                        RSS Feed
+                        {isGerman ? 'RSS-Feed' : 'RSS Feed'}
                     </a>
                 </header>
 
@@ -93,7 +93,7 @@ export default function Index({ posts, move_news }: Props) {
                                     className="flex justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800"
                                 >
                                     <span>
-                                        {isGerman ? 'Spiel' : 'Game'} #{m.game_id} · {isGerman ? 'Tag' : 'Day'}{' '}
+                                        {isGerman ? 'Spiel' : 'Game'} #{m.game_id} · {isGerman ? 'Spieltag' : 'Day'}{' '}
                                         {m.game_date}
                                     </span>
                                     <span className="font-mono text-zinc-500">

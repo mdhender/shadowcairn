@@ -118,22 +118,23 @@ export default function Show({ game, position, lang, orders, submissions }: Prop
         (isGerman ? position.name_german : position.name) ||
         position.name ||
         position.name_german ||
-        `Position #${position.id}`;
+        (isGerman ? `Position Nr. ${position.id}` : `Position #${position.id}`);
     const latest = submissions[0] ?? null;
 
     return (
         <SiteLayout maxWidth="5xl">
-            <Head title={`${displayName} — Moves`} />
+            <Head title={`${displayName} — ${isGerman ? 'Züge' : 'Moves'}`} />
             <div className="flex flex-col gap-6">
                 <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
                     <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                             <Link href="/moves" className="hover:underline">
-                                Moves
+                                {isGerman ? 'Züge' : 'Moves'}
                             </Link>
                             <span>/</span>
                             <span>
-                                Game {game.id} · Position #{position.id} · Day {game.current_module_date}
+                                {isGerman ? 'Spiel' : 'Game'} {game.id} · Position {isGerman ? 'Nr. ' : '#'}
+                                {position.id} · {isGerman ? 'Spieltag' : 'Day'} {game.current_module_date}
                             </span>
                         </div>
                         <h1 className="text-2xl font-semibold tracking-tight">{displayName}</h1>
@@ -258,7 +259,7 @@ export default function Show({ game, position, lang, orders, submissions }: Prop
                                 <div key={`${selectedOrder.code}-${idx}`} className="flex flex-col gap-1">
                                     <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                                         {isGerman ? p.name_german : p.name}
-                                        {p.optional ? ' (opt)' : ''}
+                                        {p.optional ? (isGerman ? ' (optional)' : ' (opt)') : ''}
                                     </label>
                                     <input
                                         type="text"
@@ -333,8 +334,19 @@ export default function Show({ game, position, lang, orders, submissions }: Prop
                                 {isGerman ? 'Letzter Kompilierungsbericht' : 'Latest Compilation Report'}
                             </h2>
                             <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                                #{latest.id} · {latest.status} · {latest.order_count} orders · {latest.syntax_errors}{' '}
-                                errors
+                                {isGerman ? 'Nr. ' : '#'}
+                                {latest.id} ·{' '}
+                                {isGerman
+                                    ? ((
+                                          {
+                                              compiled: 'kompiliert',
+                                              postponed: 'zurückgestellt',
+                                              rejected: 'abgelehnt',
+                                          } as Record<string, string>
+                                      )[latest.status] ?? latest.status)
+                                    : latest.status}{' '}
+                                · {latest.order_count} {isGerman ? 'Befehle' : 'orders'} · {latest.syntax_errors}{' '}
+                                {isGerman ? 'Fehler' : 'errors'}
                             </span>
                         </div>
                         {latest.rejection_reason ? (

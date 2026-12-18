@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/game/setup"
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -59,6 +60,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", fmt.Sprintf("Initialized game #%d with %d areas.", res.GameID, res.AreasCreated))
+	inertia.Flash(r, "toast", fmt.Sprintf(locale.Text(r, "Initialized game #%d with %d areas.", "Spiel #%d mit %d Feldern angelegt."), res.GameID, res.AreasCreated))
 	return web.RedirectRoute("gm.index")
 }

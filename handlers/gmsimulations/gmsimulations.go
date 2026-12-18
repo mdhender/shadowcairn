@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/workflow"
 
 	"app/game/sim"
+	"app/handlers/locale"
 	"app/models"
 	"app/workflows"
 )
@@ -50,7 +51,7 @@ func Store(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
-		inertia.Flash(r, "toast", fmt.Sprintf("Game %d simulated day %d (%d orders executed).", res.GameID, res.ModuleDate, res.Orders.Executed))
+		inertia.Flash(r, "toast", fmt.Sprintf(locale.Text(r, "Game %d simulated day %d (%d orders executed).", "Spiel %d hat Tag %d simuliert (%d Befehle ausgeführt)."), res.GameID, res.ModuleDate, res.Orders.Executed))
 		return web.RedirectRoute("gm.index")
 	}
 
@@ -65,6 +66,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", fmt.Sprintf("Started SimulateDay workflow %s for game %d.", runID, gameID))
+	inertia.Flash(r, "toast", fmt.Sprintf(locale.Text(r, "Started SimulateDay workflow %s for game %d.", "SimulateDay-Ablauf %s für Spiel %d gestartet."), runID, gameID))
 	return web.RedirectRoute("gm.index")
 }

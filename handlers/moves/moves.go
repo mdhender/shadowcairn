@@ -18,6 +18,7 @@ import (
 	"app/game/calendar"
 	"app/game/orders"
 	"app/game/sim"
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -229,11 +230,11 @@ func Store(r *web.Request) *web.Response {
 
 	switch outcome.Status {
 	case "compiled":
-		inertia.Flash(r, "notice", fmt.Sprintf("Compiled %d order(s) with %d syntax error(s).", len(outcome.Compiled.Orders), outcome.Compiled.SyntaxErrors))
+		inertia.Flash(r, "notice", fmt.Sprintf(locale.Text(r, "Compiled %d order(s) with %d syntax error(s).", "%d Befehl(e) mit %d Syntaxfehler(n) übersetzt."), len(outcome.Compiled.Orders), outcome.Compiled.SyntaxErrors))
 	case "postponed":
-		inertia.Flash(r, "notice", fmt.Sprintf("Move postponed until day %d.", outcome.Verify.PostponeUntilDay))
+		inertia.Flash(r, "notice", fmt.Sprintf(locale.Text(r, "Move postponed until day %d.", "Zug auf Tag %d verschoben."), outcome.Verify.PostponeUntilDay))
 	default:
-		inertia.Flash(r, "notice", "Move rejected: "+outcome.Verify.Reason)
+		inertia.Flash(r, "notice", locale.Text(r, "Move rejected: ", "Zug abgelehnt: ")+outcome.Verify.Reason)
 	}
 
 	return web.Redirect(fmt.Sprintf("/games/%d/positions/%d/moves?lang=%s", gameID, posID, lang))

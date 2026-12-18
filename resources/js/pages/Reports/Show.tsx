@@ -132,7 +132,7 @@ export default function Show({ report }: Props) {
     return (
         <SiteLayout maxWidth="5xl">
             <Head
-                title={`${report.position_name || `Position #${report.position_id}`} — ${report.report_date_fancy}`}
+                title={`${report.position_name || (isGerman ? `Position Nr. ${report.position_id}` : `Position #${report.position_id}`)} — ${report.report_date_fancy}`}
             />
             <div className="flex flex-col gap-8">
                 <header className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 pb-5 dark:border-zinc-800">
@@ -144,11 +144,12 @@ export default function Show({ report }: Props) {
                             ← {isGerman ? 'Alle Positionen' : 'All positions'}
                         </Link>
                         <h1 className="text-2xl font-semibold tracking-tight">
-                            {report.position_name || `Position #${report.position_id}`}
+                            {report.position_name ||
+                                (isGerman ? `Position Nr. ${report.position_id}` : `Position #${report.position_id}`)}
                         </h1>
                         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                            {isGerman ? 'Spiel' : 'Game'} {report.game_id} · Position #{report.position_id} ·{' '}
-                            {report.report_date_fancy}
+                            {isGerman ? 'Spiel' : 'Game'} {report.game_id} · Position {isGerman ? 'Nr. ' : '#'}
+                            {report.position_id} · {report.report_date_fancy}
                         </p>
                     </div>
 

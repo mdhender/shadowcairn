@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
-import SiteLayout from '../../layouts/SiteLayout';
+import SiteLayout, { useLocale } from '../../layouts/SiteLayout';
 
 interface PositionItem {
     id: number;
@@ -14,28 +14,49 @@ interface Props {
     positions: PositionItem[];
 }
 
+const copy = {
+    en: {
+        title: 'Submit Moves',
+        intro: 'Select a position to build or paste orders and view compilation reports.',
+        noPositions: 'No positions are linked to your account yet.',
+        positionNumber: (id: number) => `Position #${id}`,
+        game: 'Game',
+    },
+    de: {
+        title: 'Züge einreichen',
+        intro: 'Wähle eine Position, um Befehle zusammenzustellen oder einzufügen und die Prüfberichte anzusehen.',
+        noPositions: 'Mit deinem Konto sind noch keine Positionen verknüpft.',
+        positionNumber: (id: number) => `Position #${id}`,
+        game: 'Spiel',
+    },
+};
+
 export default function Index({ positions }: Props) {
+    const locale = useLocale();
+    const isGerman = locale === 'de';
+    const t = copy[locale];
+
     return (
         <SiteLayout maxWidth="4xl">
-            <Head title="Submit Moves" />
+            <Head title={t.title} />
             <div className="flex flex-col gap-6">
                 <header className="border-b border-zinc-200 pb-4 dark:border-zinc-800">
                     <div className="flex flex-col gap-1">
-                        <h1 className="text-2xl font-semibold tracking-tight">Submit Moves</h1>
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                            Select a position to build or paste orders and view compilation reports.
-                        </p>
+                        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+                        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.intro}</p>
                     </div>
                 </header>
 
                 {positions.length === 0 ? (
                     <p className="rounded-lg border border-zinc-200 bg-white p-6 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-[#161615] dark:text-zinc-400">
-                        No positions are linked to your account yet.
+                        {t.noPositions}
                     </p>
                 ) : (
                     <ul className="flex flex-col gap-3">
                         {positions.map((pos) => {
-                            const displayName = pos.name || pos.name_german || `Position #${pos.id}`;
+                            const displayName =
+                                (isGerman ? pos.name_german || pos.name : pos.name || pos.name_german) ||
+                                t.positionNumber(pos.id);
                             const baseUrl = `/games/${pos.game_id}/positions/${pos.id}/moves`;
                             return (
                                 <li
@@ -45,7 +66,7 @@ export default function Index({ positions }: Props) {
                                     <div className="flex flex-col gap-0.5">
                                         <span className="font-medium">{displayName}</span>
                                         <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                                            Game {pos.game_id} · Position #{pos.id}
+                                            {t.game} {pos.game_id} · {t.positionNumber(pos.id)}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-2 text-sm">

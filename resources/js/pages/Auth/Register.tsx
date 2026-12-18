@@ -1,17 +1,52 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
-import SiteLayout from '../../layouts/SiteLayout';
+import SiteLayout, { useLocale } from '../../layouts/SiteLayout';
+
+const copy = {
+    en: {
+        title: 'Register',
+        heading: 'Create an Account',
+        intro: 'Register a player account to build positions, submit moves, and read reports.',
+        name: 'Display Name',
+        loginName: 'Login Handle',
+        email: 'Email',
+        firstName: 'First Name',
+        lastName: 'Last Name',
+        language: 'Preferred Language',
+        password: 'Password',
+        submitting: 'Creating account…',
+        submit: 'Create Account',
+        haveAccount: 'Already have an account?',
+        login: 'Sign in',
+    },
+    de: {
+        title: 'Registrieren',
+        heading: 'Konto erstellen',
+        intro: 'Registriere ein Spielerkonto, um Positionen aufzubauen, Züge zu senden und Auswertungen zu lesen.',
+        name: 'Anzeigename',
+        loginName: 'Benutzername',
+        email: 'E-Mail',
+        firstName: 'Vorname',
+        lastName: 'Nachname',
+        language: 'Bevorzugte Sprache',
+        password: 'Passwort',
+        submitting: 'Konto wird erstellt…',
+        submit: 'Konto erstellen',
+        haveAccount: 'Du hast schon ein Konto?',
+        login: 'Anmelden',
+    },
+};
 
 export default function Register() {
+    const t = copy[useLocale()];
+
     return (
         <SiteLayout maxWidth="md" centered>
-            <Head title="Register" />
+            <Head title={t.title} />
             <div className="flex w-full flex-col gap-6 rounded-xl border border-zinc-200 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-[#161615]">
                 <header className="flex flex-col gap-1">
-                    <h1 className="text-xl font-semibold tracking-tight">Create an Account</h1>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                        Register a player account to build positions, submit moves, and read reports.
-                    </p>
+                    <h1 className="text-xl font-semibold tracking-tight">{t.heading}</h1>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.intro}</p>
                 </header>
 
                 <Form action="/register" method="post" className="flex flex-col gap-4">
@@ -19,7 +54,7 @@ export default function Register() {
                         <>
                             <div className="flex flex-col gap-1">
                                 <label htmlFor="name" className="text-sm font-medium">
-                                    Display Name
+                                    {t.name}
                                 </label>
                                 <input
                                     id="name"
@@ -33,7 +68,7 @@ export default function Register() {
 
                             <div className="flex flex-col gap-1">
                                 <label htmlFor="login_name" className="text-sm font-medium">
-                                    Login Handle
+                                    {t.loginName}
                                 </label>
                                 <input
                                     id="login_name"
@@ -47,7 +82,7 @@ export default function Register() {
 
                             <div className="flex flex-col gap-1">
                                 <label htmlFor="email" className="text-sm font-medium">
-                                    Email
+                                    {t.email}
                                 </label>
                                 <input
                                     id="email"
@@ -62,7 +97,7 @@ export default function Register() {
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="flex flex-col gap-1">
                                     <label htmlFor="first_name" className="text-sm font-medium">
-                                        First Name
+                                        {t.firstName}
                                     </label>
                                     <input
                                         id="first_name"
@@ -73,7 +108,7 @@ export default function Register() {
                                 </div>
                                 <div className="flex flex-col gap-1">
                                     <label htmlFor="last_name" className="text-sm font-medium">
-                                        Last Name
+                                        {t.lastName}
                                     </label>
                                     <input
                                         id="last_name"
@@ -86,7 +121,7 @@ export default function Register() {
 
                             <div className="flex flex-col gap-1">
                                 <label htmlFor="setup_language_id" className="text-sm font-medium">
-                                    Preferred Language
+                                    {t.language}
                                 </label>
                                 <select
                                     id="setup_language_id"
@@ -101,7 +136,7 @@ export default function Register() {
 
                             <div className="flex flex-col gap-1">
                                 <label htmlFor="password" className="text-sm font-medium">
-                                    Password
+                                    {t.password}
                                 </label>
                                 <input
                                     id="password"
@@ -119,16 +154,16 @@ export default function Register() {
                                 disabled={processing}
                                 className="rounded-md bg-[#1b1b18] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50 dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
                             >
-                                {processing ? 'Creating account…' : 'Create Account'}
+                                {processing ? t.submitting : t.submit}
                             </button>
                         </>
                     )}
                 </Form>
 
                 <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
-                    Already have an account?{' '}
+                    {t.haveAccount}{' '}
                     <Link href="/login" className="font-medium underline">
-                        Sign in
+                        {t.login}
                     </Link>
                 </p>
             </div>

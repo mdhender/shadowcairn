@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/game/orders"
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -222,7 +223,7 @@ func Update(r *web.Request) *web.Response {
 		}
 	}
 
-	inertia.Flash(r, "toast", "Account settings updated.")
+	inertia.Flash(r, "toast", locale.Text(r, "Account settings updated.", "Kontoeinstellungen gespeichert."))
 	return web.RedirectRoute("account.show")
 }
 

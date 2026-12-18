@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/game/setup"
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -68,7 +69,7 @@ func Store(r *web.Request) *web.Response {
 		return resp
 	}
 	if draft.Submitted {
-		inertia.Flash(r, "toast", "Unsubmit the position before editing entities.")
+		inertia.Flash(r, "toast", locale.Text(r, "Unsubmit the position before editing entities.", "Zieh die Einreichung der Position zurück, bevor du sie bearbeitest."))
 		return web.RedirectRoute("setup.show", "setup", setupID)
 	}
 

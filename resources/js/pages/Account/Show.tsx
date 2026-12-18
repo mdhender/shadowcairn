@@ -1,6 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 
-import SiteLayout from '../../layouts/SiteLayout';
+import SiteLayout, { useLocale } from '../../layouts/SiteLayout';
 
 interface AccountView {
     id: number;
@@ -48,23 +48,101 @@ interface Props {
     transactions: TransactionView[];
 }
 
+const copy = {
+    en: {
+        account: 'Account',
+        intro: 'Balance, holiday substitute settings, linked positions, and billing ledger.',
+        balance: 'Current Balance',
+        creditLimit: 'Credit Limit',
+        billingStatus: 'Billing Status',
+        goodStanding: 'Good standing',
+        belowLimit: 'Below credit limit',
+        profile: 'Profile & Holiday Substitute',
+        firstName: 'First Name',
+        lastName: 'Last Name',
+        language: 'Language',
+        headerPassword: 'Legacy Move Header Password (optional)',
+        keepPassword: 'Leave blank to keep unchanged',
+        allowSubstitute: 'Permanently allow holiday substitute player',
+        holidayStart: 'Holiday Start (YYYY-MM-DD)',
+        holidayEnd: 'Holiday End (YYYY-MM-DD)',
+        saving: 'Saving…',
+        save: 'Save Settings',
+        positions: 'Your Positions',
+        noPositions: 'No positions linked to this account yet.',
+        position: 'Position',
+        game: 'Game',
+        movesSent: 'Moves sent',
+        freeMode: 'Free mode',
+        substitute: 'Substitute Account #',
+        setSub: 'Set Sub',
+        ledger: 'Billing Ledger',
+        noTransactions: 'No transactions recorded yet.',
+        date: 'Date',
+        type: 'Type',
+        amount: 'Amount',
+        balanceColumn: 'Balance',
+        remark: 'Remark',
+    },
+    de: {
+        account: 'Konto',
+        intro: 'Kontostand, Urlaubsvertretung, verknüpfte Positionen und Buchungsübersicht.',
+        balance: 'Aktueller Kontostand',
+        creditLimit: 'Kreditlimit',
+        billingStatus: 'Kontostatus',
+        goodStanding: 'Ausgeglichen',
+        belowLimit: 'Unter dem Kreditlimit',
+        profile: 'Profil & Urlaubsvertretung',
+        firstName: 'Vorname',
+        lastName: 'Nachname',
+        language: 'Sprache',
+        headerPassword: 'Altes Zug-Kopfzeilen-Passwort (optional)',
+        keepPassword: 'Leer lassen, um es nicht zu ändern',
+        allowSubstitute: 'Urlaubsvertretung dauerhaft erlauben',
+        holidayStart: 'Urlaubsbeginn (JJJJ-MM-TT)',
+        holidayEnd: 'Urlaubsende (JJJJ-MM-TT)',
+        saving: 'Wird gespeichert…',
+        save: 'Einstellungen speichern',
+        positions: 'Deine Positionen',
+        noPositions: 'Mit diesem Konto sind noch keine Positionen verknüpft.',
+        position: 'Position',
+        game: 'Spiel',
+        movesSent: 'Gesendete Züge',
+        freeMode: 'Freier Modus',
+        substitute: 'Vertretungskonto #',
+        setSub: 'Vertretung setzen',
+        ledger: 'Buchungsübersicht',
+        noTransactions: 'Bisher wurden keine Buchungen erfasst.',
+        date: 'Datum',
+        type: 'Art',
+        amount: 'Betrag',
+        balanceColumn: 'Kontostand',
+        remark: 'Bemerkung',
+    },
+};
+
+function money(value: number, locale: 'en' | 'de'): string {
+    const fixed = value.toFixed(2);
+    return locale === 'de' ? fixed.replace('.', ',') : fixed;
+}
+
 export default function Show({ account, positions, transactions }: Props) {
+    const locale = useLocale();
+    const t = copy[locale];
     const page = usePage();
     const flash = (page.props as { flash?: { toast?: unknown } }).flash;
     const toast = typeof flash?.toast === 'string' ? flash.toast : null;
 
     return (
         <SiteLayout maxWidth="5xl">
-            <Head title={`Account #${account.id}`} />
+            <Head title={`${t.account} #${account.id}`} />
             <div className="flex flex-col gap-8">
                 <header className="border-b border-zinc-200 pb-4 dark:border-zinc-800">
                     <div className="flex flex-col gap-1">
                         <h1 className="text-2xl font-semibold tracking-tight">
-                            Account #{account.id} · {account.login_name}
+                            {t.account} #{account.id} · {account.login_name}
                         </h1>
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                            Balance, holiday substitute settings, linked positions, and billing ledger.
-                        </p>
+                        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.intro}</p>
                     </div>
                 </header>
 
@@ -76,32 +154,32 @@ export default function Show({ account, positions, transactions }: Props) {
 
                 <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161615]">
-                        <p className="text-xs uppercase tracking-wide text-zinc-500">Current Balance</p>
-                        <p className="mt-1 text-2xl font-semibold">{account.balance.toFixed(2)}</p>
+                        <p className="text-xs uppercase tracking-wide text-zinc-500">{t.balance}</p>
+                        <p className="mt-1 text-2xl font-semibold">{money(account.balance, locale)}</p>
                     </div>
                     <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161615]">
-                        <p className="text-xs uppercase tracking-wide text-zinc-500">Credit Limit</p>
-                        <p className="mt-1 text-2xl font-semibold">{account.credit_limit.toFixed(2)}</p>
+                        <p className="text-xs uppercase tracking-wide text-zinc-500">{t.creditLimit}</p>
+                        <p className="mt-1 text-2xl font-semibold">{money(account.credit_limit, locale)}</p>
                     </div>
                     <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#161615]">
-                        <p className="text-xs uppercase tracking-wide text-zinc-500">Billing Status</p>
+                        <p className="text-xs uppercase tracking-wide text-zinc-500">{t.billingStatus}</p>
                         <p
                             className={`mt-1 text-lg font-medium ${account.balance_ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'}`}
                         >
-                            {account.balance_ok ? 'Good standing' : 'Below credit limit'}
+                            {account.balance_ok ? t.goodStanding : t.belowLimit}
                         </p>
                     </div>
                 </section>
 
                 <section className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#161615]">
-                    <h2 className="text-lg font-semibold">Profile & Holiday Substitute</h2>
+                    <h2 className="text-lg font-semibold">{t.profile}</h2>
                     <Form action="/account" method="patch" className="mt-4 flex flex-col gap-4">
                         {({ errors, processing }) => (
                             <>
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-1">
                                         <label htmlFor="first_name" className="text-sm font-medium">
-                                            First Name
+                                            {t.firstName}
                                         </label>
                                         <input
                                             id="first_name"
@@ -112,7 +190,7 @@ export default function Show({ account, positions, transactions }: Props) {
                                     </div>
                                     <div className="flex flex-col gap-1">
                                         <label htmlFor="last_name" className="text-sm font-medium">
-                                            Last Name
+                                            {t.lastName}
                                         </label>
                                         <input
                                             id="last_name"
@@ -126,7 +204,7 @@ export default function Show({ account, positions, transactions }: Props) {
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-1">
                                         <label htmlFor="setup_language_id" className="text-sm font-medium">
-                                            Language
+                                            {t.language}
                                         </label>
                                         <select
                                             id="setup_language_id"
@@ -140,13 +218,13 @@ export default function Show({ account, positions, transactions }: Props) {
                                     </div>
                                     <div className="flex flex-col gap-1">
                                         <label htmlFor="header_password" className="text-sm font-medium">
-                                            Legacy Move Header Password (optional)
+                                            {t.headerPassword}
                                         </label>
                                         <input
                                             id="header_password"
                                             name="header_password"
                                             type="password"
-                                            placeholder="Leave blank to keep unchanged"
+                                            placeholder={t.keepPassword}
                                             className="rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
                                         />
                                     </div>
@@ -161,14 +239,14 @@ export default function Show({ account, positions, transactions }: Props) {
                                         className="h-4 w-4 rounded border-zinc-300"
                                     />
                                     <label htmlFor="allow_holiday_substitute" className="text-sm font-medium">
-                                        Permanently allow holiday substitute player
+                                        {t.allowSubstitute}
                                     </label>
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-1">
                                         <label htmlFor="holiday_start" className="text-sm font-medium">
-                                            Holiday Start (YYYY-MM-DD)
+                                            {t.holidayStart}
                                         </label>
                                         <input
                                             id="holiday_start"
@@ -183,7 +261,7 @@ export default function Show({ account, positions, transactions }: Props) {
                                     </div>
                                     <div className="flex flex-col gap-1">
                                         <label htmlFor="holiday_end" className="text-sm font-medium">
-                                            Holiday End (YYYY-MM-DD)
+                                            {t.holidayEnd}
                                         </label>
                                         <input
                                             id="holiday_end"
@@ -204,7 +282,7 @@ export default function Show({ account, positions, transactions }: Props) {
                                         disabled={processing}
                                         className="rounded-md bg-[#1b1b18] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50 dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
                                     >
-                                        {processing ? 'Saving…' : 'Save Settings'}
+                                        {processing ? t.saving : t.save}
                                     </button>
                                 </div>
                             </>
@@ -213,11 +291,9 @@ export default function Show({ account, positions, transactions }: Props) {
                 </section>
 
                 <section className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#161615]">
-                    <h2 className="text-lg font-semibold">Your Positions</h2>
+                    <h2 className="text-lg font-semibold">{t.positions}</h2>
                     {positions.length === 0 ? (
-                        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                            No positions linked to this account yet.
-                        </p>
+                        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{t.noPositions}</p>
                     ) : (
                         <ul className="mt-4 flex flex-col gap-3">
                             {positions.map((pos) => (
@@ -227,11 +303,14 @@ export default function Show({ account, positions, transactions }: Props) {
                                 >
                                     <div>
                                         <p className="font-medium">
-                                            {pos.name || pos.name_german || `Position #${pos.id}`}
+                                            {(locale === 'de'
+                                                ? pos.name_german || pos.name
+                                                : pos.name || pos.name_german) || `${t.position} #${pos.id}`}
                                         </p>
                                         <p className="text-xs text-zinc-500">
-                                            Game {pos.game_id} · Position #{pos.id} · Moves sent: {pos.moves_sent_in}
-                                            {pos.free_mode ? ' · Free mode' : ''}
+                                            {t.game} {pos.game_id} · {t.position} #{pos.id} · {t.movesSent}:{' '}
+                                            {pos.moves_sent_in}
+                                            {pos.free_mode ? ` · ${t.freeMode}` : ''}
                                         </p>
                                     </div>
                                     <Form action="/account" method="patch" className="flex items-center gap-2">
@@ -259,7 +338,7 @@ export default function Show({ account, positions, transactions }: Props) {
                                                     name="holiday_substitute_account_id"
                                                     type="number"
                                                     defaultValue={pos.holiday_substitute_account_id ?? ''}
-                                                    placeholder="Substitute Account #"
+                                                    placeholder={t.substitute}
                                                     className="w-40 rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700"
                                                 />
                                                 <button
@@ -267,7 +346,7 @@ export default function Show({ account, positions, transactions }: Props) {
                                                     disabled={processing}
                                                     className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
                                                 >
-                                                    Set Sub
+                                                    {t.setSub}
                                                 </button>
                                             </>
                                         )}
@@ -279,19 +358,19 @@ export default function Show({ account, positions, transactions }: Props) {
                 </section>
 
                 <section className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#161615]">
-                    <h2 className="text-lg font-semibold">Billing Ledger</h2>
+                    <h2 className="text-lg font-semibold">{t.ledger}</h2>
                     {transactions.length === 0 ? (
-                        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">No transactions recorded yet.</p>
+                        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{t.noTransactions}</p>
                     ) : (
                         <div className="mt-4 overflow-x-auto">
                             <table className="w-full text-left text-sm">
                                 <thead className="border-b border-zinc-200 text-xs uppercase text-zinc-500 dark:border-zinc-800">
                                     <tr>
-                                        <th className="py-2 pr-4">Date</th>
-                                        <th className="py-2 pr-4">Type</th>
-                                        <th className="py-2 pr-4 text-right">Amount</th>
-                                        <th className="py-2 pr-4 text-right">Balance</th>
-                                        <th className="py-2">Remark</th>
+                                        <th className="py-2 pr-4">{t.date}</th>
+                                        <th className="py-2 pr-4">{t.type}</th>
+                                        <th className="py-2 pr-4 text-right">{t.amount}</th>
+                                        <th className="py-2 pr-4 text-right">{t.balanceColumn}</th>
+                                        <th className="py-2">{t.remark}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -304,10 +383,12 @@ export default function Show({ account, positions, transactions }: Props) {
                                             <td
                                                 className={`py-2 pr-4 text-right font-mono ${tx.amount >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'}`}
                                             >
-                                                {tx.amount >= 0 ? `+${tx.amount.toFixed(2)}` : tx.amount.toFixed(2)}
+                                                {tx.amount >= 0
+                                                    ? `+${money(tx.amount, locale)}`
+                                                    : money(tx.amount, locale)}
                                             </td>
                                             <td className="py-2 pr-4 text-right font-mono">
-                                                {tx.new_balance.toFixed(2)}
+                                                {money(tx.new_balance, locale)}
                                             </td>
                                             <td className="py-2 text-zinc-600 dark:text-zinc-400">{tx.remark}</td>
                                         </tr>

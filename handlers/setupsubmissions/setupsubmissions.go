@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/game/setup"
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -26,7 +27,7 @@ func Store(r *web.Request) *web.Response {
 
 	checks := setup.CheckPosition(draft, setup.DefaultPricing(draft.MaxSetupPoints))
 	if setup.HasErrors(checks) {
-		inertia.Flash(r, "toast", "Cannot submit: resolve all validation errors first.")
+		inertia.Flash(r, "toast", locale.Text(r, "Cannot submit: resolve all validation errors first.", "Einreichen nicht möglich: Behebe zuerst alle Fehler."))
 		return web.RedirectRoute("setup.show", "setup", setupID)
 	}
 
@@ -35,7 +36,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", "Position submitted for game import.")
+	inertia.Flash(r, "toast", locale.Text(r, "Position submitted for game import.", "Position zur Übernahme ins Spiel eingereicht."))
 	return web.RedirectRoute("setup.show", "setup", setupID)
 }
 
@@ -50,7 +51,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", "Position returned to draft mode.")
+	inertia.Flash(r, "toast", locale.Text(r, "Position returned to draft mode.", "Position ist wieder ein Entwurf."))
 	return web.RedirectRoute("setup.show", "setup", setupID)
 }
 

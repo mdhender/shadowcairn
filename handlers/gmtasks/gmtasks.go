@@ -13,6 +13,7 @@ import (
 
 	"app/game/orders"
 	"app/game/sim"
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -62,7 +63,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", "Gamemaster task created.")
+	inertia.Flash(r, "toast", locale.Text(r, "Gamemaster task created.", "Spielleiter-Aufgabe angelegt."))
 	return web.RedirectRoute("gm.index")
 }
 
@@ -94,6 +95,6 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", "Gamemaster task completed.")
+	inertia.Flash(r, "toast", locale.Text(r, "Gamemaster task completed.", "Spielleiter-Aufgabe erledigt."))
 	return web.RedirectRoute("gm.index")
 }

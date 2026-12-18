@@ -135,6 +135,12 @@ func TestSharedAuthPropsAndLocaleSwitching(t *testing.T) {
 		AssertProp("auth.user.is_admin", false).
 		AssertProp("locale", "de")
 
+	// Server messages follow the same locale.
+	germanClient.ActingAs(&player).
+		Post("/bugs", url.Values{"title": {"Fähre"}, "description": {"Zu teuer."}, "severity": {"low"}}).
+		AssertRedirect("/bugs").
+		AssertSessionHas("inertia.flash_data.toast", `"Fehlerbericht eingereicht."`)
+
 	// Admin user receives auth.user.is_admin=true.
 	admin := client.Create(factories.User)
 	adminAcct := models.Account{UserID: &admin.ID, LoginName: "site_gm", IsAdmin: true}

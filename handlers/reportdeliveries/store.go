@@ -14,6 +14,7 @@ import (
 
 	gamereports "app/game/reports"
 	"app/game/text"
+	"app/handlers/locale"
 	"app/mails"
 	"app/models"
 )
@@ -74,6 +75,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", fmt.Sprintf("Report queued for delivery to %s.", recipient))
+	inertia.Flash(r, "toast", fmt.Sprintf(locale.Text(r, "Report queued for delivery to %s.", "Auswertung wird an %s verschickt."), recipient))
 	return web.Redirect(fmt.Sprintf("/games/%d/positions/%d/report", gameID, posID))
 }

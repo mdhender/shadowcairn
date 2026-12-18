@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -97,7 +98,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", "Bug report submitted.")
+	inertia.Flash(r, "toast", locale.Text(r, "Bug report submitted.", "Fehlerbericht eingereicht."))
 	return web.RedirectRoute("bugs.index")
 }
 
@@ -121,6 +122,6 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", "Bug report updated.")
+	inertia.Flash(r, "toast", locale.Text(r, "Bug report updated.", "Fehlerbericht aktualisiert."))
 	return web.RedirectRoute("bugs.index")
 }

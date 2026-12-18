@@ -14,6 +14,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/handlers/locale"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
@@ -65,7 +66,6 @@ type sharedUser struct {
 
 func share(r *web.Request) (inertia.Props, error) {
 	var authUser *sharedUser
-	defaultLocale := "en"
 
 	if user := models.CurrentUser(r); user != nil {
 		accounts, err := model.Query[models.Account]().WhereEq("user_id", user.ID).Get(r)
@@ -77,9 +77,6 @@ func share(r *web.Request) (inertia.Props, error) {
 			if acct.IsAdmin {
 				isAdmin = true
 			}
-			if acct.SetupLanguageID == 2 {
-				defaultLocale = "de"
-			}
 		}
 		authUser = &sharedUser{
 			ID:      user.ID,
@@ -90,18 +87,18 @@ func share(r *web.Request) (inertia.Props, error) {
 	}
 
 	var status any
-	locale := defaultLocale
 	if r.HasSession() {
 		status = r.Session().Get("status")
-		if saved, ok := r.Session().Value[string]("locale"); ok && (saved == "en" || saved == "de") {
-			locale = saved
-		}
+	}
+	lang, err := locale.From(r)
+	if err != nil {
+		return nil, err
 	}
 
 	return inertia.Props{
 		"name":      config.From(r).App.Name,
 		"status":    status,
 		"auth.user": authUser,
-		"locale":    locale,
+		"locale":    lang,
 	}, nil
 }

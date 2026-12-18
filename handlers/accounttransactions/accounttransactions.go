@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/game/orders"
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -74,6 +75,6 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", "Transaction recorded.")
+	inertia.Flash(r, "toast", locale.Text(r, "Transaction recorded.", "Buchung erfasst."))
 	return web.RedirectRoute("account.show")
 }

@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/game/setup"
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -29,7 +30,10 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	inertia.Flash(r, "toast", fmt.Sprintf(
-		"Imported setup #%d into game #%d as position #%d (%d chars, %d groups, %d units, %d habitations, %d buildings).",
+		locale.Text(r,
+			"Imported setup #%d into game #%d as position #%d (%d chars, %d groups, %d units, %d habitations, %d buildings).",
+			"Aufbau #%d in Spiel #%d als Position #%d übernommen (%d Charaktere, %d Gruppen, %d Trupps, %d Städte, %d Gebäude).",
+		),
 		res.SetupID, res.GameID, res.PositionID, res.CharactersImported, res.GroupsImported, res.SoldierUnits, res.Habitations, res.Buildings,
 	))
 	return web.RedirectRoute("gm.index")

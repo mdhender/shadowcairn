@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/game/setup"
+	"app/handlers/locale"
 	"app/models"
 )
 
@@ -219,7 +220,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", "Position details updated.")
+	inertia.Flash(r, "toast", locale.Text(r, "Position details updated.", "Positionsangaben gespeichert."))
 	return web.RedirectRoute("setup.show", "setup", setupID)
 }
 
@@ -250,7 +251,7 @@ func Destroy(r *web.Request) *web.Response {
 	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_buildings WHERE setup_position_id = ?`, setupID)
 	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_positions WHERE id = ?`, setupID)
 
-	inertia.Flash(r, "toast", "Setup draft deleted.")
+	inertia.Flash(r, "toast", locale.Text(r, "Setup draft deleted.", "Aufbau-Entwurf gelöscht."))
 	return web.RedirectRoute("setup.index")
 }
 

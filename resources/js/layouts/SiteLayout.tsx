@@ -74,7 +74,7 @@ const copy: Record<
     },
     de: {
         tagline: 'Die Mystischen Reiche · Fantasy-E-Mail-Strategiespiel',
-        home: 'Start',
+        home: 'Startseite',
         news: 'Neuigkeiten',
         docs: 'Handbuch',
         rss: 'RSS',
