@@ -412,6 +412,7 @@ const characterLabels = {
         perception: 'Perception',
         divineGrace: 'Divine Grace',
         prestige: 'Prestige',
+        // INTENT: examrpts/character.pdf labels power a second "Willpower" ("Willenskraft"); see #24.
         power: 'Power',
         authority: 'Authority',
         wealth: 'Wealth',
