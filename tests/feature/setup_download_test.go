@@ -134,7 +134,9 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client.ActingAs(&admin).Post(fmt.Sprintf("/gm/setup/%d/download", setupID), url.Values{}).
 		AssertRedirect("/gm")
 
-	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "downloaded": true})
+	// Import consumes the pending submission, even for the administrator.
+	client.ActingAs(&admin).Delete(fmt.Sprintf("/setup/%d/submission", setupID)).AssertNotFound()
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "downloaded": true, "submitted": true})
 	client.AssertDatabaseHas("positions", db.Values{"game_id": int64(30), "name": "Ironclad Vanguard"})
 	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Bram"})
 	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Lyra", "loyalty": 4.5, "class_level": 2.0})

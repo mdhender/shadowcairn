@@ -41,14 +41,26 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	setupID, _, resp := authorizeSetup(r)
-	if resp != nil {
-		return resp
+	if err := auth.Authorize(r, models.AdminAccess()); err != nil {
+		return web.Fail(err)
+	}
+	setupID, err := r.PathInt("setup")
+	if err != nil {
+		return web.Abort(404)
 	}
 
 	nowStr := date.Now(r).UTC().Format("2006-01-02 15:04:05")
-	if _, err := db.From(r).ExecContext(r, `UPDATE setup_positions SET submitted = 0, updated_at = ? WHERE id = ?`, nowStr, setupID); err != nil {
+	result, err := db.From(r).ExecContext(r,
+		`UPDATE setup_positions SET submitted = 0, updated_at = ? WHERE id = ? AND submitted = 1 AND downloaded = 0`, nowStr, setupID)
+	if err != nil {
 		return web.Fail(err)
+	}
+	changed, err := result.RowsAffected()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if changed == 0 {
+		return web.Abort(404)
 	}
 
 	inertia.Flash(r, "toast", locale.Text(r, "Position returned to draft mode.", "Position ist wieder ein Entwurf."))

@@ -68,6 +68,7 @@ interface Props {
     catalog: Catalog;
     checks: CheckMessage[];
     has_errors: boolean;
+    is_admin: boolean;
 }
 
 const copy = {
@@ -79,6 +80,8 @@ const copy = {
         remaining: 'Remaining',
         allDrafts: 'All Drafts',
         submitPosition: 'Submit Position',
+        submitted: 'Submitted',
+        imported: 'Imported',
         unsubmit: 'Unsubmit',
         checklist: 'Validation Checklist',
         severity: { ok: 'OK', warning: 'WARNING', error: 'ERROR' },
@@ -107,6 +110,8 @@ const copy = {
         remaining: 'Verbleibend',
         allDrafts: 'Alle Entwürfe',
         submitPosition: 'Position einreichen',
+        submitted: 'Eingereicht',
+        imported: 'Importiert',
         unsubmit: 'Einreichung zurückziehen',
         checklist: 'Überprüfung der Aufbauregeln',
         severity: { ok: 'OK', warning: 'WARNUNG', error: 'FEHLER' },
@@ -137,7 +142,7 @@ function formatPoints(value: number, digits: number, locale: 'en' | 'de'): strin
     });
 }
 
-export default function Show({ draft, catalog, checks, has_errors }: Props) {
+export default function Show({ draft, catalog, checks, has_errors, is_admin }: Props) {
     const locale = useLocale();
     const isGerman = locale === 'de';
     const t = copy[locale];
@@ -181,18 +186,22 @@ export default function Show({ draft, catalog, checks, has_errors }: Props) {
                                     </button>
                                 )}
                             </Form>
-                        ) : (
+                        ) : is_admin && !draft.downloaded ? (
                             <Form action={`/setup/${draft.id}/submission`} method="delete">
                                 {({ processing }) => (
                                     <button
                                         type="submit"
-                                        disabled={processing || draft.downloaded}
+                                        disabled={processing}
                                         className="rounded-md border border-amber-500 px-3 py-1.5 font-medium text-amber-700 disabled:opacity-40 dark:text-amber-300"
                                     >
                                         {t.unsubmit}
                                     </button>
                                 )}
                             </Form>
+                        ) : (
+                            <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                                {draft.downloaded ? t.imported : t.submitted}
+                            </span>
                         )}
                     </div>
                 </header>

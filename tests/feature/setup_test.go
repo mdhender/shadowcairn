@@ -193,6 +193,21 @@ func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {
 		Post(show+"/submission", url.Values{}).
 		AssertRedirect(show)
 	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": true})
+
+	// ../mysticora/web/setup/class.myrPosition.php::unsubmit reserves withdrawal for admins.
+	client.ActingAs(&user).Delete(show + "/submission").AssertForbidden()
+	client.ActingAs(&other).Delete(show + "/submission").AssertForbidden()
+	client.ActingAs(&user).Get(show).AssertProp("is_admin", false).AssertProp("draft.submitted", true)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": true})
+
+	admin := client.Create(factories.User)
+	if err := model.Create(ctx, &models.Account{UserID: &admin.ID, LoginName: "setupgm", IsAdmin: true}); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&admin).Get(show).AssertProp("is_admin", true).AssertProp("draft.submitted", true)
+	client.ActingAs(&admin).Delete(show + "/submission").AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": false, "setup_points_used": 73.5})
+	client.ActingAs(&user).Get(show).AssertProp("draft.submitted", false)
 }
 
 func TestPlayersStartPositionsOnlyInGamesAcceptingThem(t *testing.T) {

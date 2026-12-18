@@ -74,7 +74,10 @@ Check that **Used** reads **100.00 / 100.00 pts** and the checklist says **[OK] 
 If **Submit Position** is disabled, correct each **[ERROR]** and save the changes.
 If you're over budget, check that you saved both free skills.
 
+<!-- source: ../mysticora/web/setup/class.myrPosition.php::unsubmit and ../handlers/setupsubmissions (#121) -->
 Review your choices before you select **Submit Position**.
+The button changes to **Submitted** and you can no longer withdraw the position yourself.
+If you spot a mistake, ask an administrator to return it to draft before import.
 Choose **All Drafts** and look for **Submitted** beside Reed Company under **Your Setup Drafts**.
 If it still says **Draft**, choose **Open Builder** to finish submitting.
 
