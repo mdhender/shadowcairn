@@ -4,10 +4,8 @@ import (
 	"archive/zip"
 	"context"
 	"fmt"
-	"html"
 	"io"
 	"os"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,10 +17,6 @@ import (
 
 const defaultWebsiteDump = "channing/mysticora.com/myr_website.sql.zip"
 
-// advertisingNewsID is the last legacy news row: an advertising slot, "(advertising space)"
-// on the English site and a Midgard download offer on the German one, not news about the game.
-const advertisingNewsID = 34
-
 func websiteData(ctx context.Context) error {
 	path := os.Getenv("LEGACY_WEBSITE_DUMP")
 	if path == "" {
@@ -31,18 +25,19 @@ func websiteData(ctx context.Context) error {
 	return SeedWebsiteFrom(ctx, path)
 }
 
-// SeedWebsiteFrom loads the news and move news the legacy public site showed
-// from the zipped myr_website.sql dump. News goes into news_posts and move news
-// into game_move_logs, which the simulation writes for every day it sends out.
-// Rows already present are left alone, so the seeder can run again.
+// SeedWebsiteFrom fills the public site's news. News posts are the placeholder
+// blurbs in placeholderNews, not the legacy news. Move news comes from the
+// zipped myr_website.sql dump into game_move_logs, which the simulation writes
+// for every day it sends out. Rows already present are left alone, so the
+// seeder can run again.
 func SeedWebsiteFrom(ctx context.Context, zipPath string) error {
-	rows, err := readWebsiteDump(zipPath, "tdta_news", "tdta_move_news")
+	rows, err := readWebsiteDump(zipPath, "tdta_move_news")
 	if err != nil {
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		dst := db.From(ctx)
-		if err := seedNews(ctx, dst, rows["tdta_news"]); err != nil {
+		if err := seedNews(ctx, dst); err != nil {
 			return fmt.Errorf("news: %w", err)
 		}
 		if err := seedMoveNews(ctx, dst, rows["tdta_move_news"]); err != nil {
@@ -91,24 +86,15 @@ func readWebsiteDump(zipPath string, tables ...string) (map[string][][]any, erro
 	return rows, nil
 }
 
-// seedNews imports tdta_news (id_news, dt_date, dm_text, dm_text_german) in
-// legacy id order, so the news pages, which list the highest id first, keep
-// the old site's order.
-func seedNews(ctx context.Context, dst *db.DB, rows [][]any) error {
-	sortByLegacyID(rows)
-	for _, r := range rows {
-		if len(r) != 4 {
-			return fmt.Errorf("tdta_news row has %d values, want 4", len(r))
-		}
-		if id, _ := strconv.Atoi(dumpText(r[0])); id == advertisingNewsID {
-			continue
-		}
-		date, body, bodyGerman := dumpText(r[1]), plainNewsText(dumpText(r[2])), plainNewsText(dumpText(r[3]))
+// seedNews writes placeholderNews into news_posts oldest first, so the news
+// pages, which list the highest id first, show the newest blurb on top.
+func seedNews(ctx context.Context, dst *db.DB) error {
+	for _, n := range placeholderNews {
 		if _, err := dst.ExecContext(ctx, `
 			INSERT INTO news_posts (title, body, body_german, category, published_at, created_at, updated_at)
 			SELECT '', ?, ?, 'news', ?, ?, ?
 			WHERE NOT EXISTS (SELECT 1 FROM news_posts WHERE published_at = ? AND body = ?)`,
-			body, bodyGerman, date, date, date, date, body,
+			n.body, n.bodyGerman, n.date, n.date, n.date, n.date, n.body,
 		); err != nil {
 			return err
 		}
@@ -152,24 +138,4 @@ func sortByLegacyID(rows [][]any) {
 func dumpText(v any) string {
 	s, _ := v.(string)
 	return s
-}
-
-var (
-	reBreak      = regexp.MustCompile(`(?i)<br\s*/?>`)
-	reTag        = regexp.MustCompile(`<[^>]*>`)
-	reSpaces     = regexp.MustCompile(`[ \t]+`)
-	reLineSpaces = regexp.MustCompile(` *\n *`)
-)
-
-// plainNewsText turns a legacy news item's HTML into the plain text the news
-// pages show, keeping each link's text.
-//
-// SIMPLIFIED: the links themselves are dropped. They point at the retired
-// cjgames.com setup system and forum and at pages of the old site.
-func plainNewsText(s string) string {
-	s = strings.ReplaceAll(s, "\r\n", "\n")
-	s = reBreak.ReplaceAllString(s, "\n")
-	s = html.UnescapeString(reTag.ReplaceAllString(s, ""))
-	s = reSpaces.ReplaceAllString(s, " ")
-	return strings.TrimSpace(reLineSpaces.ReplaceAllString(s, "\n"))
 }

@@ -236,7 +236,7 @@ INSERT INTO ` + "`tdta_move_news`" + ` VALUES (18, '2008-02-06 00:19:28', 'Perdi
 INSERT INTO ` + "`tdta_guestbook`" + ` VALUES (1, 'channing', 'someone@example.com', '', 'Welcome!', '', '2002-02-19 14:25:12');
 `
 
-func TestWebsiteSeederImportsLegacyNewsAndMoveNews(t *testing.T) {
+func TestWebsiteSeederWritesPlaceholderNewsAndImportsMoveNews(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
 
@@ -269,23 +269,18 @@ func TestWebsiteSeederImportsLegacyNewsAndMoveNews(t *testing.T) {
 		}
 	}
 
-	client.AssertDatabaseCount("news_posts", 4)
-	client.AssertDatabaseMissing("news_posts", db.Values{"body": "(advertising space)"})
+	client.AssertDatabaseCount("news_posts", 14)
+	client.AssertDatabaseMissing("news_posts", db.Values{"body": "We are now simulating a turn almost daily!"})
 	client.AssertDatabaseCount("game_move_logs", 2)
 	client.AssertDatabaseHas("game_move_logs", db.Values{"game_id": 10, "game_date": 225, "moves_sent_out": 7})
 	client.AssertDatabaseHas("game_move_logs", db.Values{"game_id": 10, "game_date": 224, "moves_sent_out": 0, "created_at": "2008-01-28 02:10:03"})
 
 	client.Get("/news").
 		AssertOK().
-		AssertPropCount("posts", 4).
-		AssertProp("posts.0.body", "We are now simulating a turn almost daily!").
-		AssertProp("posts.0.body_german", "Ab sofort wird fast täglich ein Spieltag simuliert!").
-		AssertProp("posts.1.body", "Here an idea on what we'll change").
-		AssertProp("posts.2.body", "Phase 2 begins on April 27th.\nJoin Now!").
-		AssertProp("posts.2.body_german", "Phase 2 beginnt am 27. April\nJetzt Einsteigen!").
-		AssertProp("posts.3.body", "The setup system is now online.").
-		AssertProp("posts.3.body_german", "Das Anmeldesystem ist nun in Betrieb.").
-		AssertProp("posts.3.title", "").
+		AssertPropCount("posts", 14).
+		AssertProp("posts.0.published_at", "2026-12-01T00:00:00Z").
+		AssertProp("posts.13.published_at", "2026-01-12T00:00:00Z").
+		AssertProp("posts.13.title", "").
 		AssertPropCount("move_news", 2).
 		AssertProp("move_news.1.game_date", 224)
 
