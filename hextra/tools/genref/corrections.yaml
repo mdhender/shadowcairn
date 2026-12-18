@@ -34,333 +34,332 @@
 #           reason: why (required)
 
 orders:
-  COMM:
-    title: "; (comment)"
-    slug: comment
-    reason: The order's name is a bare semicolon, which makes a poor page title and an empty file name.
+    COMM:
+        title: '; (comment)'
+        slug: comment
+        reason: The order's name is a bare semicolon, which makes a poor page title and an empty file name.
 
-  LIST:
-    syntax: list(<value1>,<value2>,...)
-    reason: tfix_order gives list no parameters, but its description and examples show it takes any number of values.
+    LIST:
+        syntax: list(<value1>,<value2>,...)
+        reason: tfix_order gives list no parameters, but its description and examples show it takes any number of values.
 
-  ARR:
-    replace:
-      - find: "<bribe amount>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value True."
-        with: "<bribe amount>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value $ALL."
-        reason: The default for bribe amount is not True. tfix_order_additional_parameter gives gcd_USE_AS_MUCH_MONEY_AS_NEEDED, and every other order with a bribe amount describes this as $ALL.
+    ARR:
+        replace:
+            - find: "<bribe amount>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value True."
+              with: "<bribe amount>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value $ALL."
+              reason: The default for bribe amount is not True. tfix_order_additional_parameter gives gcd_USE_AS_MUCH_MONEY_AS_NEEDED, and every other order with a bribe amount describes this as $ALL.
 
-  TRN:
-    replace:
-      - find: "<maximum salary>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value 0."
-        with: "<maximum salary>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value $ALL."
-        reason: The default for maximum salary is not 0. myr_TRaiN reads it with gcd_USE_AS_MUCH_MONEY_AS_NEEDED, which Train treats as no limit, the value other orders call $ALL.
+    TRN:
+        replace:
+            - find: "<maximum salary>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value 0."
+              with: "<maximum salary>\nThis parameter is of type floating point (any whole or fractional number). If you leave it empty it will take the default value $ALL."
+              reason: The default for maximum salary is not 0. myr_TRaiN reads it with gcd_USE_AS_MUCH_MONEY_AS_NEEDED, which Train treats as no limit, the value other orders call $ALL.
 
-  ORSU:
-    replace:
-      - find: "finishing with a semicolon, like this:"
-        with: "finishing with a colon, like this:"
-        reason: A semicolon starts a comment. The example and the compiler (../game/orders/compile.go, label) both end a tag with a colon.
-      - find: "transfer_item(\"c#234\")."
-        with: "transfer_item(\"c#234\")"
-        reason: A full stop after the closing parenthesis would make the line a syntax error.
+    ORSU:
+        replace:
+            - find: 'finishing with a semicolon, like this:'
+              with: 'finishing with a colon, like this:'
+              reason: A semicolon starts a comment. The example and the compiler (../game/orders/compile.go, label) both end a tag with a colon.
+            - find: 'transfer_item("c#234").'
+              with: 'transfer_item("c#234")'
+              reason: A full stop after the closing parenthesis would make the line a syntax error.
 
-  # Summaries for the orders index. By default the summary is the first
-  # sentence of the description, which for these orders is parameter
-  # boilerplate, a fragment, or wrong. Each is drawn from the order's own
-  # description.
+    # Summaries for the orders index. By default the summary is the first
+    # sentence of the description, which for these orders is parameter
+    # boilerplate, a fragment, or wrong. Each is drawn from the order's own
+    # description.
 
-  ADTY:
-    summary: Give a character or group a duty, such as guarding, scouting or besieging a target.
-    reason: The description starts with the executor's parameter help, not with what the order does.
+    ADTY:
+        summary: Give a character or group a duty, such as guarding, scouting or besieging a target.
+        reason: The description starts with the executor's parameter help, not with what the order does.
 
-  BMYS:
-    summary: Begin a move file, naming the game, position and player.
-    reason: The description starts with the help for the game parameter.
+    BMYS:
+        summary: Begin a move file, naming the game, position and player.
+        reason: The description starts with the help for the game parameter.
 
-  CAIS:
-    summary: Cast the magical effect of an item in the character's possession.
-    reason: The first sentence has a typo ("Cast a the magical effect").
+    CAIS:
+        summary: Cast the magical effect of an item in the character's possession.
+        reason: The first sentence has a typo ("Cast a the magical effect").
 
-  CASP:
-    summary: Cast a spell, given as a formula of spell symbols.
-    reason: The description starts with "The following parameters are used:".
+    CASP:
+        summary: Cast a spell, given as a formula of spell symbols.
+        reason: The description starts with "The following parameters are used:".
 
-  DGRP:
-    summary: Dissolve an empty group.
-    reason: The description starts with the executor's parameter help.
+    DGRP:
+        summary: Dissolve an empty group.
+        reason: The description starts with the executor's parameter help.
 
-  BFR:
-    summary: Try to make a character your friend through good will, so that the character may change loyalties and join your position.
-    reason: The first sentence has typos ("the certain character", "join you game position").
+    BFR:
+        summary: Try to make a character your friend through good will, so that the character may change loyalties and join your position.
+        reason: The first sentence has typos ("the certain character", "join you game position").
 
-  HAST:
-    summary: Returns how much of the current day a character, group or soldier unit you own has left for orders.
-    reason: The first sentence is long and uses internal jargon ("gob").
+    HAST:
+        summary: Returns how much of the current day a character, group or soldier unit you own has left for orders.
+        reason: The first sentence is long and uses internal jargon ("gob").
 
-  MOV:
-    summary: Travel along the map, from area to area.
-    reason: The first sentence ends in a colon that introduces the parameter list.
+    MOV:
+        summary: Travel along the map, from area to area.
+        reason: The first sentence ends in a colon that introduces the parameter list.
 
-  MOVT:
-    summary: Travel like move, but toward a target's location instead of along given step directions.
-    reason: The first sentence is long; this keeps its meaning.
+    MOVT:
+        summary: Travel like move, but toward a target's location instead of along given step directions.
+        reason: The first sentence is long; this keeps its meaning.
 
-  REAO:
-    summary: Revoke the orders of every character and group in your position.
-    reason: The first sentence starts with "CAUTION:" and names another order rather than saying what this one does.
+    REAO:
+        summary: Revoke the orders of every character and group in your position.
+        reason: The first sentence starts with "CAUTION:" and names another order rather than saying what this one does.
 
-  SETC:
-    summary: Set parameters for a character, such as its combat tactic or how strongly it applies stealth.
-    reason: The first sentence describes the parameter-type parameter, not the order.
-    replace:
-      - find: "$TRANSFER_SPELLS\nGive $YES or $NO for a character who is a familiar to transfer his or her abilities to the master."
-        with: "$TRANSFER_SPELLS\nGive $YES or $NO for a character who is a familiar to transfer his or her spells to the master."
-        reason: >-
-          The help for $TRANSFER_SPELLS repeats the text for $TRANSFER_ABILITIES (in tfix_order and in
-          player_orders.rtf, 2005). The parameter sets db_transfer_spells, not db_transfer_abilities
-          (msim_set_parameter, cs_SETC_TRANSFER_SPELLS).
+    SETC:
+        summary: Set parameters for a character, such as its combat tactic or how strongly it applies stealth.
+        reason: The first sentence describes the parameter-type parameter, not the order.
+        replace:
+            - find: "$TRANSFER_SPELLS\nGive $YES or $NO for a character who is a familiar to transfer his or her abilities to the master."
+              with: "$TRANSFER_SPELLS\nGive $YES or $NO for a character who is a familiar to transfer his or her spells to the master."
+              reason: >-
+                  The help for $TRANSFER_SPELLS repeats the text for $TRANSFER_ABILITIES (in tfix_order and in
+                  player_orders.rtf, 2005). The parameter sets db_transfer_spells, not db_transfer_abilities
+                  (msim_set_parameter, cs_SETC_TRANSFER_SPELLS).
 
-  SETG:
-    summary: Set parameters for a group, such as its default strategy or whether it accepts transfers from strangers.
-    reason: The first sentence is copied from set_character_parameter and says "for characters".
+    SETG:
+        summary: Set parameters for a group, such as its default strategy or whether it accepts transfers from strangers.
+        reason: The first sentence is copied from set_character_parameter and says "for characters".
 
-  SPAC:
-    summary: Describe any action you like, for the gamemaster to carry out by hand.
-    reason: The description starts with the executor's parameter help.
+    SPAC:
+        summary: Describe any action you like, for the gamemaster to carry out by hand.
+        reason: The description starts with the executor's parameter help.
 
-  STRP:
-    summary: Take away the items of prisoners.
-    reason: The first sentence lacks a final period.
+    STRP:
+        summary: Take away the items of prisoners.
+        reason: The first sentence lacks a final period.
 
-  EQUP:
-    replace:
-      - find: "<character>\nThe executor is of type character (given as text, id or as game object, limited to characters).\n<character>\n"
-        with: "<character>\n"
-        reason: tfix_order describes the <character> parameter twice.
+    EQUP:
+        replace:
+            - find: "<character>\nThe executor is of type character (given as text, id or as game object, limited to characters).\n<character>\n"
+              with: "<character>\n"
+              reason: tfix_order describes the <character> parameter twice.
 
-  EXDU:
-    replace:
-      - find: "The default value is $SLIGHT."
-        with: "The default value is $SLIGHT_DANGER."
-        reason: "There is no $SLIGHT constant; the danger levels are $NO_DANGER to $EXTREME_DANGER."
+    EXDU:
+        replace:
+            - find: 'The default value is $SLIGHT.'
+              with: 'The default value is $SLIGHT_DANGER.'
+              reason: 'There is no $SLIGHT constant; the danger levels are $NO_DANGER to $EXTREME_DANGER.'
 
-  FIND:
-    skills: scouting, charting, adventuring, spying
-    reason: tfix_order misspells scouting as "souting".
+    FIND:
+        skills: scouting, charting, adventuring, spying
+        reason: tfix_order misspells scouting as "souting".
 
-  FOR:
-    legality: legal (slightly illegal in estates)
-    reason: tfix_order misspells slightly as "slighlty"; player_orders.rtf (2005) has the same typo.
-
+    FOR:
+        legality: legal (slightly illegal in estates)
+        reason: tfix_order misspells slightly as "slighlty"; player_orders.rtf (2005) has the same typo.
 
 # Fixes to the other reference tables. Only text the pages show is corrected.
 # Spelling fixes keep the table's meaning; anything that changes a rule cites
 # its evidence.
 
 tables:
-  tfix_ailment:
-    24:
-      set: {ds_ailment_name_german: fehlende linke Hand}
-      reason: The German name of "missing left hand" says right hand ("rechte Hand").
-    36:
-      set: {ds_ailment_name_german: verkrüppelte rechte Hand}
-      reason: German grammar; the table has "verkrüppelter rechter Hand".
-    37:
-      set: {ds_ailment_name_german: verkrüppeltes linkes Bein}
-      reason: German typo "verküppeltes".
-    49:
-      set: {ds_ailment_name: venereal disease}
-      reason: Typo "veneral".
+    tfix_ailment:
+        24:
+            set: { ds_ailment_name_german: fehlende linke Hand }
+            reason: The German name of "missing left hand" says right hand ("rechte Hand").
+        36:
+            set: { ds_ailment_name_german: verkrüppelte rechte Hand }
+            reason: German grammar; the table has "verkrüppelter rechter Hand".
+        37:
+            set: { ds_ailment_name_german: verkrüppeltes linkes Bein }
+            reason: German typo "verküppeltes".
+        49:
+            set: { ds_ailment_name: venereal disease }
+            reason: Typo "veneral".
 
-  tfix_advancement:
-    9:
-      replace:
-        - column: dm_explanation_text
-          find: somehwat
-          with: somewhat
-          reason: Typo "somehwat".
-    11:
-      replace:
-        - column: dm_explanation_text
-          find: per hectar
-          with: per hectare
-          reason: Typo "hectar".
-    54:
-      set: {ds_advancement_name: magical artifacts}
-      reason: Typo "artificats".
+    tfix_advancement:
+        9:
+            replace:
+                - column: dm_explanation_text
+                  find: somehwat
+                  with: somewhat
+                  reason: Typo "somehwat".
+        11:
+            replace:
+                - column: dm_explanation_text
+                  find: per hectar
+                  with: per hectare
+                  reason: Typo "hectar".
+        54:
+            set: { ds_advancement_name: magical artifacts }
+            reason: Typo "artificats".
 
-  tfix_building_type:
-    16:
-      set: {ds_type_name_german: Kolosseum}
-      reason: German typo "Colloseum".
-    17:
-      set: {ds_type_name_german: Aquädukt}
-      reason: German typo "Aquedukt".
-    31:
-      set: {ds_type_name: cemetery}
-      reason: Typo "cemetary".
-    53:
-      set: {ds_type_name: forge}
-      reason: The table says "forgery" (counterfeiting) for a smithy; the German name is Schmiede.
+    tfix_building_type:
+        16:
+            set: { ds_type_name_german: Kolosseum }
+            reason: German typo "Colloseum".
+        17:
+            set: { ds_type_name_german: Aquädukt }
+            reason: German typo "Aquedukt".
+        31:
+            set: { ds_type_name: cemetery }
+            reason: Typo "cemetary".
+        53:
+            set: { ds_type_name: forge }
+            reason: The table says "forgery" (counterfeiting) for a smithy; the German name is Schmiede.
 
-  tfix_character_trait:
-    3:
-      replace:
-        - column: dm_effect_information
-          find: regeneratate
-          with: regenerate
-          reason: Typo "regeneratate".
-    8:
-      replace:
-        - column: dm_effect_information
-          find: will be easily surrender
-          with: will easily surrender
-          reason: Grammar.
-    10:
-      set: {ds_character_trait_name_german: leichtsinnig}
-      reason: German typo "leichtsinning".
-    13:
-      replace:
-        - column: dm_effect_information
-          find: acheive
-          with: achieve
-          reason: Typo "acheive".
-    15:
-      replace:
-        - column: dm_effect_information
-          find: regeneratate
-          with: regenerate
-          reason: Typo "regeneratate".
+    tfix_character_trait:
+        3:
+            replace:
+                - column: dm_effect_information
+                  find: regeneratate
+                  with: regenerate
+                  reason: Typo "regeneratate".
+        8:
+            replace:
+                - column: dm_effect_information
+                  find: will be easily surrender
+                  with: will easily surrender
+                  reason: Grammar.
+        10:
+            set: { ds_character_trait_name_german: leichtsinnig }
+            reason: German typo "leichtsinning".
+        13:
+            replace:
+                - column: dm_effect_information
+                  find: acheive
+                  with: achieve
+                  reason: Typo "acheive".
+        15:
+            replace:
+                - column: dm_effect_information
+                  find: regeneratate
+                  with: regenerate
+                  reason: Typo "regeneratate".
 
-  tfix_special_ability:
-    8:
-      set: {ds_special_ability_name_german: schnelle Regeneration}
-      reason: German typo "schelle".
-    16:
-      set: {ds_special_ability_name: go berserk}
-      reason: Typo "beserk"; the German name is Berserkergang.
+    tfix_special_ability:
+        8:
+            set: { ds_special_ability_name_german: schnelle Regeneration }
+            reason: German typo "schelle".
+        16:
+            set: { ds_special_ability_name: go berserk }
+            reason: Typo "beserk"; the German name is Berserkergang.
 
-  tkey_race:
-    7:
-      set: {ds_race_name_plural: halflings}
-      reason: Typo "halfings".
-    30:
-      set: {ds_race_name: merman}
-      reason: The singular name is the plural "mermen"; the German singular is Meermensch.
-    34:
-      set: {ds_race_name_plural: wyverns}
-      reason: The plural is given as "wyvern".
-    37:
-      set: {ds_race_name_german: Thurse, ds_race_name_plural: thurses}
-      reason: The German name and the English plural are swapped ("thurses" and "Thursen"); the German plural is Thursen.
-    67:
-      set: {ds_race_name_plural: colossi}
-      reason: Misspelled plural "colossusses".
-    88:
-      set: {ds_race_name_german: Gargoyle}
-      reason: German typo "Gargyle".
-    98:
-      set: {ds_race_name_plural: giant lice}
-      reason: Misspelled plural "giant louses".
-    99:
-      set: {ds_race_name_plural: giant mantises}
-      reason: Misspelled plural "giant mantisses".
-    113:
-      set: {ds_race_name_plural: hippopotamuses}
-      reason: Misspelled plural "hippopotamusses".
-    142:
-      set: {ds_race_name_plural: rhinoceroses}
-      reason: Misspelled plural "rhinocerosses".
-    180:
-      set: {ds_race_name_plural: sand lizards}
-      reason: The plural is given as "sand lizard".
-    4080:
-      set: {ds_race_name_plural: bandersnatches}
-      reason: Misspelled plural "bandersnatchs".
+    tkey_race:
+        7:
+            set: { ds_race_name_plural: halflings }
+            reason: Typo "halfings".
+        30:
+            set: { ds_race_name: merman }
+            reason: The singular name is the plural "mermen"; the German singular is Meermensch.
+        34:
+            set: { ds_race_name_plural: wyverns }
+            reason: The plural is given as "wyvern".
+        37:
+            set: { ds_race_name_german: Thurse, ds_race_name_plural: thurses }
+            reason: The German name and the English plural are swapped ("thurses" and "Thursen"); the German plural is Thursen.
+        67:
+            set: { ds_race_name_plural: colossi }
+            reason: Misspelled plural "colossusses".
+        88:
+            set: { ds_race_name_german: Gargoyle }
+            reason: German typo "Gargyle".
+        98:
+            set: { ds_race_name_plural: giant lice }
+            reason: Misspelled plural "giant louses".
+        99:
+            set: { ds_race_name_plural: giant mantises }
+            reason: Misspelled plural "giant mantisses".
+        113:
+            set: { ds_race_name_plural: hippopotamuses }
+            reason: Misspelled plural "hippopotamusses".
+        142:
+            set: { ds_race_name_plural: rhinoceroses }
+            reason: Misspelled plural "rhinocerosses".
+        180:
+            set: { ds_race_name_plural: sand lizards }
+            reason: The plural is given as "sand lizard".
+        4080:
+            set: { ds_race_name_plural: bandersnatches }
+            reason: Misspelled plural "bandersnatchs".
 
-  tkey_language:
-    27:
-      set: {ds_language_name_german: Sprache des Affenvolkes der Insel der Tiermenschen}
-      reason: German typo "Affenvokes".
-    28:
-      set: {ds_language_name_german: Sprache des Landvolkes der Insel der Tiermenschen}
-      reason: German typo "Insdel".
-    29:
-      set: {ds_language_name_german: Sprache des Fledermausvolkes der Insel der Tiermenschen}
-      reason: The German name is cut off at 50 characters ("Tiermen"); its siblings end "der Insel der Tiermenschen".
+    tkey_language:
+        27:
+            set: { ds_language_name_german: Sprache des Affenvolkes der Insel der Tiermenschen }
+            reason: German typo "Affenvokes".
+        28:
+            set: { ds_language_name_german: Sprache des Landvolkes der Insel der Tiermenschen }
+            reason: German typo "Insdel".
+        29:
+            set: { ds_language_name_german: Sprache des Fledermausvolkes der Insel der Tiermenschen }
+            reason: The German name is cut off at 50 characters ("Tiermen"); its siblings end "der Insel der Tiermenschen".
 
-  tkey_soldier_type:
-    7021:
-      set: {ds_soldier_type_name_german: Zammorkische Schützen}
-      reason: German typo "Zammmorkische".
-    15000:
-      set: {ds_soldier_type_name: Oclatian legionnaires}
-      reason: Typo "legionaires".
-    90102:
-      set: {ds_soldier_type_name: Thelarian legionnaires}
-      reason: Typo "legionaires".
+    tkey_soldier_type:
+        7021:
+            set: { ds_soldier_type_name_german: Zammorkische Schützen }
+            reason: German typo "Zammmorkische".
+        15000:
+            set: { ds_soldier_type_name: Oclatian legionnaires }
+            reason: Typo "legionaires".
+        90102:
+            set: { ds_soldier_type_name: Thelarian legionnaires }
+            reason: Typo "legionaires".
 
-  tkey_item:
-    53:
-      set: {ds_item_name: thief's toolkit}
-      reason: Typo "thieve's".
-    55:
-      set: {ds_item_name_german: Chirurgenausrüstung}
-      reason: German typo "Chirugen".
-    56:
-      set: {ds_item_name: small apothecary}
-      reason: Typo "apocathery".
-    186:
-      set: {ds_item_name: split-tipped sword}
-      reason: Stray hyphen in "split-tipped-sword".
-    206:
-      set: {ds_item_name_german: leichtes Rapier}
-      reason: German grammar; the table has "leichte Rapier".
-    501:
-      set: {ds_item_name_german: Zwergische Höhlenerforschungsausstattung}
-      reason: The German name is plural for a single kit.
-    502:
-      set: {ds_item_name: original Darinian thief's tools, ds_item_name_german: Original Dariner Diebeswerkzeug}
-      reason: Typos "thieve's" and "Orginal".
-    504:
-      set: {ds_item_name_german: Tigallische Chirurgenausrüstung}
-      reason: German typo "Chirugen".
-    510:
-      set: {ds_item_name: sun amulet of the Church of Light}
-      reason: Typo "amulett".
-    512:
-      set: {ds_item_name: book of explosions and potions}
-      reason: One book; the German name is singular (Buch).
-    526:
-      set: {ds_item_name: amulet of the grey sun}
-      reason: Typo "amulett".
-    528:
-      set: {ds_item_name: amulet of compassion}
-      reason: Typo "amulett".
-    529:
-      set: {ds_item_name: amulet of mental stability}
-      reason: Typo "amulett".
-    542:
-      set: {ds_item_name: magical quartz crystal}
-      reason: Typo "quarz".
-    548:
-      set: {ds_item_name: demon head amulet}
-      reason: Typo "amulett".
-    571:
-      set: {ds_item_name: fine dwarven crossbow}
-      reason: Typo "dwarwen".
-    644:
-      set: {ds_item_name_german: Oldrazekstab}
-      reason: Written as one word like the other Drazek staffs.
-    645:
-      set: {ds_item_name_german: Uldrazekstab}
-      reason: Written as one word like the other Drazek staffs.
-    659:
-      set: {ds_item_name: potion of magic power}
-      reason: A missing "of"; the German name is Trunk der Zauberkraft.
-    766:
-      set: {ds_item_name_german: juwelenbesetztes Schwert}
-      reason: The German name says key ("Schlüssel") for a sword.
-    910:
-      set: {ds_item_name: vial of unholy frankincense}
-      reason: Typo "vile"; the German name is Phiole.
+    tkey_item:
+        53:
+            set: { ds_item_name: thief's toolkit }
+            reason: Typo "thieve's".
+        55:
+            set: { ds_item_name_german: Chirurgenausrüstung }
+            reason: German typo "Chirugen".
+        56:
+            set: { ds_item_name: small apothecary }
+            reason: Typo "apocathery".
+        186:
+            set: { ds_item_name: split-tipped sword }
+            reason: Stray hyphen in "split-tipped-sword".
+        206:
+            set: { ds_item_name_german: leichtes Rapier }
+            reason: German grammar; the table has "leichte Rapier".
+        501:
+            set: { ds_item_name_german: Zwergische Höhlenerforschungsausstattung }
+            reason: The German name is plural for a single kit.
+        502:
+            set: { ds_item_name: original Darinian thief's tools, ds_item_name_german: Original Dariner Diebeswerkzeug }
+            reason: Typos "thieve's" and "Orginal".
+        504:
+            set: { ds_item_name_german: Tigallische Chirurgenausrüstung }
+            reason: German typo "Chirugen".
+        510:
+            set: { ds_item_name: sun amulet of the Church of Light }
+            reason: Typo "amulett".
+        512:
+            set: { ds_item_name: book of explosions and potions }
+            reason: One book; the German name is singular (Buch).
+        526:
+            set: { ds_item_name: amulet of the grey sun }
+            reason: Typo "amulett".
+        528:
+            set: { ds_item_name: amulet of compassion }
+            reason: Typo "amulett".
+        529:
+            set: { ds_item_name: amulet of mental stability }
+            reason: Typo "amulett".
+        542:
+            set: { ds_item_name: magical quartz crystal }
+            reason: Typo "quarz".
+        548:
+            set: { ds_item_name: demon head amulet }
+            reason: Typo "amulett".
+        571:
+            set: { ds_item_name: fine dwarven crossbow }
+            reason: Typo "dwarwen".
+        644:
+            set: { ds_item_name_german: Oldrazekstab }
+            reason: Written as one word like the other Drazek staffs.
+        645:
+            set: { ds_item_name_german: Uldrazekstab }
+            reason: Written as one word like the other Drazek staffs.
+        659:
+            set: { ds_item_name: potion of magic power }
+            reason: A missing "of"; the German name is Trunk der Zauberkraft.
+        766:
+            set: { ds_item_name_german: juwelenbesetztes Schwert }
+            reason: The German name says key ("Schlüssel") for a sword.
+        910:
+            set: { ds_item_name: vial of unholy frankincense }
+            reason: Typo "vile"; the German name is Phiole.

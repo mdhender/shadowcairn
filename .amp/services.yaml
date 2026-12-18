@@ -4,23 +4,23 @@
 # The services use storage/dev.sqlite because the game tests read storage/database.sqlite
 # and fail when it exists without Channing's imported game data.
 services:
-  web:
-    command: >-
-      go run . migrate --force &&
-      APP_URL="$PUBLIC_URL" SERVER_PORT="$PORT"
-      exec go run github.com/air-verse/air@v1.67.4
-    env:
-      DATABASE_URL: sqlite:storage/dev.sqlite
-    health: /
-    portal:
-      url: /__dev/log-me-in/$AMP_USER_EMAIL?returnTo=/reports
-      title: Shadowcairn
-      description: Signed in as $AMP_USER_EMAIL. Frontend changes need a page reload.
-  queue:
-    command: exec go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work
-    env:
-      DATABASE_URL: sqlite:storage/dev.sqlite
-      # Jobs build links from APP_URL; the reference also starts the queue after web has migrated.
-      APP_URL: ${services.web.publicURL}
-  assets:
-    command: exec npx vp build --watch
+    web:
+        command: >-
+            go run . migrate --force &&
+            APP_URL="$PUBLIC_URL" SERVER_PORT="$PORT"
+            exec go run github.com/air-verse/air@v1.67.4
+        env:
+            DATABASE_URL: sqlite:storage/dev.sqlite
+        health: /
+        portal:
+            url: /__dev/log-me-in/$AMP_USER_EMAIL?returnTo=/reports
+            title: Shadowcairn
+            description: Signed in as $AMP_USER_EMAIL. Frontend changes need a page reload.
+    queue:
+        command: exec go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work
+        env:
+            DATABASE_URL: sqlite:storage/dev.sqlite
+            # Jobs build links from APP_URL; the reference also starts the queue after web has migrated.
+            APP_URL: ${services.web.publicURL}
+    assets:
+        command: exec npx vp build --watch

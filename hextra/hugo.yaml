@@ -4,43 +4,43 @@ title: Mysticora
 publishDir: ../public/docs
 
 module:
-  imports:
-    - path: github.com/imfing/hextra
+    imports:
+        - path: github.com/imfing/hextra
 
 enableRobotsTXT: true
 enableGitInfo: false
 
 markup:
-  goldmark:
-    renderer:
-      unsafe: true
-  highlight:
-    noClasses: false
+    goldmark:
+        renderer:
+            unsafe: true
+    highlight:
+        noClasses: false
 
 menu:
-  main:
-    - name: Guide
-      pageRef: /guide
-      weight: 10
-    - name: Handbook
-      pageRef: /handbook
-      weight: 20
-    - name: Search
-      weight: 30
-      params:
-        type: search
+    main:
+        - name: Guide
+          pageRef: /guide
+          weight: 10
+        - name: Handbook
+          pageRef: /handbook
+          weight: 20
+        - name: Search
+          weight: 30
+          params:
+              type: search
 
 params:
-  navbar:
-    displayTitle: true
-    displayLogo: false
-  footer:
-    displayCopyright: false
-    displayPoweredBy: true
-  page:
-    width: wide
-  search:
-    enable: true
-    type: flexsearch
-    flexsearch:
-      index: content
+    navbar:
+        displayTitle: true
+        displayLogo: false
+    footer:
+        displayCopyright: false
+        displayPoweredBy: true
+    page:
+        width: wide
+    search:
+        enable: true
+        type: flexsearch
+        flexsearch:
+            index: content
