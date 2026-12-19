@@ -29,7 +29,7 @@ const copy = {
     en: {
         headTitle: 'Setup System',
         title: 'Position Setup System',
-        intro: 'Spend setup points to design your starting characters, groups, habitations, estates, buildings, and soldiers.',
+        intro: 'Spend setup points to customize characters, equip them with items, and recruit soldiers for your groups.',
         newDraft: 'Start a New Position Draft',
         limit: 'You can have one position per game. Starting a draft reserves your place.',
         noGames: 'No games are available for a new draft.',
@@ -52,7 +52,7 @@ const copy = {
     de: {
         headTitle: 'Aufbausystem',
         title: 'Aufbausystem für Positionen',
-        intro: 'Setze deine Aufstellungspunkte ein, um deine Startcharaktere, Gruppen, Städte, Landgüter, Gebäude und Soldaten zu gestalten.',
+        intro: 'Mit Aufstellungspunkten kannst du Charaktere gestalten, sie ausrüsten und Soldaten für deine Gruppen anwerben.',
         newDraft: 'Neuen Positionsentwurf anlegen',
         limit: 'Du kannst pro Spiel eine Position haben. Schon der Entwurf reserviert deinen Platz.',
         noGames: 'Für einen neuen Entwurf steht kein Spiel zur Verfügung.',

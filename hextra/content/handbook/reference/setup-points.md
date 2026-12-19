@@ -32,14 +32,15 @@ Each game sets its own prices, so a future game may differ.
 
 ## Basic purchases
 
+<!-- source: Setup/Show.tsx lists existing holdings without purchase forms (#130). -->
+You can buy characters, groups, soldiers and items in the builder.
+You can view existing estates, habitations and buildings there, but you cannot buy them yet.
+
 | Purchase | Cost | Includes |
 |---|---:|---|
 | main character | 0 | |
 | another character | 5 or more | the minimum net cost of the character |
 | group | 15 | a group; add at least 5 soldiers |
-| estate | 50 | 500 inhabitants and a manor |
-| habitation | 80 | 500 inhabitants and a tower |
-| building | by type | see [buildings](#buildings) |
 | item | by price | see [money and items](#money-and-items) |
 
 <!-- conflict: setup.html (2001) also offers regions (200), realms (500), peoples (600) and race definitions (200), bought jointly with other players for up to 50% of a position's points. Game 10's setup tables (tfix_stp_conf_game_object) offer none of these, and the setup app has no code for joint purchases. This page follows game 10. -->
@@ -249,6 +250,9 @@ For example, 20 standard swordsmen cost 20 × (0.25 + 1) = 25 points, plus 15 fo
 
 ## Estates and habitations
 
+The builder does not yet offer estates or habitations.
+These game 10 prices include a manor for an estate or a tower for a habitation.
+
 | Option | Estate | Habitation |
 |---|---:|---:|
 | basic cost, with 500 inhabitants | 50 | 80 |
@@ -262,6 +266,8 @@ For example, 20 standard swordsmen cost 20 × (0.25 + 1) = 25 points, plus 15 fo
 For example, an estate with a castle instead of a manor costs 50 + (40 − 10) = 80 points.
 
 ## Buildings
+
+The builder does not yet offer buildings at these game 10 prices.
 
 | Building | Cost |
 |---|---:|
