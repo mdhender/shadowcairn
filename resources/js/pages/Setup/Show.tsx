@@ -7,6 +7,7 @@ interface CheckMessage {
     scope: string;
     severity: 'ok' | 'warning' | 'error';
     message: string;
+    message_german: string;
 }
 
 interface SoldierUnitDraft {
@@ -242,7 +243,8 @@ export default function Show({ draft, catalog, checks, has_errors, is_admin }: P
                                           : 'text-emerald-700 dark:text-emerald-400'
                                 }
                             >
-                                [{t.severity[c.severity] ?? c.severity.toUpperCase()}] {c.message}
+                                [{t.severity[c.severity] ?? c.severity.toUpperCase()}]{' '}
+                                {isGerman ? c.message_german || c.message : c.message}
                             </li>
                         ))}
                     </ul>

@@ -389,3 +389,27 @@ func TestSetupKeepsOneMainCharacter(t *testing.T) {
 	client.ActingAs(&user).Delete(fmt.Sprintf("%s/entities/character/%d", show, ids["Edric"])).AssertRedirect(show)
 	client.AssertDatabaseCount("setup_characters", 0)
 }
+
+// SC-P2-10: the legacy Setup System checked positions in German too
+// (tfix_setup_text 223–262), so the checklist carries both languages.
+func TestSetupChecklistSpeaksGerman(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	user := client.Create(factories.User)
+	if err := model.Create(ctx, &models.Account{UserID: &user.ID, LoginName: "builder"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(ctx, &models.Game{ID: 801, ScenarioID: 1, AcceptNewPositions: true, SetupPoints: 100}); err != nil {
+		t.Fatal(err)
+	}
+	seedSetupCatalog(t, client, 801)
+	client.ActingAs(&user).Post("/setup", url.Values{"game_id": {"801"}, "name": {"Reed Company"}}).AssertOK().
+		AssertProp("checks.0.message", "Position must have a main character.").
+		AssertProp("checks.0.message_german", "Die Position braucht einen Hauptcharakter.").
+		AssertProp("checks.1.message", "100.0 setup points remain unspent.").
+		AssertProp("checks.1.message_german", "100,0 Aufstellungspunkte sind noch frei.")
+	client.ActingAs(&user).Post("/setup/1/entities", url.Values{"kind": {"character"}, "first_name": {"Edric"}}).AssertRedirect("/setup/1")
+	client.ActingAs(&user).Get("/setup/1").
+		AssertProp("checks.0.message", "Edric: Character age phase is required.").
+		AssertProp("checks.0.message_german", "Edric: Der Charakter braucht ein Alter.")
+}

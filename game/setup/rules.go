@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -21,6 +22,21 @@ type CheckMessage struct {
 	Scope    string   `json:"scope"`
 	Severity Severity `json:"severity"`
 	Message  string   `json:"message"`
+	// MessageGerman follows the German texts of tfix_setup_text (SC-P2-10).
+	MessageGerman string `json:"message_german"`
+}
+
+// germanName is a choice's German name, else its English one.
+func germanName(c Choice) string {
+	if c.NameGerman != "" {
+		return c.NameGerman
+	}
+	return c.Name
+}
+
+// germanNumber formats v with a decimal comma.
+func germanNumber(v float64, digits int) string {
+	return strings.Replace(strconv.FormatFloat(v, 'f', digits, 64), ".", ",", 1)
 }
 
 // Constants of the PHP Setup System (myrDefinitions.php and the class files).
@@ -669,7 +685,7 @@ func CheckPosition(pos *PositionDraft, cat *Catalog, p GamePricing) []CheckMessa
 	var msgs []CheckMessage
 
 	if strings.TrimSpace(pos.Name) == "" && strings.TrimSpace(pos.NameGerman) == "" {
-		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position name is required."})
+		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position name is required.", MessageGerman: "Die Position braucht einen Namen."})
 	}
 
 	mains := 0
@@ -681,56 +697,62 @@ func CheckPosition(pos *PositionDraft, cat *Catalog, p GamePricing) []CheckMessa
 	}
 	switch {
 	case mains == 0:
-		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position must have a main character."})
+		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position must have a main character.", MessageGerman: "Die Position braucht einen Hauptcharakter."})
 	case mains > 1:
-		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position must have only one main character."})
+		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position must have only one main character.", MessageGerman: "Die Position darf nur einen Hauptcharakter haben."})
 	}
 
 	for _, g := range pos.Groups {
 		scope := fmt.Sprintf("group:%d", g.ID)
 		if strings.TrimSpace(g.Name) == "" && strings.TrimSpace(g.NameGerman) == "" {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Group name is required."})
+			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Group name is required.", MessageGerman: "Die Gruppe braucht einen Namen."})
+		}
+		groupGerman := g.NameGerman
+		if groupGerman == "" {
+			groupGerman = g.Name
 		}
 		soldiers := 0
 		for _, unit := range g.SoldierUnits {
 			if !pos.CanRecruit(cat, unit) {
-				msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: fmt.Sprintf("%s: remove unavailable soldier unit #%d and choose another.", g.Name, unit.ID)})
+				msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: fmt.Sprintf("%s: remove unavailable soldier unit #%d and choose another.", g.Name, unit.ID),
+					MessageGerman: fmt.Sprintf("%s: Entferne den nicht verfügbaren Trupp #%d und wähle einen anderen.", groupGerman, unit.ID)})
 				continue
 			}
 			soldiers += unit.Amount
 		}
 		if soldiers < 5 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: fmt.Sprintf("%s needs at least 5 soldiers across its units (currently %d).", g.Name, soldiers)})
+			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: fmt.Sprintf("%s needs at least 5 soldiers across its units (currently %d).", g.Name, soldiers),
+				MessageGerman: fmt.Sprintf("%s braucht in allen Trupps zusammen mindestens 5 Soldaten (derzeit %d).", groupGerman, soldiers)})
 		}
 	}
 
 	for _, b := range pos.Buildings {
 		scope := fmt.Sprintf("building:%d", b.ID)
 		if strings.TrimSpace(b.Name) == "" && strings.TrimSpace(b.NameGerman) == "" {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Building name is required."})
+			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Building name is required.", MessageGerman: "Das Gebäude braucht einen Namen."})
 		}
 		if b.BuildingTypeID <= 0 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Building type is required."})
+			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Building type is required.", MessageGerman: "Das Gebäude braucht einen Gebäudetyp."})
 		}
 	}
 
 	for _, h := range pos.Habitations {
 		scope := fmt.Sprintf("habitation:%d", h.ID)
 		if strings.TrimSpace(h.Name) == "" {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Habitation name is required."})
+			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Habitation name is required.", MessageGerman: "Die Stadt braucht einen Namen."})
 		}
 	}
 
 	for _, e := range pos.Estates {
 		scope := fmt.Sprintf("estate:%d", e.ID)
 		if strings.TrimSpace(e.Name) == "" {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Estate name is required."})
+			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Estate name is required.", MessageGerman: "Das Landgut braucht einen Namen."})
 		}
 		if e.TillageTypeID <= 0 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Estate tillage type is required."})
+			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Estate tillage type is required.", MessageGerman: "Das Landgut braucht eine Art des Anbaus."})
 		}
 		if e.SpecialProduceID <= 0 {
-			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityWarning, Message: "Estate has no special produce selected."})
+			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityWarning, Message: "Estate has no special produce selected.", MessageGerman: "Für das Landgut ist kein spezielles Produkt gewählt."})
 		}
 	}
 
@@ -740,24 +762,27 @@ func CheckPosition(pos *PositionDraft, cat *Catalog, p GamePricing) []CheckMessa
 			Scope:    "position",
 			Severity: SeverityError,
 			Message:  fmt.Sprintf("Setup points used (%.2f) exceed maximum allowed (%.2f).", pos.SetupPointsUsed, maxPts),
+			MessageGerman: fmt.Sprintf("Die verwendeten Aufstellungspunkte (%s) übersteigen das Maximum (%s).",
+				germanNumber(pos.SetupPointsUsed, 2), germanNumber(maxPts, 2)),
 		})
 	} else {
 		remaining := math.Max(0, maxPts-math.Ceil(pos.SetupPointsUsed*10)/10)
 		if remaining >= 1 {
 			msgs = append(msgs, CheckMessage{
-				Scope:    "position",
-				Severity: SeverityWarning,
-				Message:  fmt.Sprintf("%.1f setup points remain unspent.", remaining),
+				Scope:         "position",
+				Severity:      SeverityWarning,
+				Message:       fmt.Sprintf("%.1f setup points remain unspent.", remaining),
+				MessageGerman: germanNumber(remaining, 1) + " Aufstellungspunkte sind noch frei.",
 			})
 		}
 	}
 
 	if len(pos.ReportFormats) == 0 {
-		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "At least one report file format must be selected."})
+		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "At least one report file format must be selected.", MessageGerman: "Wähle mindestens ein Berichtsdateiformat."})
 	}
 
 	if len(msgs) == 0 {
-		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityOK, Message: "Position setup passes all checks."})
+		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityOK, Message: "Position setup passes all checks.", MessageGerman: "Die Position erfüllt alle Aufstellungsregeln."})
 	}
 	return msgs
 }
@@ -769,58 +794,59 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 	var msgs []CheckMessage
 	scope := fmt.Sprintf("character:%d", c.ID)
 	label := c.DisplayName()
-	report := func(severity Severity, format string, args ...any) {
-		name := label
+	report := func(severity Severity, en, de string) {
+		name, nameGerman := label, label
 		if name == "" {
-			name = "Unnamed character"
+			name, nameGerman = "Unnamed character", "Unbenannter Charakter"
 		}
-		msgs = append(msgs, CheckMessage{Scope: scope, Severity: severity, Message: name + ": " + fmt.Sprintf(format, args...)})
+		msgs = append(msgs, CheckMessage{Scope: scope, Severity: severity, Message: name + ": " + en, MessageGerman: nameGerman + ": " + de})
 	}
 
 	if label == "" {
-		report(SeverityError, "Character must have a name.")
+		report(SeverityError, "Character must have a name.", "Der Charakter braucht einen Namen.")
 	}
 	if c.IsMain && c.MonthlyPay != 0 {
-		report(SeverityError, "Only followers can receive wages. Save the main character again to clear the wage.")
+		report(SeverityError, "Only followers can receive wages. Save the main character again to clear the wage.",
+			"Nur Gefolgsleute erhalten Lohn. Speichere den Hauptcharakter erneut, um den Lohn zu löschen.")
 	}
 	if !c.UseFirstName && !c.UseFamilyName && !c.UseAppellation {
-		report(SeverityError, "Character must enable at least one name option.")
+		report(SeverityError, "Character must enable at least one name option.", "Mindestens eine Namenseinstellung muss aktiv sein.")
 	}
 	if (c.UseFirstName && strings.TrimSpace(c.FirstName) == "") ||
 		(c.UseFamilyName && strings.TrimSpace(c.FamilyName) == "") ||
 		(c.UseAppellation && strings.TrimSpace(c.Appellation) == "") {
-		report(SeverityError, "Enabled character name option is blank.")
+		report(SeverityError, "Enabled character name option is blank.", "Eine aktive Namenseinstellung ist leer.")
 	}
 	if c.RaceID <= 0 {
-		report(SeverityError, "Character race is required.")
+		report(SeverityError, "Character race is required.", "Der Charakter braucht eine Rasse.")
 	}
 	if _, ok := findChoice(cat.AgePhases, c.AgePhaseID); !ok {
-		report(SeverityError, "Character age phase is required.")
+		report(SeverityError, "Character age phase is required.", "Der Charakter braucht ein Alter.")
 	}
 	if c.SexID <= 0 {
-		report(SeverityError, "Character sex is required.")
+		report(SeverityError, "Character sex is required.", "Der Charakter braucht ein Geschlecht.")
 	} else if c.RaceID > 0 && !hasPair(cat.RaceSexes, c.RaceID, c.SexID) {
-		report(SeverityError, "Character sex does not exist for the race.")
+		report(SeverityError, "Character sex does not exist for the race.", "Die Rasse kennt das gewählte Geschlecht nicht.")
 	}
 	if c.CharacterClassID <= 0 {
-		report(SeverityError, "Character class is required.")
+		report(SeverityError, "Character class is required.", "Der Charakter braucht eine Charakterklasse.")
 	}
 	if c.PeopleID <= 0 {
-		report(SeverityError, "Character people is required.")
+		report(SeverityError, "Character people is required.", "Der Charakter braucht ein Volk.")
 	} else if c.RaceID > 0 && !hasPair(cat.RacePeoples, c.RaceID, c.PeopleID) {
-		report(SeverityError, "Character people does not belong to the race.")
+		report(SeverityError, "Character people does not belong to the race.", "Das Volk passt nicht zur Rasse.")
 	}
 	if c.SocialClassID <= 0 {
-		report(SeverityError, "Character social class is required.")
+		report(SeverityError, "Character social class is required.", "Der Charakter braucht eine soziale Klasse.")
 	} else if c.CharacterClassID > 0 && !hasPair(cat.ClassSocialClasses, c.CharacterClassID, c.SocialClassID) {
-		report(SeverityError, "Character social class does not suit the character class.")
+		report(SeverityError, "Character social class does not suit the character class.", "Die soziale Klasse ist für die Charakterklasse nicht erlaubt.")
 	}
 	if c.FaithID <= 0 {
-		report(SeverityError, "Character faith is required.")
+		report(SeverityError, "Character faith is required.", "Der Charakter braucht einen Glauben.")
 	}
 
 	if len(c.Skills) == 0 {
-		report(SeverityWarning, "Character has no skills.")
+		report(SeverityWarning, "Character has no skills.", "Der Charakter hat keine Fertigkeiten.")
 	}
 	granted := 0
 	grantedSquares := 0.0
@@ -828,16 +854,18 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 		if s.GrantedByClassLevel {
 			if !c.CanGrantSkill(cat, s.SkillID) {
 				skill, _ := findChoice(cat.Skills, s.SkillID)
-				report(SeverityError, "The current class cannot grant %s. Save the skill without the grant.", skill.Name)
+				report(SeverityError, fmt.Sprintf("The current class cannot grant %s. Save the skill without the grant.", skill.Name),
+					fmt.Sprintf("Die aktuelle Klasse kann %s nicht gewähren. Speichere die Fertigkeit ohne Gewährung.", germanName(skill)))
 			}
 			granted++
 			grantedSquares += s.Level * s.Level
 		}
 	}
 	if granted > 2 {
-		report(SeverityError, "At most two skills can be granted by the class level.")
+		report(SeverityError, "At most two skills can be granted by the class level.", "Die Klassenstufe gewährt höchstens zwei Fertigkeiten.")
 	} else if grantedSquares > 2*c.ClassLevel*c.ClassLevel {
-		report(SeverityError, "The skills granted by the class level exceed what class level %.1f grants.", c.ClassLevel)
+		report(SeverityError, fmt.Sprintf("The skills granted by the class level exceed what class level %.1f grants.", c.ClassLevel),
+			"Die gewährten Fertigkeiten übersteigen, was Klassenstufe "+germanNumber(c.ClassLevel, 1)+" gewährt.")
 	}
 
 	for _, t := range c.Traits {
@@ -845,7 +873,8 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 		for _, other := range c.Traits {
 			if trait.OppositeID != 0 && other.TraitID == trait.OppositeID && t.TraitID < other.TraitID {
 				opposite, _ := findChoice(cat.Traits, other.TraitID)
-				report(SeverityError, "Character cannot be both %s and %s.", trait.Name, opposite.Name)
+				report(SeverityError, fmt.Sprintf("Character cannot be both %s and %s.", trait.Name, opposite.Name),
+					fmt.Sprintf("Der Charakter kann nicht zugleich %s und %s sein.", germanName(trait), germanName(opposite)))
 			}
 		}
 	}
@@ -854,14 +883,16 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 		symbol, _ := findChoice(cat.SpellSymbols, s.SpellSymbolID)
 		if !slices.ContainsFunc(c.Skills, func(s CharacterSkill) bool { return s.SkillID == symbol.SkillID }) {
 			skill, _ := findChoice(cat.Skills, symbol.SkillID)
-			report(SeverityError, "Spell symbol %s needs the skill %s.", symbol.Name, skill.Name)
+			report(SeverityError, fmt.Sprintf("Spell symbol %s needs the skill %s.", symbol.Name, skill.Name),
+				fmt.Sprintf("Das Zaubersymbol %s braucht die Fertigkeit %s.", germanName(symbol), germanName(skill)))
 		}
 	}
 
 	for _, it := range c.Items {
 		if it.Amount <= 0 {
 			item, _ := findChoice(cat.Items, it.ItemID)
-			report(SeverityError, "Item %s needs an amount above zero.", item.Name)
+			report(SeverityError, fmt.Sprintf("Item %s needs an amount above zero.", item.Name),
+				fmt.Sprintf("Für den Gegenstand %s fehlt eine Mengenangabe.", germanName(item)))
 		}
 	}
 
@@ -870,10 +901,12 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 		minimum = p.MainCharacterPurchaseMinimum
 	}
 	if c.SetupCost < minimum {
-		report(SeverityError, "Character must cost at least %.2f setup points.", minimum)
+		report(SeverityError, fmt.Sprintf("Character must cost at least %.2f setup points.", minimum),
+			"Der Charakter muss mindestens "+germanNumber(minimum, 2)+" Aufstellungspunkte kosten.")
 	}
 	if c.Costs.Negative < -p.CharacterNegativePointsLimit {
-		report(SeverityError, "Character can give back at most %.2f setup points.", p.CharacterNegativePointsLimit)
+		report(SeverityError, fmt.Sprintf("Character can give back at most %.2f setup points.", p.CharacterNegativePointsLimit),
+			"Der Charakter darf höchstens "+germanNumber(p.CharacterNegativePointsLimit, 2)+" Aufstellungspunkte zurückgeben.")
 	}
 	return msgs
 }
