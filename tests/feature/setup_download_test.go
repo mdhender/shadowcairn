@@ -73,6 +73,53 @@ func TestSetupImportFailureLeavesSubmissionRetryable(t *testing.T) {
 	}
 }
 
+// SC-P2-15: morg_download_setups.bas uses Setup_Language for the new position.
+func TestSetupReportLanguageFollowsRegistration(t *testing.T) {
+	for _, tc := range []struct{ languageID, want string }{{"1", "ENGLISH"}, {"2", "GERMAN"}} {
+		t.Run(tc.want, func(t *testing.T) {
+			client := tests.New(t)
+			ctx := client.Context()
+			conn := db.From(ctx)
+			seedReportFixture(t, client)
+			seedSetupCatalog(t, client, 10)
+			if _, err := conn.ExecContext(ctx, `UPDATE games SET accept_new_positions=1 WHERE id=10`); err != nil {
+				t.Fatal(err)
+			}
+			client.Post("/register", url.Values{
+				"name": {"Reed"}, "login_name": {"reed"}, "email": {"reed@example.com"},
+				"setup_language_id": {tc.languageID}, "password": {"secret12345"},
+			}).AssertRedirect("/account")
+			player, err := model.Query[models.User]().WhereEq("email", "reed@example.com").First(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			client.ActingAs(&player).Post("/setup", url.Values{"game_id": {"10"}, "name": {"Reed Company"}}).
+				AssertProp("draft.alternative_language", tc.want == "GERMAN")
+			var id int64
+			if err := conn.QueryRowContext(ctx, `SELECT id FROM setup_positions WHERE name='Reed Company'`).Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			show := fmt.Sprintf("/setup/%d", id)
+			client.ActingAs(&player).Patch(show, url.Values{"name": {"Reed Guard"}}).AssertRedirect(show)
+			client.ActingAs(&player).Post(show+"/entities", url.Values{"kind": {"character"}, "first_name": {"Edric"}}).AssertRedirect(show)
+			var charID int64
+			if err := conn.QueryRowContext(ctx, `SELECT id FROM setup_characters WHERE setup_position_id=?`, id).Scan(&charID); err != nil {
+				t.Fatal(err)
+			}
+			client.ActingAs(&player).Patch(fmt.Sprintf("%s/characters/%d", show, charID), characterForm("Edric", "Vane", "3")).AssertRedirect(show)
+			client.ActingAs(&player).Post(show+"/submission", nil).AssertRedirect(show)
+			result, err := setup.DownloadPosition(ctx, conn, id, time.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			path := fmt.Sprintf("/games/10/positions/%d/report", result.PositionID)
+			client.ActingAs(&player).Get(path).AssertProp("report.lang", tc.want)
+			client.ActingAs(&player).Get(path+"?lang=de").AssertProp("report.lang", "GERMAN")
+			client.ActingAs(&player).Get(path+"?lang=en").AssertProp("report.lang", "ENGLISH")
+		})
+	}
+}
+
 func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()

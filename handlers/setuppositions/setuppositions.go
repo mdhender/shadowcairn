@@ -43,7 +43,7 @@ type createSetupForm struct {
 	GameID              int64  `json:"game_id"`
 	Name                string `json:"name"`
 	NameGerman          string `json:"name_german"`
-	AlternativeLanguage bool   `json:"alternative_language"`
+	AlternativeLanguage *bool  `json:"alternative_language"`
 }
 
 func (f *createSetupForm) Rules() validation.Rules {
@@ -57,7 +57,7 @@ func (f *createSetupForm) Rules() validation.Rules {
 type updateSetupForm struct {
 	Name                string `json:"name"`
 	NameGerman          string `json:"name_german"`
-	AlternativeLanguage bool   `json:"alternative_language"`
+	AlternativeLanguage *bool  `json:"alternative_language"`
 	ReportFormat        string `json:"report_format"`
 }
 
@@ -162,9 +162,9 @@ func Store(r *web.Request) *web.Response {
 	sqlDB := db.From(r)
 	res, err := sqlDB.ExecContext(r,
 		`INSERT INTO setup_positions (game_id, account_id, name, name_german, alternative_language, submitted, downloaded, setup_points_used, max_setup_points, report_formats_json, created_at, updated_at)
-		 SELECT ?, ?, ?, ?, ?, 0, 0, 0, ?, '["html"]', ?, ?
+		 SELECT ?, ?, ?, ?, COALESCE(?, ?), 0, 0, 0, ?, '["html"]', ?, ?
 		 WHERE ? OR ? NOT IN (`+occupiedGames+`)`,
-		form.GameID, acct.ID, strings.TrimSpace(form.Name), strings.TrimSpace(form.NameGerman), form.AlternativeLanguage, maxPts, nowStr, nowStr,
+		form.GameID, acct.ID, strings.TrimSpace(form.Name), strings.TrimSpace(form.NameGerman), form.AlternativeLanguage, acct.SetupLanguageID == 2, maxPts, nowStr, nowStr,
 		acct.IsAdmin, form.GameID, acct.ID, acct.ID,
 	)
 	if err != nil {
@@ -256,7 +256,7 @@ func Update(r *web.Request) *web.Response {
 	formatsJSON, _ := json.Marshal(formats)
 	nowStr := date.Now(r).UTC().Format("2006-01-02 15:04:05")
 	if _, err := db.From(r).ExecContext(r,
-		`UPDATE setup_positions SET name = ?, name_german = ?, alternative_language = ?, report_formats_json = ?, updated_at = ? WHERE id = ?`,
+		`UPDATE setup_positions SET name = ?, name_german = ?, alternative_language = COALESCE(?, alternative_language), report_formats_json = ?, updated_at = ? WHERE id = ?`,
 		strings.TrimSpace(form.Name), strings.TrimSpace(form.NameGerman), form.AlternativeLanguage, string(formatsJSON), nowStr, setupID,
 	); err != nil {
 		return web.Fail(err)

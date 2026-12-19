@@ -14,6 +14,8 @@ In this lesson you'll register, spend 100 setup points on a warrior named Edric 
 
 Choose **Register** and fill in **Display Name**, **Login Handle**, **Email** and **Password**.
 Use at least eight characters for your password and leave **Preferred Language** on **English** for this lesson.
+<!-- source: morg_download_setups.bas Setup_Language, handlers/setuppositions and game/reports/generate.go -->
+Your new position uses this language for reports by default.
 Choose **Create Account**.
 You should see your account number and login handle on the **Account** page.
 
