@@ -49,14 +49,14 @@ Its results still differ from legacy for reasons that are not port bugs:
 ## Baseline
 
 Day 141 examines 514 orders, executes 498 and skips 16 on their condition, with no unported actions and no simulation log errors.
-279 orders end with their legacy status and 123 revoked orders stay unrun.
-The other 233 differ:
+278 orders end with their legacy status and 123 revoked orders stay unrun.
+The other 234 differ:
 
 | Difference | Orders |
 | --- | ---: |
-| Legacy ran the order or gave a system error; the port ends in a user error | 91 |
-| Legacy ended in a user error or revoked it; the port runs the order | 68 |
-| Both ran it, with a different degree of success | 59 |
+| Legacy ran the order or gave a system error; the port ends in a user error | 93 |
+| Legacy gave a user or system error; the port starts or completes the order | 66 |
+| Both ran it, with a different outcome or state of completion | 60 |
 | Legacy revoked the order; the port ends in a user error | 1 |
 | The port revokes the order before it runs | 13 |
 | The port leaves the order pending | 1 |
