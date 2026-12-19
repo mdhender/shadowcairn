@@ -72,7 +72,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	c := ch.character
-	sqlDB := db.From(r)
+	sqlDB, err := db.From(r).Begin(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	defer sqlDB.Rollback(r)
 
 	switch form.Kind {
 	case "skill":
@@ -166,7 +170,13 @@ func Store(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
-	return ch.recalculate(r)
+	if _, _, err := setup.SaveRecalculatedCosts(r, sqlDB, ch.setupID); err != nil {
+		return web.Fail(err)
+	}
+	if err := sqlDB.Commit(r); err != nil {
+		return web.Fail(err)
+	}
+	return web.RedirectRoute("setup.show", "setup", ch.setupID)
 }
 
 func Update(r *web.Request) *web.Response {
@@ -227,7 +237,7 @@ func Destroy(r *web.Request) *web.Response {
 	c := ch.character
 	if kind == "skill" {
 		i := slices.IndexFunc(c.Skills, func(s setup.CharacterSkill) bool { return s.ID == choiceID })
-		if i >= 0 && c.Skills[i].SkillID == setup.LiteracySkillID && ch.needsLiteracy() {
+		if i >= 0 && c.Skills[i].SkillID == setup.LiteracySkillID && c.NeedsLiteracy(ch.cat) {
 			inertia.Flash(r, "toast", locale.Text(r,
 				"Literacy stays while another skill needs it.",
 				"Lesen und Schreiben bleibt, solange eine andere Fertigkeit es braucht."))
@@ -280,13 +290,6 @@ func find(list []setup.Choice, id int) (setup.Choice, bool) {
 		return setup.Choice{}, false
 	}
 	return list[i], true
-}
-
-func (ch characterRequest) needsLiteracy() bool {
-	return slices.ContainsFunc(ch.character.Skills, func(s setup.CharacterSkill) bool {
-		skill, _ := find(ch.cat.Skills, s.SkillID)
-		return skill.LiteracyNeeded
-	})
 }
 
 func (ch characterRequest) recalculate(r *web.Request) *web.Response {

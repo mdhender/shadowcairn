@@ -287,19 +287,30 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Abort(403)
 	}
 
-	sqlDB := db.From(r)
-	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE setup_group_id IN (SELECT id FROM setup_groups WHERE setup_position_id = ?)`, setupID)
-	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_groups WHERE setup_position_id = ?`, setupID)
+	sqlDB, err := db.From(r).Begin(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	defer sqlDB.Rollback(r)
+	if _, err := sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE setup_group_id IN (SELECT id FROM setup_groups WHERE setup_position_id = ?)`, setupID); err != nil {
+		return web.Fail(err)
+	}
 	for _, table := range []string{"setup_character_x_skills", "setup_character_x_traits", "setup_character_x_languages", "setup_character_x_spell_symbols", "setup_character_x_items"} {
 		if _, err := sqlDB.ExecContext(r, `DELETE FROM `+table+` WHERE setup_character_id IN (SELECT id FROM setup_characters WHERE setup_position_id = ?)`, setupID); err != nil {
 			return web.Fail(err)
 		}
 	}
-	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_characters WHERE setup_position_id = ?`, setupID)
-	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_habitations WHERE setup_position_id = ?`, setupID)
-	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_estates WHERE setup_position_id = ?`, setupID)
-	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_buildings WHERE setup_position_id = ?`, setupID)
-	_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_positions WHERE id = ?`, setupID)
+	for _, table := range []string{"setup_groups", "setup_characters", "setup_habitations", "setup_estates", "setup_buildings"} {
+		if _, err := sqlDB.ExecContext(r, `DELETE FROM `+table+` WHERE setup_position_id = ?`, setupID); err != nil {
+			return web.Fail(err)
+		}
+	}
+	if _, err := sqlDB.ExecContext(r, `DELETE FROM setup_positions WHERE id = ?`, setupID); err != nil {
+		return web.Fail(err)
+	}
+	if err := sqlDB.Commit(r); err != nil {
+		return web.Fail(err)
+	}
 
 	inertia.Flash(r, "toast", locale.Text(r, "Setup draft deleted.", "Aufbau-Entwurf gelöscht."))
 	return web.RedirectRoute("setup.index")

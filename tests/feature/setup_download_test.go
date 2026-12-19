@@ -23,6 +23,7 @@ func TestSetupImportFailureLeavesSubmissionRetryable(t *testing.T) {
 	for _, failure := range []struct{ name, inject, restore, message string }{
 		{"empty group", `INSERT INTO setup_groups (setup_position_id, name) SELECT id, 'Guard' FROM setup_positions`, `DELETE FROM setup_groups`, "failed validation"},
 		{"main wage", `UPDATE setup_characters SET monthly_pay=10`, `UPDATE setup_characters SET monthly_pay=0`, "failed validation"},
+		{"missing literacy", `INSERT INTO setup_character_x_skills (setup_character_id, skill_id, level) SELECT id, 30, 1 FROM setup_characters`, `DELETE FROM setup_character_x_skills WHERE skill_id=30`, "failed validation"},
 		{"second main", `INSERT INTO setup_characters (setup_position_id, is_main, first_name, character_class_id, social_class_id, faith_id, strength, constitution, intelligence, charisma, willpower, perception)
 		 SELECT setup_position_id, 1, 'Bram', 6, 3, 1, 3, 3, 3, 3, 3, 3 FROM setup_characters`, `DELETE FROM setup_characters WHERE first_name='Bram'`, "failed validation"},
 		{"skill", `CREATE TRIGGER interrupt BEFORE INSERT ON character_x_skills BEGIN SELECT RAISE(ABORT, 'skill interrupted'); END`, `DROP TRIGGER interrupt`, "skill interrupted"},

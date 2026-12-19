@@ -182,7 +182,11 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Abort(404)
 	}
 
-	sqlDB := db.From(r)
+	sqlDB, err := db.From(r).Begin(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	defer sqlDB.Rollback(r)
 	switch kind {
 	case "character":
 		// SC-P2-09: class.myrCharacter.php offers deletion only for followers.
@@ -195,7 +199,7 @@ func Destroy(r *web.Request) *web.Response {
 				return web.Fail(err)
 			}
 		}
-		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_characters WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
+		_, err = sqlDB.ExecContext(r, `DELETE FROM setup_characters WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
 	case "group":
 		if !slices.ContainsFunc(draft.Groups, func(g setup.GroupDraft) bool { return g.ID == entityID }) {
 			return web.Abort(404)
@@ -203,24 +207,25 @@ func Destroy(r *web.Request) *web.Response {
 		if _, err := sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE setup_group_id = ?`, entityID); err != nil {
 			return web.Fail(err)
 		}
-		if _, err := sqlDB.ExecContext(r, `DELETE FROM setup_groups WHERE setup_position_id = ? AND id = ?`, setupID, entityID); err != nil {
-			return web.Fail(err)
-		}
+		_, err = sqlDB.ExecContext(r, `DELETE FROM setup_groups WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
 	case "soldier_unit":
-		if _, err := sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE id = ? AND setup_group_id IN (SELECT id FROM setup_groups WHERE setup_position_id = ?)`, entityID, setupID); err != nil {
-			return web.Fail(err)
-		}
+		_, err = sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE id = ? AND setup_group_id IN (SELECT id FROM setup_groups WHERE setup_position_id = ?)`, entityID, setupID)
 	case "habitation":
-		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_habitations WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
+		_, err = sqlDB.ExecContext(r, `DELETE FROM setup_habitations WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
 	case "estate":
-		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_estates WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
+		_, err = sqlDB.ExecContext(r, `DELETE FROM setup_estates WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
 	case "building":
-		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_buildings WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
+		_, err = sqlDB.ExecContext(r, `DELETE FROM setup_buildings WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
 	default:
 		return web.Abort(404)
 	}
-
+	if err != nil {
+		return web.Fail(err)
+	}
 	if _, _, err := setup.SaveRecalculatedCosts(r, sqlDB, setupID); err != nil {
+		return web.Fail(err)
+	}
+	if err := sqlDB.Commit(r); err != nil {
 		return web.Fail(err)
 	}
 	return web.RedirectRoute("setup.show", "setup", setupID)

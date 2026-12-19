@@ -82,9 +82,12 @@ Each skill bought must be at level 1 or higher.
 
 [Character classes]({{< relref "/handbook/reference/character-classes.md" >}}) lists each class's basic and related skills.
 
-If a character has a skill that needs literacy, literacy at level 1 is free: its level-1 cost is taken off the character's total, once per character.
+The first skill that needs literacy automatically adds literacy at level 1 if the character lacks it.
+While any skill needs literacy, the character must keep it at level 1 or higher.
+The first level is free once per character, even if you bought literacy first.
+If the checklist flags missing literacy in an older draft, add literacy at level 1 before submitting.
 
-<!-- source: class.myrCharacter.php updateSkillsSetupCost subtracts the level-1 cost of literacy when the character has literacy and any skill with db_literacy_needed. setup.html (2001) says the character "automatically" gets literacy at level 1. -->
+<!-- source: class.myrCharacter.php saveSkills and updateSkillsSetupCost; setup.html (2001) says the character "automatically" gets literacy at level 1. -->
 
 The [skills]({{< relref "/handbook/reference/skills.md" >}}) page shows which skills need literacy.
 

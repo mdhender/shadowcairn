@@ -484,6 +484,13 @@ func (c *CharacterDraft) CanGrantSkill(cat *Catalog, skillID int) bool {
 	return c.ClassLevel >= 1 && cat.SkillRelation(c.CharacterClassID, skillID) == SkillRelationBasic
 }
 
+func (c *CharacterDraft) NeedsLiteracy(cat *Catalog) bool {
+	return slices.ContainsFunc(c.Skills, func(s CharacterSkill) bool {
+		skill, _ := findChoice(cat.Skills, s.SkillID)
+		return skill.LiteracyNeeded
+	})
+}
+
 func (cat *Catalog) NativeLanguage(peopleID int) int {
 	people, _ := findChoice(cat.Peoples, peopleID)
 	return people.LanguageID
@@ -565,12 +572,8 @@ func CharacterCost(c CharacterDraft, controllerCharisma float64, cat *Catalog, p
 	}
 
 	// updateSkillsSetupCost: literacy at level 1 is free when a skill needs it.
-	needsLiteracy := false
 	freeLiteracyCost := 0.0
 	for _, s := range c.Skills {
-		if skill, _ := findChoice(cat.Skills, s.SkillID); skill.LiteracyNeeded {
-			needsLiteracy = true
-		}
 		if s.GrantedByClassLevel && c.CanGrantSkill(cat, s.SkillID) {
 			continue
 		}
@@ -580,7 +583,7 @@ func CharacterCost(c CharacterDraft, controllerCharisma float64, cat *Catalog, p
 			freeLiteracyCost = SkillCost(1, relation, p)
 		}
 	}
-	if needsLiteracy {
+	if c.NeedsLiteracy(cat) {
 		costs.Skills -= freeLiteracyCost
 	}
 
@@ -847,6 +850,10 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 
 	if len(c.Skills) == 0 {
 		report(SeverityWarning, "Character has no skills.", "Der Charakter hat keine Fertigkeiten.")
+	}
+	if c.NeedsLiteracy(cat) && !slices.ContainsFunc(c.Skills, func(s CharacterSkill) bool { return s.SkillID == LiteracySkillID && s.Level >= 1 }) {
+		report(SeverityError, "A skill requires literacy at level 1 or higher.",
+			"Eine Fertigkeit erfordert Lesen und Schreiben auf Stufe 1 oder höher.")
 	}
 	granted := 0
 	grantedSquares := 0.0

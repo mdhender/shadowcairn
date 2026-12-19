@@ -153,6 +153,81 @@ func TestSetupClassChangeRepricesGrantedSkills(t *testing.T) {
 	}
 }
 
+// SC-P2-11: class.myrCharacter.php::saveSkills adds literacy with the first
+// skill that needs it. SC-P2-12: removing a character also removes its choices.
+func TestSetupInterruptedEditsPreserveDraft(t *testing.T) {
+	for _, failure := range []struct{ name, trigger string }{
+		{"literacy", `BEFORE INSERT ON setup_character_x_skills WHEN NEW.skill_id = 21`},
+		{"character", `BEFORE DELETE ON setup_characters`},
+		{"draft", `BEFORE DELETE ON setup_positions`},
+		{"recalculation", `BEFORE UPDATE OF setup_points_used ON setup_positions`},
+	} {
+		t.Run(failure.name, func(t *testing.T) {
+			client := tests.New(t)
+			ctx := client.Context()
+			conn := db.From(ctx)
+			user := client.Create(factories.User)
+			acct := models.Account{UserID: &user.ID, LoginName: "builder"}
+			if err := model.Create(ctx, &acct); err != nil {
+				t.Fatal(err)
+			}
+			if err := model.Create(ctx, &models.Game{ID: 801, ScenarioID: 1, AcceptNewPositions: true, SetupPoints: 100}); err != nil {
+				t.Fatal(err)
+			}
+			seedSetupCatalog(t, client, 801)
+			client.ActingAs(&user).Post("/setup", url.Values{"game_id": {"801"}, "name": {"Reed Company"}}).AssertOK()
+			var id, charID int64
+			if err := conn.QueryRowContext(ctx, `SELECT id FROM setup_positions WHERE account_id = ?`, acct.ID).Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			show := fmt.Sprintf("/setup/%d", id)
+			client.ActingAs(&user).Post(show+"/entities", url.Values{"kind": {"character"}, "first_name": {"Edric"}}).AssertRedirect(show)
+			if err := conn.QueryRowContext(ctx, `SELECT id FROM setup_characters WHERE setup_position_id = ?`, id).Scan(&charID); err != nil {
+				t.Fatal(err)
+			}
+			path := fmt.Sprintf("%s/characters/%d", show, charID)
+			client.ActingAs(&user).Patch(path, characterForm("Edric", "Vane", "3")).AssertRedirect(show)
+			alchemy := url.Values{"kind": {"skill"}, "choice_id": {"30"}, "level": {"1"}}
+			remove := fmt.Sprintf("%s/entities/character/%d", show, charID)
+			destination := show
+			if failure.name == "draft" {
+				remove = show
+				destination = "/setup"
+			}
+			if failure.name != "literacy" {
+				client.ActingAs(&user).Post(path+"/choices", alchemy).AssertRedirect(show)
+			}
+			if _, err := conn.ExecContext(ctx, `CREATE TRIGGER interrupt `+failure.trigger+` BEGIN SELECT RAISE(ABORT, 'interrupted'); END`); err != nil {
+				t.Fatal(err)
+			}
+			if failure.name == "literacy" {
+				client.ActingAs(&user).Post(path+"/choices", alchemy).AssertServerError()
+				client.AssertDatabaseCount("setup_character_x_skills", 0)
+				client.AssertDatabaseHas("setup_positions", db.Values{"id": id, "setup_points_used": 16.0})
+			} else {
+				client.ActingAs(&user).Delete(remove).AssertServerError()
+			}
+			if _, err := conn.ExecContext(ctx, `DROP TRIGGER interrupt`); err != nil {
+				t.Fatal(err)
+			}
+			if failure.name == "literacy" {
+				client.ActingAs(&user).Post(path+"/choices", alchemy).AssertRedirect(show)
+			}
+			client.AssertDatabaseHas("setup_positions", db.Values{"id": id, "setup_points_used": 28.0})
+			client.AssertDatabaseHas("setup_characters", db.Values{"id": charID, "setup_cost": 28.0})
+			client.AssertDatabaseCount("setup_character_x_skills", 2)
+			client.ActingAs(&user).Delete(remove).AssertRedirect(destination)
+			client.AssertDatabaseCount("setup_character_x_skills", 0)
+			client.AssertDatabaseCount("setup_characters", 0)
+			if failure.name == "draft" {
+				client.AssertDatabaseCount("setup_positions", 0)
+			} else {
+				client.AssertDatabaseHas("setup_positions", db.Values{"id": id, "setup_points_used": 0.0})
+			}
+		})
+	}
+}
+
 func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
@@ -255,6 +330,15 @@ func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {
 	}
 	client.ActingAs(&user).Delete(fmt.Sprintf("%s/skill/%d", choices, literacyID)).AssertRedirect(show)
 	client.AssertDatabaseHas("setup_character_x_skills", db.Values{"id": literacyID})
+
+	// SC-P2-11: an interrupted saveSkills in an older draft left alchemy alone.
+	if _, err := db.From(ctx).ExecContext(ctx, `DELETE FROM setup_character_x_skills WHERE id = ?`, literacyID); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&user).Post(show+"/submission", nil).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": false})
+	client.ActingAs(&user).Get(show).AssertProp("has_errors", true)
+	post(url.Values{"kind": {"skill"}, "choice_id": {"21"}, "level": {"1"}})
 
 	client.ActingAs(&user).
 		Post(show+"/submission", url.Values{}).
