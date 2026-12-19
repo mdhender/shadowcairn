@@ -136,6 +136,9 @@ func Update(r *web.Request) *web.Response {
 			attrs[name] = math.Min(math.Max(v, p.AttributeMinimum), setup.MaxAttribute)
 		}
 		attrs["life"] = std["life"]
+		if c.IsMain {
+			attrs["loyalty"] = std["loyalty"]
+		}
 		attrs["size"] = math.Min(math.Max(attrs["size"], std["size"]*setup.CharacterMinSizeFactor), std["size"]*setup.CharacterMaxSizeFactor)
 	}
 

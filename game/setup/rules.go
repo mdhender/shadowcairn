@@ -563,6 +563,9 @@ func CharacterCost(c CharacterDraft, controllerCharisma float64, cat *Catalog, p
 	// updateAttributesSetupCost
 	if std, ok := cat.RaceStandards[c.RaceID]; ok {
 		for _, name := range AttributeNames {
+			if c.IsMain && name == attributeLoyalty {
+				continue
+			}
 			cost := attributeCost(name, c.Attributes[name]-std[name], controllerCharisma, p)
 			costs.Attributes += cost
 			if cost < 0 {
@@ -811,6 +814,10 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 	if c.IsMain && c.MonthlyPay != 0 {
 		report(SeverityError, "Only followers can receive wages. Save the main character again to clear the wage.",
 			"Nur Gefolgsleute erhalten Lohn. Speichere den Hauptcharakter erneut, um den Lohn zu löschen.")
+	}
+	if c.IsMain && c.Attributes[attributeLoyalty] != cat.RaceStandards[c.RaceID][attributeLoyalty] {
+		report(SeverityError, "Save the main character again to restore the race’s standard loyalty.",
+			"Speichere den Hauptcharakter erneut, um die Loyalität auf den Standardwert der Rasse zurückzusetzen.")
 	}
 	if !c.UseFirstName && !c.UseFamilyName && !c.UseAppellation {
 		report(SeverityError, "Character must enable at least one name option.", "Mindestens eine Namenseinstellung muss aktiv sein.")

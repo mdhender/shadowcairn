@@ -805,11 +805,11 @@ function DescriptorsForm({ base, c, catalog, locale }: DescriptorsProps) {
                                 <input
                                     name={name}
                                     type="number"
-                                    step="0.1"
+                                    step={name === 'loyalty' || name === 'size' ? 0.05 : 0.1}
                                     min={0.5}
                                     max={10}
                                     defaultValue={c.attributes[name]}
-                                    readOnly={name === 'life'}
+                                    readOnly={name === 'life' || (name === 'loyalty' && c.is_main)}
                                     className={inputClass}
                                 />
                             </label>

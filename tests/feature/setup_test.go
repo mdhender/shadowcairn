@@ -295,6 +295,20 @@ func TestPlayerCanBuildValidateAndSubmitSetupPosition(t *testing.T) {
 	invalid.Set("class_level", "0.5")
 	client.ActingAs(&user).Patch(character, invalid).AssertInvalid("class_level")
 
+	// SC-P2-13: class.myrCharacter.php fixes main loyalty. Level 5 costs
+	// 100 and charisma 5 costs 20, even if the player requests loyalty 1.
+	over := characterForm("Aldric", "Vane", "5")
+	over.Set("class_level", "5")
+	over.Set("loyalty", "1")
+	client.ActingAs(&user).Patch(character, over).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_characters", db.Values{"id": charID, "loyalty": 3, "setup_cost": 120})
+	if _, err := db.From(ctx).ExecContext(ctx, `UPDATE setup_characters SET loyalty=1 WHERE id=?`, charID); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&user).Get(show).AssertProp("draft.setup_points_used", 120).AssertProp("has_errors", true)
+	client.ActingAs(&user).Post(show+"/submission", nil).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": false})
+
 	client.ActingAs(&user).Patch(character, characterForm("Aldric", "Vane", "4")).AssertRedirect(show)
 
 	choices := character + "/choices"

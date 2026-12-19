@@ -106,14 +106,20 @@ The cost depends on the difference, called the bonus:
 
 A bonus below the standard gives back the same amount, within the 20-point limit.
 
+<!-- source: class.myrCharacter.php (main loyalty and life, lines 1214–1221; saveAttributes), handlers/setupcharacters and game/setup/rules.go -->
+
 - No attribute can be set below 0.5.
+- Size must stay between 75% and 125% of the racial standard (2.25 to 3.75 for a human).
 - Lowering size or supernaturalism gives nothing back.
-- Changing life costs points in either direction.
+- Life is fixed at the racial standard for every character.
+- Your main character's loyalty is fixed at the racial standard.
 - Morality is chosen freely between 1 and 9, at no cost.
 - Weight is calculated, not bought.
 
+If the checklist flags your main character's loyalty in an older draft, save that character again to restore the standard value.
+
 Each character other than the main character gets free loyalty equal to half the charisma of the character they follow.
-For example, if the main character has charisma 3, a follower can have loyalty 1.5 above the standard at no cost.
+For example, if the main character has charisma 3.5, a human follower starts with loyalty 4.75 at no cost.
 
 <!-- conflict: setup.html (2001) gives the loyalty bonus as one fifth of the main character's charisma. Game 10 sets dn_character_loyalty_bonus_factor = 0.5, and the setup app uses the charisma of the controlling character. This page follows game 10. -->
 
