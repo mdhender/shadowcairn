@@ -20,11 +20,15 @@ Each game sets its own prices, so a future game may differ.
 
 - Each position has **100 setup points**.
 - Each player can have one position in each game.
+- Each position has one main character, the first character you add.
+  You can remove it only after removing every other character.
 - The main character is free; changes to it cost points like those to any other character.
 - Some choices, such as old age or a low social class, give points back.
   These count only toward the character they belong to, and at most 20 per character.
 - Every character other than the main character must cost at least 5 points net.
   The main character must cost at least 0.
+
+<!-- source: tkey_stp_play_position.fi_main_character; class.myrCharacter.php offers Delete only for other characters (SC-P2-08, SC-P2-09). -->
 
 ## Basic purchases
 

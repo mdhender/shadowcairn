@@ -672,15 +672,18 @@ func CheckPosition(pos *PositionDraft, cat *Catalog, p GamePricing) []CheckMessa
 		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position name is required."})
 	}
 
-	hasMain := false
+	mains := 0
 	for _, c := range pos.Characters {
 		if c.IsMain {
-			hasMain = true
+			mains++
 		}
 		msgs = append(msgs, checkCharacter(c, cat, p)...)
 	}
-	if !hasMain {
+	switch {
+	case mains == 0:
 		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position must have a main character."})
+	case mains > 1:
+		msgs = append(msgs, CheckMessage{Scope: "position", Severity: SeverityError, Message: "Position must have only one main character."})
 	}
 
 	for _, g := range pos.Groups {

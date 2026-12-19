@@ -22,7 +22,6 @@ type storeEntityForm struct {
 	Kind string `json:"kind"` // character, group, soldier_unit, habitation, estate, building
 
 	// Character fields
-	IsMain     bool   `json:"is_main"`
 	FirstName  string `json:"first_name"`
 	FamilyName string `json:"family_name"`
 	RaceID     int    `json:"race_id"`
@@ -76,7 +75,8 @@ func Store(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
-		isMain := form.IsMain || len(draft.Characters) == 0
+		// SC-P2-08: the position's first character is its one main character.
+		isMain := len(draft.Characters) == 0
 		raceID := form.RaceID
 		if _, ok := cat.RaceStandards[raceID]; !ok && len(cat.Races) > 0 {
 			raceID = cat.Races[0].ID
@@ -185,6 +185,11 @@ func Destroy(r *web.Request) *web.Response {
 	sqlDB := db.From(r)
 	switch kind {
 	case "character":
+		// SC-P2-09: class.myrCharacter.php offers deletion only for followers.
+		if len(draft.Characters) > 1 && slices.ContainsFunc(draft.Characters, func(c setup.CharacterDraft) bool { return c.ID == entityID && c.IsMain }) {
+			inertia.Flash(r, "toast", locale.Text(r, "Remove the other characters before the main character.", "Entferne zuerst die anderen Charaktere, dann den Hauptcharakter."))
+			return web.RedirectRoute("setup.show", "setup", setupID)
+		}
 		for _, table := range []string{"setup_character_x_skills", "setup_character_x_traits", "setup_character_x_languages", "setup_character_x_spell_symbols", "setup_character_x_items"} {
 			if _, err := sqlDB.ExecContext(r, `DELETE FROM `+table+` WHERE setup_character_id IN (SELECT id FROM setup_characters WHERE setup_position_id = ? AND id = ?)`, setupID, entityID); err != nil {
 				return web.Fail(err)

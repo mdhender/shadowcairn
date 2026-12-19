@@ -262,7 +262,7 @@ export default function Show({ draft, catalog, checks, has_errors, is_admin }: P
                                     editable={!draft.submitted}
                                     locale={locale}
                                 />
-                                {!draft.submitted && (
+                                {!draft.submitted && (!c.is_main || draft.characters.length === 1) && (
                                     <Link
                                         href={`/setup/${draft.id}/entities/character/${c.id}`}
                                         method="delete"

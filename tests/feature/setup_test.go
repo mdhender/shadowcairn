@@ -346,3 +346,46 @@ func TestSetupReservesOnePositionPerPlayerAndGame(t *testing.T) {
 		client.AssertDatabaseHas("setup_positions", db.Values{"name": name})
 	}
 }
+
+// SC-P2-08 and SC-P2-09: a position has one main character
+// (tkey_stp_play_position.fi_main_character), and class.myrCharacter.php
+// offers deletion only for the other characters.
+func TestSetupKeepsOneMainCharacter(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	conn := db.From(ctx)
+	user := client.Create(factories.User)
+	acct := models.Account{UserID: &user.ID, LoginName: "builder"}
+	if err := model.Create(ctx, &acct); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(ctx, &models.Game{ID: 801, ScenarioID: 1, AcceptNewPositions: true, SetupPoints: 100}); err != nil {
+		t.Fatal(err)
+	}
+	seedSetupCatalog(t, client, 801)
+	client.ActingAs(&user).Post("/setup", url.Values{"game_id": {"801"}, "name": {"Reed Company"}}).AssertOK()
+	var id int64
+	if err := conn.QueryRowContext(ctx, `SELECT id FROM setup_positions WHERE account_id = ?`, acct.ID).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	show := fmt.Sprintf("/setup/%d", id)
+	for _, name := range []string{"Edric", "Bram"} {
+		client.ActingAs(&user).Post(show+"/entities", url.Values{"kind": {"character"}, "first_name": {name}, "is_main": {"1"}}).AssertRedirect(show)
+	}
+	client.AssertDatabaseHas("setup_characters", db.Values{"first_name": "Edric", "is_main": true})
+	client.AssertDatabaseHas("setup_characters", db.Values{"first_name": "Bram", "is_main": false})
+
+	ids := map[string]int64{}
+	for _, name := range []string{"Edric", "Bram"} {
+		var cid int64
+		if err := conn.QueryRowContext(ctx, `SELECT id FROM setup_characters WHERE first_name = ?`, name).Scan(&cid); err != nil {
+			t.Fatal(err)
+		}
+		ids[name] = cid
+	}
+	client.ActingAs(&user).Delete(fmt.Sprintf("%s/entities/character/%d", show, ids["Edric"])).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_characters", db.Values{"id": ids["Edric"], "is_main": true})
+	client.ActingAs(&user).Delete(fmt.Sprintf("%s/entities/character/%d", show, ids["Bram"])).AssertRedirect(show)
+	client.ActingAs(&user).Delete(fmt.Sprintf("%s/entities/character/%d", show, ids["Edric"])).AssertRedirect(show)
+	client.AssertDatabaseCount("setup_characters", 0)
+}
