@@ -152,16 +152,18 @@ func MaxSetupPoints(setupPoints float64, scenarioDateStart, nextEntryDate int64,
 // Choice is one option a game offers in the Setup System, with its setup
 // cost, or its price in shillings for items.
 type Choice struct {
-	ID             int     `json:"id"`
-	Name           string  `json:"name"`
-	NameGerman     string  `json:"name_german"`
-	Cost           float64 `json:"cost"`
-	LanguageID     int     `json:"language_id,omitempty"`
-	OppositeID     int     `json:"opposite_id,omitempty"`
-	SkillID        int     `json:"skill_id,omitempty"`
-	LiteracyNeeded bool    `json:"literacy_needed,omitempty"`
-	Divisible      bool    `json:"divisible,omitempty"`
-	Priest         bool    `json:"priest,omitempty"`
+	ID                  int     `json:"id"`
+	Name                string  `json:"name"`
+	NameGerman          string  `json:"name_german"`
+	Cost                float64 `json:"cost"`
+	LanguageID          int     `json:"language_id,omitempty"`
+	OppositeID          int     `json:"opposite_id,omitempty"`
+	SkillID             int     `json:"skill_id,omitempty"`
+	LiteracyNeeded      bool    `json:"literacy_needed,omitempty"`
+	Divisible           bool    `json:"divisible,omitempty"`
+	Priest              bool    `json:"priest,omitempty"`
+	RaceID              int     `json:"race_id,omitzero"`
+	PeopleRestrictionID int     `json:"people_restriction_id,omitzero"`
 }
 
 // Catalog holds what one game offers in the Setup System and the tables its
@@ -180,6 +182,8 @@ type Catalog struct {
 	Languages          []Choice                   `json:"languages"`
 	SpellSymbols       []Choice                   `json:"spell_symbols"`
 	Items              []Choice                   `json:"items"`
+	SoldierTypes       []Choice                   `json:"soldier_types"`
+	ExperienceLevels   []Choice                   `json:"experience_levels"`
 	RaceStandards      map[int]map[string]float64 `json:"race_standards"`
 	RaceSexes          [][2]int                   `json:"race_sexes"`
 	RacePeoples        [][2]int                   `json:"race_peoples"`
@@ -385,20 +389,26 @@ type BuildingDraft struct {
 	SetupCost       float64 `json:"setup_cost"`
 }
 
-// SoldierUnitCost mirrors class.myrSoldierUnit.php::updateSetupCost().
-func SoldierUnitCost(u SoldierUnitDraft) float64 {
-	if u.Amount <= 0 {
-		return 0
-	}
-	return roundCost(float64(u.Amount) * (u.LevelCost + u.TypeCost))
+func (pos *PositionDraft) CanRecruit(cat *Catalog, unit SoldierUnitDraft) bool {
+	typ, typeOK := findChoice(cat.SoldierTypes, unit.SoldierTypeID)
+	_, levelOK := findChoice(cat.ExperienceLevels, unit.ExperienceLevelID)
+	// INTENT: Setup Points and game 10's fi_race and fi_people_restriction
+	// limit recruitment. class.myrSoldierUnit.php filtered only by people.
+	return typeOK && levelOK && unit.Amount > 0 && slices.ContainsFunc(pos.Characters, func(c CharacterDraft) bool {
+		return c.IsMain && c.RaceID == typ.RaceID && (typ.PeopleRestrictionID == 0 || typ.PeopleRestrictionID == c.PeopleID)
+	})
 }
 
 // GroupCost mirrors class.myrGroup.php::updateSetupCost().
-func GroupCost(g *GroupDraft) float64 {
+func GroupCost(g *GroupDraft, cat *Catalog) float64 {
 	soldiersCost := 0.0
 	for i := range g.SoldierUnits {
-		g.SoldierUnits[i].SetupCost = SoldierUnitCost(g.SoldierUnits[i])
-		soldiersCost += g.SoldierUnits[i].SetupCost
+		u := &g.SoldierUnits[i]
+		typ, _ := findChoice(cat.SoldierTypes, u.SoldierTypeID)
+		level, _ := findChoice(cat.ExperienceLevels, u.ExperienceLevelID)
+		u.TypeCost, u.LevelCost = typ.Cost, level.Cost
+		u.SetupCost = roundCost(float64(max(0, u.Amount)) * (typ.Cost + level.Cost))
+		soldiersCost += u.SetupCost
 	}
 	return roundCost(groupBasicCost + soldiersCost + g.ItemsCost)
 }
@@ -497,7 +507,12 @@ func CharacterCost(c CharacterDraft, controllerCharisma float64, cat *Catalog, p
 	if age, ok := findChoice(cat.AgePhases, c.AgePhaseID); ok {
 		ageCost = age.Cost
 	}
-	payCost := c.MonthlyPay * p.MonthlyWageCostPerMoney
+	// INTENT: SC-P2-07 follows class.myrCharacter.php's controlled-character
+	// wage field, despite one recovered main character receiving a credit.
+	payCost := 0.0
+	if !c.IsMain {
+		payCost = c.MonthlyPay * p.MonthlyWageCostPerMoney
+	}
 	socialCost := 0.0
 	if social, ok := findChoice(cat.SocialClasses, c.SocialClassID); ok {
 		socialCost = social.Cost
@@ -626,7 +641,7 @@ func RecalculatePositionCost(pos *PositionDraft, cat *Catalog, p GamePricing) fl
 		total += c.SetupCost
 	}
 	for i := range pos.Groups {
-		pos.Groups[i].SetupCost = GroupCost(&pos.Groups[i])
+		pos.Groups[i].SetupCost = GroupCost(&pos.Groups[i], cat)
 		total += pos.Groups[i].SetupCost
 	}
 	for i := range pos.Habitations {
@@ -672,6 +687,17 @@ func CheckPosition(pos *PositionDraft, cat *Catalog, p GamePricing) []CheckMessa
 		scope := fmt.Sprintf("group:%d", g.ID)
 		if strings.TrimSpace(g.Name) == "" && strings.TrimSpace(g.NameGerman) == "" {
 			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: "Group name is required."})
+		}
+		soldiers := 0
+		for _, unit := range g.SoldierUnits {
+			if !pos.CanRecruit(cat, unit) {
+				msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: fmt.Sprintf("%s: remove unavailable soldier unit #%d and choose another.", g.Name, unit.ID)})
+				continue
+			}
+			soldiers += unit.Amount
+		}
+		if soldiers < 5 {
+			msgs = append(msgs, CheckMessage{Scope: scope, Severity: SeverityError, Message: fmt.Sprintf("%s needs at least 5 soldiers across its units (currently %d).", g.Name, soldiers)})
 		}
 	}
 
@@ -750,6 +776,9 @@ func checkCharacter(c CharacterDraft, cat *Catalog, p GamePricing) []CheckMessag
 
 	if label == "" {
 		report(SeverityError, "Character must have a name.")
+	}
+	if c.IsMain && c.MonthlyPay != 0 {
+		report(SeverityError, "Only followers can receive wages. Save the main character again to clear the wage.")
 	}
 	if !c.UseFirstName && !c.UseFamilyName && !c.UseAppellation {
 		report(SeverityError, "Character must enable at least one name option.")

@@ -61,6 +61,10 @@ func LoadLegacyCatalog(ctx context.Context, legacyDB DB, gameID int64) (*Catalog
 	}
 
 	steps := []error{
+		choices(&cat.SoldierTypes, `SELECT id_soldier_type, ds_soldier_type_name, COALESCE(ds_soldier_type_name_german, ''), dn_setup_cost, fi_race, COALESCE(fi_people_restriction, 0)
+			FROM tkey_stp_conf_soldier_type WHERE fi_game = ?`, func(c *Choice) []any { return []any{&c.RaceID, &c.PeopleRestrictionID} }),
+		choices(&cat.ExperienceLevels, `SELECT id_soldier_experience_level, ds_soldier_experience_level_name, COALESCE(ds_soldier_experience_level_name_german, ''), dn_setup_cost
+			FROM tfix_stp_conf_soldier_experience_level WHERE fi_game = ?`, nil),
 		choices(&cat.AgePhases, `SELECT id_age_phase, COALESCE(ds_age_phase_name, ''), COALESCE(ds_age_phase_name_german, ''), COALESCE(dn_setup_cost, 0)
 			FROM tfix_stp_conf_age_phase WHERE fi_game = ?`, nil),
 		choices(&cat.Peoples, `SELECT id_people, COALESCE(ds_people_name, ''), COALESCE(ds_people_name_german, ''), COALESCE(dn_setup_cost, 0), COALESCE(fi_language, 0)

@@ -29,6 +29,8 @@ export interface Catalog {
     languages: Choice[];
     spell_symbols: Choice[];
     items: Choice[];
+    soldier_types: (Choice & { race_id: number; people_restriction_id?: number })[];
+    experience_levels: Choice[];
     race_standards: Record<string, Record<string, number>>;
     race_sexes: [number, number][];
     race_peoples: [number, number][];
@@ -771,21 +773,23 @@ function DescriptorsForm({ base, c, catalog, locale }: DescriptorsProps) {
                                 ['monthly_pay', t.monthlyPay, c.monthly_pay, 0, undefined],
                                 ['morality', t.morality, c.morality, 1, 9],
                             ] as const
-                        ).map(([field, title, value, min, max]) => (
-                            <label key={field} className={labelClass}>
-                                {title}
-                                <input
-                                    name={field}
-                                    type="number"
-                                    step="0.1"
-                                    min={min}
-                                    max={max}
-                                    defaultValue={value}
-                                    className={inputClass}
-                                />
-                                {errors[field] && <span className="text-red-600">{errors[field]}</span>}
-                            </label>
-                        ))}
+                        )
+                            .filter(([field]) => field !== 'monthly_pay' || !c.is_main)
+                            .map(([field, title, value, min, max]) => (
+                                <label key={field} className={labelClass}>
+                                    {title}
+                                    <input
+                                        name={field}
+                                        type="number"
+                                        step="0.1"
+                                        min={min}
+                                        max={max}
+                                        defaultValue={value}
+                                        className={inputClass}
+                                    />
+                                    {errors[field] && <span className="text-red-600">{errors[field]}</span>}
+                                </label>
+                            ))}
                     </div>
 
                     <h4 className="text-sm font-semibold">{t.attributes}</h4>

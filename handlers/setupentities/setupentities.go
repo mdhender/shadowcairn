@@ -1,6 +1,7 @@
 package setupentities
 
 import (
+	"slices"
 	"strings"
 
 	"go.laravel.com/auth"
@@ -111,14 +112,21 @@ func Store(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	case "soldier_unit":
-		if form.SetupGroupID <= 0 {
+		if !slices.ContainsFunc(draft.Groups, func(g setup.GroupDraft) bool { return g.ID == form.SetupGroupID }) {
+			return web.Abort(404)
+		}
+		cat, err := setup.LoadCatalog(r, sqlDB, draft.GameID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		unit := setup.SoldierUnitDraft{SoldierTypeID: form.SoldierTypeID, ExperienceLevelID: form.ExperienceLevelID, Amount: form.Amount}
+		if !draft.CanRecruit(cat, unit) {
 			return web.Abort(422)
 		}
-		amt := defaultInt(form.Amount, 5)
 		if _, err := sqlDB.ExecContext(r,
-			`INSERT INTO setup_soldier_units (setup_group_id, soldier_type_id, experience_level_id, amount, type_cost, level_cost, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, 0.5, 0.5, ?, ?)`,
-			form.SetupGroupID, defaultInt(form.SoldierTypeID, 1), defaultInt(form.ExperienceLevelID, 1), amt, nowStr, nowStr,
+			`INSERT INTO setup_soldier_units (setup_group_id, soldier_type_id, experience_level_id, amount, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?)`,
+			form.SetupGroupID, unit.SoldierTypeID, unit.ExperienceLevelID, unit.Amount, nowStr, nowStr,
 		); err != nil {
 			return web.Fail(err)
 		}
@@ -184,10 +192,19 @@ func Destroy(r *web.Request) *web.Response {
 		}
 		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_characters WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
 	case "group":
-		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE setup_group_id = ?`, entityID)
-		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_groups WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
+		if !slices.ContainsFunc(draft.Groups, func(g setup.GroupDraft) bool { return g.ID == entityID }) {
+			return web.Abort(404)
+		}
+		if _, err := sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE setup_group_id = ?`, entityID); err != nil {
+			return web.Fail(err)
+		}
+		if _, err := sqlDB.ExecContext(r, `DELETE FROM setup_groups WHERE setup_position_id = ? AND id = ?`, setupID, entityID); err != nil {
+			return web.Fail(err)
+		}
 	case "soldier_unit":
-		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE id = ?`, entityID)
+		if _, err := sqlDB.ExecContext(r, `DELETE FROM setup_soldier_units WHERE id = ? AND setup_group_id IN (SELECT id FROM setup_groups WHERE setup_position_id = ?)`, entityID, setupID); err != nil {
+			return web.Fail(err)
+		}
 	case "habitation":
 		_, _ = sqlDB.ExecContext(r, `DELETE FROM setup_habitations WHERE setup_position_id = ? AND id = ?`, setupID, entityID)
 	case "estate":

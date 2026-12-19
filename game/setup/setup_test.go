@@ -175,7 +175,7 @@ func TestMaxSetupPointsAddsLateJoinerProgression(t *testing.T) {
 // The 25 submitted positions of data/myr_setup.sqlite were priced in 2002,
 // before the 2006 Setup System this port follows. Their stored descriptor,
 // language, skill, spell symbol, trait and item subtotals must match the port
-// exactly. Their attribute subtotals follow the 2001 rules instead: every
+// except for the main wage credit (SC-P2-07). Their attribute subtotals follow the 2001 rules instead: every
 // reduction refunds 5 points per point, size and supernaturalism refund
 // too, and a follower's free loyalty is a fifth of the main character's
 // charisma (setup.html 4.2).
@@ -231,6 +231,14 @@ func TestLegacyCharacterSubtotalsMatchThePort(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := c.Costs
+			// SC-P2-07: class.myrCharacter.php offered wages only to followers.
+			// Reconstruct the archived credit separately from the owner's rule.
+			if c.IsMain && c.MonthlyPay != 0 {
+				if c.MonthlyPay != 10 || stored.Descriptors != 31 || got.Descriptors != 32 {
+					t.Fatalf("unexpected main wage divergence: wage %v, legacy %v, current %v", c.MonthlyPay, stored.Descriptors, got.Descriptors)
+				}
+				got.Descriptors -= c.MonthlyPay / 10
+			}
 			for _, pair := range [][2]float64{
 				{got.Descriptors, stored.Descriptors}, {got.Languages, stored.Languages}, {got.Skills, stored.Skills},
 				{got.SpellSymbols, stored.SpellSymbols}, {got.Traits, stored.Traits}, {got.Items, stored.Items},

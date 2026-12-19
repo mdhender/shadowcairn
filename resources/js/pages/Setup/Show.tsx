@@ -92,9 +92,13 @@ const copy = {
         addCharacter: 'Add Character',
         groupsAndUnits: 'Groups & Soldier Units',
         removeGroup: 'Remove Group',
-        unit: (id: number, amount: number) => `Unit #${id}: ${amount} soldiers`,
-        type: 'type',
-        experience: 'exp',
+        unit: (id: number, amount: number) => `Unit #${id}: ${amount} ${amount === 1 ? 'soldier' : 'soldiers'}`,
+        type: 'Soldier type',
+        experience: 'Experience',
+        amount: 'Soldiers',
+        minimum: 'Each group needs at least 5 soldiers. Prices are per soldier.',
+        addUnit: 'Add Unit',
+        noUnits: 'No units available. Check your main character’s race and people.',
         groupName: 'Group name',
         addGroup: 'Add Group',
         habitations: 'Habitations',
@@ -122,9 +126,13 @@ const copy = {
         addCharacter: 'Charakter erschaffen',
         groupsAndUnits: 'Gruppen & Soldatentrupps',
         removeGroup: 'Gruppe löschen',
-        unit: (id: number, amount: number) => `Soldatentrupp #${id}: ${amount} Soldaten`,
-        type: 'Typ',
-        experience: 'Erf.',
+        unit: (id: number, amount: number) => `Trupp #${id}: ${amount} ${amount === 1 ? 'Soldat' : 'Soldaten'}`,
+        type: 'Soldatentyp',
+        experience: 'Erfahrung',
+        amount: 'Soldaten',
+        minimum: 'Jede Gruppe braucht mindestens 5 Soldaten. Die Preise gelten pro Soldat.',
+        addUnit: 'Trupp hinzufügen',
+        noUnits: 'Keine Trupps verfügbar. Prüfe Rasse und Volk deines Hauptcharakters.',
         groupName: 'Gruppenname',
         addGroup: 'Gruppe erschaffen',
         habitations: 'Städte',
@@ -153,6 +161,14 @@ export default function Show({ draft, catalog, checks, has_errors, is_admin }: P
     const localName = (item: { name: string; name_german: string }) =>
         isGerman ? item.name_german || item.name : item.name;
     const draftName = localName(draft);
+    const main = draft.characters.find((c) => c.is_main);
+    const types = catalog.soldier_types.filter(
+        (s) => s.race_id === main?.race_id && (!s.people_restriction_id || s.people_restriction_id === main.people_id),
+    );
+    const unitLabel = (options: Catalog['experience_levels'], id: number) => {
+        const choice = options.find((option) => option.id === id);
+        return choice ? localName(choice) : `#${id}`;
+    };
 
     return (
         <SiteLayout maxWidth="5xl">
@@ -303,7 +319,7 @@ export default function Show({ draft, catalog, checks, has_errors, is_admin }: P
                             <li key={g.id} className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
                                 <div className="flex items-center justify-between">
                                     <span className="font-medium">
-                                        {localName(g)} · {formatPoints(g.setup_cost, 1, locale)} {t.pts}
+                                        {localName(g)} · {formatPoints(g.setup_cost, 2, locale)} {t.pts}
                                     </span>
                                     {!draft.submitted && (
                                         <Link
@@ -318,12 +334,95 @@ export default function Show({ draft, catalog, checks, has_errors, is_admin }: P
                                 </div>
                                 <ul className="mt-2 ml-4 flex flex-col gap-1 text-xs text-zinc-600 dark:text-zinc-400">
                                     {g.soldier_units.map((u) => (
-                                        <li key={u.id}>
-                                            {t.unit(u.id, u.amount)} ({t.type} {u.soldier_type_id}, {t.experience}{' '}
-                                            {u.experience_level_id}) · {formatPoints(u.setup_cost, 1, locale)} {t.pts}
+                                        <li key={u.id} className="flex items-center justify-between gap-2">
+                                            <span>
+                                                {t.unit(u.id, u.amount)} ·{' '}
+                                                {unitLabel(catalog.soldier_types, u.soldier_type_id)} ·{' '}
+                                                {unitLabel(catalog.experience_levels, u.experience_level_id)} ·{' '}
+                                                {formatPoints(u.setup_cost, 2, locale)} {t.pts}
+                                            </span>
+                                            {!draft.submitted && (
+                                                <Link
+                                                    href={`/setup/${draft.id}/entities/soldier_unit/${u.id}`}
+                                                    method="delete"
+                                                    as="button"
+                                                    preserveScroll
+                                                    className="text-red-600"
+                                                >
+                                                    {t.remove}
+                                                </Link>
+                                            )}
                                         </li>
                                     ))}
                                 </ul>
+                                {!draft.submitted &&
+                                    (types.length && catalog.experience_levels.length ? (
+                                        <Form
+                                            action={`/setup/${draft.id}/entities`}
+                                            method="post"
+                                            options={{ preserveScroll: true }}
+                                            className="mt-3 flex flex-wrap items-end gap-3 border-t border-zinc-200 pt-3 text-xs dark:border-zinc-800"
+                                        >
+                                            {({ processing }) => (
+                                                <>
+                                                    <input type="hidden" name="kind" value="soldier_unit" />
+                                                    <input type="hidden" name="setup_group_id" value={g.id} />
+                                                    <p className="w-full text-zinc-600 dark:text-zinc-400">
+                                                        {t.minimum}
+                                                    </p>
+                                                    {(
+                                                        [
+                                                            ['soldier_type_id', t.type, types],
+                                                            [
+                                                                'experience_level_id',
+                                                                t.experience,
+                                                                catalog.experience_levels,
+                                                            ],
+                                                        ] as const
+                                                    ).map(([name, label, options]) => (
+                                                        <label
+                                                            key={name}
+                                                            className="flex min-w-0 flex-auto flex-col gap-1"
+                                                        >
+                                                            {label}
+                                                            <select
+                                                                name={name}
+                                                                required
+                                                                className="rounded-md border border-zinc-300 bg-transparent px-2 py-1.5 text-sm dark:border-zinc-700"
+                                                            >
+                                                                {options.map((option) => (
+                                                                    <option key={option.id} value={option.id}>
+                                                                        {localName(option)} (+
+                                                                        {formatPoints(option.cost, 2, locale)} {t.pts})
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </label>
+                                                    ))}
+                                                    <label className="flex flex-col gap-1">
+                                                        {t.amount}
+                                                        <input
+                                                            name="amount"
+                                                            type="number"
+                                                            required
+                                                            min="1"
+                                                            defaultValue="5"
+                                                            className="w-20 rounded-md border border-zinc-300 bg-transparent px-2 py-1.5 text-sm dark:border-zinc-700"
+                                                        />
+                                                    </label>
+                                                    <button
+                                                        type="submit"
+                                                        disabled={processing}
+                                                        className="rounded-md bg-[#1b1b18] px-3 py-2 font-medium text-white disabled:opacity-40 dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                                                    >
+                                                        {t.addUnit}
+                                                    </button>
+                                                </>
+                                            )}
+                                        </Form>
+                                    ) : (
+                                        <p className="mt-2 text-xs">{t.noUnits}</p>
+                                    ))}
                             </li>
                         ))}
                     </ul>

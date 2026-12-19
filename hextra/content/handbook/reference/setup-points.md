@@ -192,7 +192,12 @@ When the game master imports your position, the game picks a random age within t
 | privileged, priest or middle class | 0 |
 | common class | −1 |
 | bonded class | −5 |
-| monthly wage paid by the main character | −1 per 10 shillings a month |
+| monthly wage paid to a follower by the main character | −1 per 10 shillings a month |
+
+Only followers can receive a monthly wage.
+If an earlier draft lists a wage for the main character, save that character again to clear it.
+
+<!-- source: SC-P2-07 owner ruling, class.myrCharacter.php checks fi_controlling_character before offering monthly pay. -->
 
 <!-- conflict: setup.html (2001) charges 3 points for a character "of incorrect social class". Game 10 sets dn_character_wrong_social_class_cost = 3, but the setup app never charges it. This page leaves it out. -->
 
@@ -202,6 +207,10 @@ A bonded character is taken to have escaped, and may have a warrant out for them
 ## Groups and soldiers
 
 A group costs 15 points and must have at least 5 soldiers.
+The minimum applies to each group separately and counts all its units together.
+Under **Groups & Soldier Units**, choose a soldier type, experience and number of soldiers, then choose **Add Unit**.
+Your main character's race and people determine which types are available.
+If you change either, remove any units that no longer qualify and choose replacements.
 Each soldier costs according to experience, plus a cost for the soldier type.
 
 | Experience | Cost per soldier |

@@ -120,6 +120,7 @@ func Update(r *web.Request) *web.Response {
 	controllerCharisma := mainCharisma
 	if c.IsMain {
 		controllerCharisma = 0
+		form.MonthlyPay = 0
 	}
 
 	attrs := form.attributes()

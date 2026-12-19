@@ -352,6 +352,13 @@ func LoadCatalog(ctx context.Context, db DB, gameID int64) (*Catalog, error) {
 		choices(&cat.SocialClasses,
 			`SELECT k.id, COALESCE(k.social_class_general_name, ''), COALESCE(k.social_class_general_name_german, ''), COALESCE(s.setup_cost, 0)
 			 FROM setup_social_classes s JOIN social_classes k ON k.id = s.social_class_id WHERE s.game_id = ? ORDER BY k.id`, nil),
+		choices(&cat.SoldierTypes,
+			`SELECT t.id, t.soldier_type_name, COALESCE(t.soldier_type_name_german, ''), s.setup_cost, t.race_id, COALESCE(t.people_restriction_id, 0)
+			 FROM setup_soldier_types s JOIN soldier_types t ON t.game_id=s.game_id AND t.id=s.soldier_type_id WHERE s.game_id=? ORDER BY t.soldier_type_name`,
+			func(c *Choice) []any { return []any{&c.RaceID, &c.PeopleRestrictionID} }),
+		choices(&cat.ExperienceLevels,
+			`SELECT l.id, l.soldier_experience_level_name, COALESCE(l.soldier_experience_level_name_german, ''), s.setup_cost
+			 FROM setup_soldier_experience_level_rules s JOIN setup_soldier_experience_levels l ON l.id=s.soldier_experience_level_id WHERE s.game_id=? ORDER BY l.id`, nil),
 		choices(&cat.Faiths,
 			`SELECT f.id, COALESCE(f.faith_name, ''), COALESCE(f.faith_name_german, ''), COALESCE(s.setup_cost, 0)
 			 FROM setup_faiths s JOIN faiths f ON f.game_id = s.game_id AND f.id = s.faith_id WHERE s.game_id = ? ORDER BY f.faith_name`, nil),
@@ -438,7 +445,7 @@ func SaveRecalculatedCosts(ctx context.Context, db DB, setupID int64) (*Position
 			return nil, nil, err
 		}
 		for _, s := range g.SoldierUnits {
-			if _, err := db.ExecContext(ctx, `UPDATE setup_soldier_units SET setup_cost = ? WHERE id = ?`, s.SetupCost, s.ID); err != nil {
+			if _, err := db.ExecContext(ctx, `UPDATE setup_soldier_units SET type_cost = ?, level_cost = ?, setup_cost = ? WHERE id = ?`, s.TypeCost, s.LevelCost, s.SetupCost, s.ID); err != nil {
 				return nil, nil, err
 			}
 		}

@@ -21,6 +21,8 @@ import (
 
 func TestSetupImportFailureLeavesSubmissionRetryable(t *testing.T) {
 	for _, failure := range []struct{ name, inject, restore, message string }{
+		{"empty group", `INSERT INTO setup_groups (setup_position_id, name) SELECT id, 'Guard' FROM setup_positions`, `DELETE FROM setup_groups`, "failed validation"},
+		{"main wage", `UPDATE setup_characters SET monthly_pay=10`, `UPDATE setup_characters SET monthly_pay=0`, "failed validation"},
 		{"skill", `CREATE TRIGGER interrupt BEFORE INSERT ON character_x_skills BEGIN SELECT RAISE(ABORT, 'skill interrupted'); END`, `DROP TRIGGER interrupt`, "skill interrupted"},
 		{"location", `ALTER TABLE habitations RENAME TO unavailable`, `ALTER TABLE unavailable RENAME TO habitations`, "habitations"},
 	} {
@@ -102,6 +104,10 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 
 	seedSetupCatalog(t, client, 30)
 	for _, query := range []string{
+		`INSERT INTO soldier_types (game_id, id, soldier_type_name, race_id) VALUES (30,16,'archers',1),(30,14,'swordsmen',1),(30,3001,'orc-warriors',4)`,
+		`INSERT INTO setup_soldier_types (game_id, soldier_type_id, setup_cost) VALUES (30,16,0),(30,14,1),(30,3001,0)`,
+		`INSERT OR IGNORE INTO setup_soldier_experience_levels (id, soldier_experience_level_name) VALUES (1,'standard'),(2,'veteran')`,
+		`INSERT INTO setup_soldier_experience_level_rules (game_id, soldier_experience_level_id, setup_cost) VALUES (30,1,0.25),(30,2,1)`,
 		`INSERT INTO races (game_id, id, race_name, maturity_age, life_span, size, charisma, intelligence, supernaturalism, willpower, morality, consistency, agility, beauty, constitution, life, quickness, strength, perception)
 		 VALUES (30, 2, 'dwarf', 60, 500, 2, 2.5, 3, 2, 4, 3, 3.5, 3, 2, 4.5, 3, 2, 4, 4)`,
 		`INSERT INTO setup_races (game_id, race_id, setup_cost) VALUES (30, 2, 0)`,
@@ -153,11 +159,18 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 		charIDs[name] = id
 	}
 	bram := fmt.Sprintf("/setup/%d/characters/%d", setupID, charIDs["Bram"])
-	client.ActingAs(&player).Patch(bram, characterForm("Bram", "Ironclad", "3")).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	// SC-P2-07: class.myrCharacter.php shows monthly pay only for controlled characters.
+	main := characterForm("Bram", "Ironclad", "3")
+	main.Set("monthly_pay", "200")
+	client.ActingAs(&player).Patch(bram, main).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	client.AssertDatabaseHas("setup_characters", db.Values{"id": charIDs["Bram"], "monthly_pay": 0, "setup_cost": 16.0})
 	lyra := characterForm("Lyra", "Swift", "3")
 	lyra.Set("loyalty", "4.5") // the free bonus of half Bram's charisma
+	lyra.Set("monthly_pay", "10")
 	lyraPath := fmt.Sprintf("/setup/%d/characters/%d", setupID, charIDs["Lyra"])
 	client.ActingAs(&player).Patch(lyraPath, lyra).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	client.AssertDatabaseHas("setup_characters", db.Values{"id": charIDs["Lyra"], "setup_cost": 15.0})
+	lyra.Del("monthly_pay")
 	// class.myrCharacter.php::savePeople promotes a basic purchase to native fluency.
 	client.ActingAs(&player).Post(lyraPath+"/choices", url.Values{"kind": {"language"}, "choice_id": {"8"}}).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
 	client.AssertDatabaseHas("setup_character_x_languages", db.Values{"setup_character_id": charIDs["Lyra"], "language_id": 8, "fluent": false})
@@ -185,9 +198,22 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	if err := sqlDB.QueryRowContext(ctx, `SELECT id FROM setup_groups WHERE setup_position_id = ? LIMIT 1`, setupID).Scan(&groupID); err != nil {
 		t.Fatal(err)
 	}
-	client.ActingAs(&player).Post(entitiesURL, url.Values{
-		"kind": {"soldier_unit"}, "setup_group_id": {fmt.Sprintf("%d", groupID)}, "amount": {"12"},
-	}).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
+	// SC-P2-06: class.myrGroup.php::check sums all units in each group (game 10 minimum 5).
+	show := fmt.Sprintf("/setup/%d", setupID)
+	unit := url.Values{"kind": {"soldier_unit"}, "setup_group_id": {fmt.Sprint(groupID)}, "amount": {"4"}, "soldier_type_id": {"16"}, "experience_level_id": {"1"}}
+	client.ActingAs(&player).Post(show+"/submission", nil).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": false})
+	client.ActingAs(&player).Post(entitiesURL, unit).AssertRedirect(show)
+	client.ActingAs(&player).Post(show+"/submission", nil).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_positions", db.Values{"id": setupID, "submitted": false})
+	unit.Set("amount", "1")
+	unit.Set("experience_level_id", "2")
+	unit.Set("soldier_type_id", "3001")
+	client.ActingAs(&player).Post(entitiesURL, unit).AssertStatus(422)
+	unit.Set("soldier_type_id", "14")
+	client.ActingAs(&player).Post(entitiesURL, unit).AssertRedirect(show)
+	client.AssertDatabaseHas("setup_groups", db.Values{"id": groupID, "setup_cost": 18.0})
+	client.ActingAs(&player).Get(show).AssertProp("has_errors", false)
 	client.ActingAs(&player).Post(entitiesURL, url.Values{
 		"kind": {"habitation"}, "name": {"Ironhold"}, "inhabitants": {"250"}, "has_wall": {"1"},
 	}).AssertRedirect(fmt.Sprintf("/setup/%d", setupID))
@@ -262,7 +288,8 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client.AssertDatabaseHas("character_x_spell_symbols", db.Values{"game_id": int64(30), "character_id": liveBram, "spell_symbol_id": int64(9)})
 	client.AssertDatabaseHas("character_x_items", db.Values{"game_id": int64(30), "character_id": liveBram, "item_id": int64(1), "amount": int64(100)})
 	client.AssertDatabaseHas("groups", db.Values{"game_id": int64(30), "group_name": "Iron Host"})
-	client.AssertDatabaseHas("soldier_units", db.Values{"game_id": int64(30), "amount": int64(12)})
+	client.AssertDatabaseHas("soldier_units", db.Values{"game_id": 30, "amount": 4, "soldier_type_id": 16, "experience_level": 1})
+	client.AssertDatabaseHas("soldier_units", db.Values{"game_id": 30, "amount": 1, "soldier_type_id": 14, "experience_level": 2})
 	client.AssertDatabaseHas("habitations", db.Values{"game_id": int64(30), "habitation_name": "Ironhold"})
 	client.AssertDatabaseHas("buildings", db.Values{"game_id": int64(30), "building_name": "Iron Forge"})
 
