@@ -130,22 +130,25 @@ func DownloadPosition(ctx context.Context, conn *db.DB, setupID int64, now time.
 		if err != nil {
 			return res, fmt.Errorf("generate age for %q: %w", displayName, err)
 		}
+		// Download_Character copies saveRace's standard weight. The PHP
+		// calculateWeight preview never writes its estimate to the setup.
+		weight := cat.RaceStandards[c.RaceID]["weight"]
 		if _, err := db.ExecContext(ctx,
 			`INSERT INTO characters (
 				game_id, id, controlling_character_id, ordering_game_position,
 				first_name, family_name, appellation, name_presented, name_presented_german,
 				race_id, sex_id, people_id, character_class_id, social_class_id,
 				faith_id, fanatic, class_level, morality, `+strings.Join(AttributeNames, ", ")+`,
-				age, body_age, monthly_pay, divine_grace,
+				age, body_age, weight, monthly_pay, divine_grace,
 				current_health, current_freshness, time_left,
 				body_map_id, body_x_coord_id, body_y_coord_id, habitation_id
-			) VALUES (`+strings.Repeat("?, ", 35)+`?, 1.0, 1.0, 1.0, ?, ?, ?, ?)`,
+			) VALUES (`+strings.Repeat("?, ", 36)+`?, 1.0, 1.0, 1.0, ?, ?, ?, ?)`,
 			append(append([]any{gameID, charID, ctrlID, posID,
 				c.FirstName, c.FamilyName, c.Appellation, displayName, displayName,
 				c.RaceID, c.SexID, c.PeopleID, c.CharacterClassID, c.SocialClassID,
 				c.FaithID, c.Fanatic, c.ClassLevel, c.Morality},
 				attributeValues(c)...),
-				age, age, c.MonthlyPay, c.DivineGrace,
+				age, age, weight, c.MonthlyPay, c.DivineGrace,
 				startMapID, startX, startY, habVal)...,
 		); err != nil {
 			return res, fmt.Errorf("insert live character %q: %w", displayName, err)

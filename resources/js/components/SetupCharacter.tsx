@@ -132,6 +132,7 @@ const copy = {
         attributes: 'Attributes',
         standard: 'standard',
         raceHint: 'Changing the race resets the attributes to its standards.',
+        startingWeight: 'Starting weight',
         attributeNames: {
             size: 'Size',
             charisma: 'Charisma',
@@ -205,6 +206,7 @@ const copy = {
         attributes: 'Attribute',
         standard: 'Standard',
         raceHint: 'Eine andere Rasse setzt die Attribute auf ihre Standardwerte zurück.',
+        startingWeight: 'Anfangsgewicht',
         attributeNames: {
             size: 'Größe',
             charisma: 'Charisma',
@@ -349,6 +351,7 @@ export default function SetupCharacter({ setupID, character: c, catalog, editabl
     );
 
     const ownedSkills = new Set(c.skills.map((s) => s.skill_id));
+    const weight = catalog.race_standards[c.race_id]?.weight;
     const needsLiteracy = c.skills.some((s) => byID(catalog.skills, s.skill_id)?.literacy_needed);
     const symbolOptions = catalog.spell_symbols.filter(
         (s) =>
@@ -366,6 +369,7 @@ export default function SetupCharacter({ setupID, character: c, catalog, editabl
                         {label(byID(catalog.races, c.race_id))}{' '}
                         {label(byID(catalog.character_classes, c.character_class_id))}{' '}
                         {formatNumber(c.class_level, 1, locale)} · {pts(c.setup_cost)}
+                        {weight != null && ` · ${t.startingWeight}: ${formatNumber(weight, 1, locale)} kg`}
                     </span>
                     <span className="text-xs text-zinc-500 underline">{t.edit}</span>
                 </summary>
@@ -430,6 +434,7 @@ export default function SetupCharacter({ setupID, character: c, catalog, editabl
                                                     {rel === relationBasic && c.class_level > 0 && (
                                                         <label className="flex items-center gap-1 text-xs">
                                                             <input
+                                                                key={c.character_class_id}
                                                                 type="checkbox"
                                                                 name="granted_by_class_level"
                                                                 value="1"

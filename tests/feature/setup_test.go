@@ -26,8 +26,8 @@ func seedSetupCatalog(t *testing.T, client *laraveltest.Client, gameID int64) {
 	ctx := client.Context()
 	statements := []string{
 		`INSERT INTO races (game_id, id, race_name, size, charisma, intelligence, supernaturalism, willpower, morality, consistency,
-		  agility, beauty, constitution, life, quickness, strength, perception, maturity_age, life_span)
-		 VALUES (?, 1, 'human', 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 15, 100)`,
+		  agility, beauty, constitution, life, quickness, strength, perception, maturity_age, life_span, weight)
+		 VALUES (?, 1, 'human', 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 15, 100, 75)`,
 		`INSERT INTO setup_races (game_id, race_id, setup_cost) VALUES (?, 1, 0)`,
 		`INSERT INTO setup_race_x_sexes (game_id, sex_id, race_id, setup_cost) VALUES (?, 1, 1, 0), (?, 2, 1, 0)`,
 		`INSERT INTO peoples (game_id, id, people_name, language_id) VALUES (?, 1, 'Thelarian', 7)`,

@@ -159,8 +159,8 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 		`INSERT INTO setup_soldier_types (game_id, soldier_type_id, setup_cost) VALUES (30,16,0),(30,14,1),(30,3001,0)`,
 		`INSERT OR IGNORE INTO setup_soldier_experience_levels (id, soldier_experience_level_name) VALUES (1,'standard'),(2,'veteran')`,
 		`INSERT INTO setup_soldier_experience_level_rules (game_id, soldier_experience_level_id, setup_cost) VALUES (30,1,0.25),(30,2,1)`,
-		`INSERT INTO races (game_id, id, race_name, maturity_age, life_span, size, charisma, intelligence, supernaturalism, willpower, morality, consistency, agility, beauty, constitution, life, quickness, strength, perception)
-		 VALUES (30, 2, 'dwarf', 60, 500, 2, 2.5, 3, 2, 4, 3, 3.5, 3, 2, 4.5, 3, 2, 4, 4)`,
+		`INSERT INTO races (game_id, id, race_name, maturity_age, life_span, size, charisma, intelligence, supernaturalism, willpower, morality, consistency, agility, beauty, constitution, life, quickness, strength, perception, weight)
+		 VALUES (30, 2, 'dwarf', 60, 500, 2, 2.5, 3, 2, 4, 3, 3.5, 3, 2, 4.5, 3, 2, 4, 4, 80)`,
 		`INSERT INTO setup_races (game_id, race_id, setup_cost) VALUES (30, 2, 0)`,
 		`INSERT INTO setup_race_x_sexes (game_id, sex_id, race_id, setup_cost) VALUES (30, 1, 2, 0)`,
 		`INSERT INTO peoples (game_id, id, people_name, language_id) VALUES (30, 2, 'Hwordal', 8)`,
@@ -306,8 +306,9 @@ func TestSubmittedSetupPositionImportsIntoLiveGame(t *testing.T) {
 	client.AssertDatabaseMissing("positions", db.Values{"game_id": 30, "name": "Excess"})
 	client.AssertDatabaseMissing("characters", db.Values{"game_id": 30, "first_name": "Orin"})
 
-	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Bram"})
-	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Lyra", "loyalty": 4.5, "class_level": 2.0})
+	// Download_Character copies the racial weight saved by class.myrCharacter.php::saveRace.
+	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Bram", "weight": 75.0})
+	client.AssertDatabaseHas("characters", db.Values{"game_id": int64(30), "first_name": "Lyra", "weight": 80.0, "loyalty": 4.5, "class_level": 2.0})
 	var liveBram int64
 	if err := sqlDB.QueryRowContext(ctx, `SELECT id FROM characters WHERE game_id = 30 AND first_name = 'Bram'`).Scan(&liveBram); err != nil {
 		t.Fatal(err)

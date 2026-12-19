@@ -301,14 +301,14 @@ func LoadCatalog(ctx context.Context, db DB, gameID int64) (*Catalog, error) {
 		}
 	}
 	err := queryEach(ctx, db,
-		`SELECT r.id, COALESCE(r.race_name, ''), COALESCE(r.race_name_german, ''), COALESCE(s.setup_cost, 0), COALESCE(r.morality, 0), `+strings.Join(attrCols, ", ")+`
+		`SELECT r.id, COALESCE(r.race_name, ''), COALESCE(r.race_name_german, ''), COALESCE(s.setup_cost, 0), COALESCE(r.morality, 0), r.weight, `+strings.Join(attrCols, ", ")+`
 		 FROM setup_races s JOIN races r ON r.game_id = s.game_id AND r.id = s.race_id
 		 WHERE s.game_id = ? ORDER BY r.id`,
 		g, func(rows *sql.Rows) error {
 			var c Choice
-			var morality float64
+			var morality, weight float64
 			vals := make([]float64, len(attrCols))
-			dest := []any{&c.ID, &c.Name, &c.NameGerman, &c.Cost, &morality}
+			dest := []any{&c.ID, &c.Name, &c.NameGerman, &c.Cost, &morality, &weight}
 			for i := range vals {
 				dest = append(dest, &vals[i])
 			}
@@ -317,7 +317,7 @@ func LoadCatalog(ctx context.Context, db DB, gameID int64) (*Catalog, error) {
 			}
 			// SIMPLIFIED: the game's races table has no loyalty; game 10's
 			// setup tables give every race a loyalty of 3.
-			std := map[string]float64{attributeLoyalty: standardLoyalty, AttributeMorality: morality}
+			std := map[string]float64{attributeLoyalty: standardLoyalty, AttributeMorality: morality, "weight": weight}
 			i := 0
 			for _, name := range AttributeNames {
 				if name != attributeLoyalty {

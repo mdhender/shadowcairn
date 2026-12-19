@@ -63,6 +63,7 @@ Instead you can take one or two basic skills whose levels squared add up to no m
 For example, class level 2 allows two skills at level 2, or one at level 2.8.
 
 Changing class keeps the skills but clears all free grants.
+Even if a skill is basic for both classes, its **granted by class level** box clears when you save the new class.
 The new class sets each skill's price until you claim the new class's free skills.
 
 A class level must be 0 or at least 1.
@@ -114,7 +115,9 @@ A bonus below the standard gives back the same amount, within the 20-point limit
 - Life is fixed at the racial standard for every character.
 - Your main character's loyalty is fixed at the racial standard.
 - Morality is chosen freely between 1 and 9, at no cost.
-- Weight is calculated, not bought.
+- Starting weight costs nothing and depends only on race: 75 kg for humans and 80 kg for dwarves and orcs.
+
+<!-- source: class.myrCharacter.php::saveRace stores the racial weight; morg_download_setups.bas Download_Character copies it into the game. -->
 
 If the checklist flags your main character's loyalty in an older draft, save that character again to restore the standard value.
 
